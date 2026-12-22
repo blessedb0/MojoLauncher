@@ -189,6 +189,18 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private void updateCategoryAppearance(int selectedIndex) {
         if (mCategoryButtons == null) return;
+
+        // Keep the search hint synchronized with the selected Modrinth project type.
+        final String[] searchHints = {
+                "Procurar por mods",
+                "Procurar por shaders",
+                "Procurar por texturas",
+                "Procurar por modpacks"
+        };
+        if (mSearchEditText != null && selectedIndex >= 0 && selectedIndex < searchHints.length) {
+            mSearchEditText.setHint(searchHints[selectedIndex]);
+        }
+
         for (int i = 0; i < mCategoryButtons.length; i++) {
             Button button = mCategoryButtons[i];
             boolean selected = i == selectedIndex;
