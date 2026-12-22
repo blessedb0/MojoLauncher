@@ -13,6 +13,29 @@ endif()
 
 add_subdirectory(mojoexec)
 
+# Export the renderer choice from inside MojoExec's native process.
+# Java's RuntimeEnvironment map is not guaranteed to update libc environ,
+# so GLFW's getenv fallback must be populated by the JNI entry point itself.
+set(VOID_MOJOEXEC_SOURCE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/mojoexec.c")
+file(READ "${VOID_MOJOEXEC_SOURCE}" VOID_MOJOEXEC_CONTENT)
+string(REPLACE
+    "    mojoexec_renderspec.override_major_version = gles_version;"
+    "    mojoexec_renderspec.override_major_version = gles_version;
+    const char *void_gles_version = gles_version >= 3 ? \"3\" : \"2\";
+    if (setenv(\"VOID_FORCE_GLES_CONTEXT\", use_gles ? \"1\" : \"0\", 1) != 0 ||
+        setenv(\"VOID_GLES_VERSION\", void_gles_version, 1) != 0) {
+        printf(\"MojoExec: failed to export VOID GLES context settings\\n\");
+    } else {
+        printf(\"MojoExec: exported GLES context settings (enabled=%d, version %s)\\n\", use_gles, void_gles_version);
+    }"
+    VOID_MOJOEXEC_CONTENT
+    "${VOID_MOJOEXEC_CONTENT}")
+if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
+    message(FATAL_ERROR "VOID GLES fix: failed to export native renderer settings from MojoExec")
+endif()
+file(WRITE "${VOID_MOJOEXEC_SOURCE}" "${VOID_MOJOEXEC_CONTENT}")
+message(STATUS "VOID: MojoExec exports GLES settings to the process environment")
+
 # ------   GLFW   ------
 
 # LTW translates EGL_OPENGL_ES3_BIT_KHR (0x0040) into EGL_OPENGL_BIT (0x0008).
@@ -54,7 +77,7 @@ string(REPLACE
     "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 string(REPLACE
     "        target->major = mojoexec_renderspec.override_major_version;"
-    "        target->major = void_gles_version > 0 ? void_gles_version : 3;"
+    "        target->major = void_gles_version > 0 ? void_gles_version : 3;\n        LOGI(\"VOID forced GLES context: client=%d version=%d.%d\", target->client, target->major, target->minor);"
     VOID_GLFW_ANDROID_WINDOW_CONTENT
     "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "void_gles_version > 0")
