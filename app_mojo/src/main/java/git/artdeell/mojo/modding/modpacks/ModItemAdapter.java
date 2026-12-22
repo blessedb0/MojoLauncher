@@ -174,6 +174,9 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedLayout = ((ViewStub)v.findViewById(R.id.mod_limited_state_stub)).inflate();
                     mExtendedButton = mExtendedLayout.findViewById(R.id.mod_extended_select_version_button);
                     mExtendedSpinner = mExtendedLayout.findViewById(R.id.mod_extended_version_spinner);
+                    mExtendedButton.setBackgroundResource(R.drawable.void_play_button);
+                    mExtendedButton.setTextColor(0xFF080808);
+                    mExtendedButton.setAllCaps(false);
                     mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
 
                     mExtendedButton.setOnClickListener(v1 -> mModpackApi.handleModpackInstallation(

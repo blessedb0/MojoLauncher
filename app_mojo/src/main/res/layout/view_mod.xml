@@ -5,9 +5,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/background_line"
-    android:paddingHorizontal="@dimen/_2sdp"
-    android:paddingVertical="@dimen/_2sdp"
+    android:background="@drawable/void_menu_card"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="8dp"
     android:layout_marginVertical="@dimen/padding_medium"
     >
 
