@@ -15,6 +15,38 @@ add_subdirectory(mojoexec)
 
 # ------   GLFW   ------
 
+# GLFW 3.5's generic EGL chooser checks EGL_OPENGL_ES2_BIT for every GLES
+# context >= 2. On some Android GLES 3 drivers (including Mali implementations),
+# EGL configs advertise GLES 3 support with EGL_OPENGL_ES3_BIT_KHR (0x0040)
+# without also advertising the ES2 bit. LTW forces a GLES 3 context, so the
+# old check rejects every valid window config and GLFW reports:
+# "EGL: Failed to find support for OpenGL ES 2 or later".
+# Patch only the bundled GLFW source before add_subdirectory() compiles it.
+set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
+file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
+set(VOID_GLFW_ES2_SELECTION [=[
+        if (ctxconfig->major == 1)
+            apiBit = EGL_OPENGL_ES_BIT;
+        else
+            apiBit = EGL_OPENGL_ES2_BIT;
+]=])
+set(VOID_GLFW_ES3_SELECTION [=[
+        if (ctxconfig->major == 1)
+            apiBit = EGL_OPENGL_ES_BIT;
+        else if (ctxconfig->major >= 3)
+            apiBit = 0x0040; // EGL_OPENGL_ES3_BIT_KHR
+        else
+            apiBit = EGL_OPENGL_ES2_BIT;
+]=])
+string(FIND "${VOID_GLFW_EGL_CONTENT}" "${VOID_GLFW_ES2_SELECTION}" VOID_GLFW_ES2_POSITION)
+if(NOT VOID_GLFW_ES2_POSITION EQUAL -1)
+    string(REPLACE "${VOID_GLFW_ES2_SELECTION}" "${VOID_GLFW_ES3_SELECTION}" VOID_GLFW_EGL_CONTENT "${VOID_GLFW_EGL_CONTENT}")
+    file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
+elseif(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = 0x0040; // EGL_OPENGL_ES3_BIT_KHR")
+    message(FATAL_ERROR "VOID Renderer fix: could not patch GLFW GLES 3 EGL config selection")
+endif()
+message(STATUS "VOID: GLFW EGL config selection supports the GLES 3 bit")
+
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_ANDROID  ON  CACHE BOOL "" FORCE)
