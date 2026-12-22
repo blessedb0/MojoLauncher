@@ -207,10 +207,19 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         for (int i = 0; i < mCategoryButtons.length; i++) {
             Button button = mCategoryButtons[i];
             boolean selected = i == selectedIndex;
+            button.animate().cancel();
+            button.setScaleX(1f);
+            button.setScaleY(1f);
+            button.setAlpha(1f);
             button.setBackgroundResource(selected ? R.drawable.void_play_button : R.drawable.void_menu_card);
             button.setTextColor(selected ? Color.BLACK : Color.WHITE);
             button.setEnabled(!selected);
             button.setElevation(selected ? 2f : 0f);
+            if (selected) {
+                button.setScaleX(0.96f);
+                button.setScaleY(0.96f);
+                button.animate().scaleX(1f).scaleY(1f).setDuration(150L).start();
+            }
         }
     }
 
@@ -218,10 +227,13 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         // Clear the previous error before starting a new category or text search.
         mStatusTextView.setVisibility(View.GONE);
         mRetryButton.setVisibility(View.GONE);
+        mSearchProgressBar.setAlpha(0f);
         mSearchProgressBar.setVisibility(View.VISIBLE);
+        mSearchProgressBar.animate().alpha(1f).setDuration(140L).start();
         mSearchFilters.name = name == null ? "" : name.trim();
         Log.i("VoidStoreDiag", "UI search start: type=" + mSearchFilters.projectType
                 + ", query='" + mSearchFilters.name + "', mcVersion=" + mSearchFilters.mcVersion);
+        if (mRecyclerview != null) mRecyclerview.smoothScrollToPosition(0);
         mModItemAdapter.performSearchQuery(mSearchFilters);
     }
 
