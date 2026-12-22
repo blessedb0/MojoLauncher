@@ -36,7 +36,8 @@ public class ModItem extends ModSource {
                 ", description='" + description + '\'' +
                 ", imageUrl='" + imageUrl + '\'' +
                 ", apiSource=" + apiSource +
-                ", isModpack=" + isModpack +\n                ", projectType=" + projectType +
+                ", isModpack=" + isModpack +
+                ", projectType=" + projectType +
                 '}';
     }
 
