@@ -53,90 +53,105 @@ public class ModrinthApi implements ModpackApi{
         }
 
 
-        // Build the facets filters
-        HashMap<String, Object> params = new HashMap<>();
-        StringBuilder facetString = new StringBuilder();
-        facetString.append("[");
+        // Modrinth's browse endpoint treats query as optional. Do not send
+        // query="" for browse mode: omit the parameter and sort by downloads.
+        // This is the same request shape used by the upstream launcher before
+        // the VOID-specific store changes.
+        String query = searchFilters.name == null ? "" : searchFilters.name.trim();
         String projectType = searchFilters.projectType;
         if (projectType == null || projectType.isEmpty()) {
             projectType = searchFilters.isModpack ? "modpack" : "mod";
         }
-        if (!projectType.equals("mod") && !projectType.equals("modpack")
-                && !projectType.equals("shader") && !projectType.equals("resourcepack")) {
+        if (!"mod".equals(projectType) && !"modpack".equals(projectType)
+                && !"shader".equals(projectType) && !"resourcepack".equals(projectType)) {
             throw new IllegalArgumentException("Unsupported Modrinth project type: " + projectType);
         }
-        facetString.append(String.format("[\"project_type:%s\"]", projectType));
-        if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
-            facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
-        facetString.append("]");
-        params.put("facets", facetString.toString());
-        // Preserve the original Modrinth browse request used by the upstream
-        // store: an explicit empty query with the relevance index. This has
-        // proven more compatible with the launcher's existing search flow than
-        // switching indexes when the search field is empty.
-        String query = searchFilters.name == null ? "" : searchFilters.name.trim();
-        params.put("query", query);
+
+        HashMap<String, Object> params = new HashMap<>();
+        params.put("facets", buildProjectFacets(projectType, searchFilters.mcVersion));
+        if (!query.isEmpty()) params.put("query", query);
         params.put("limit", 50);
-        params.put("index", "relevance");
-        if(modrinthSearchResult != null)
+        params.put("index", query.isEmpty() ? "downloads" : "relevance");
+        if (modrinthSearchResult != null) {
             params.put("offset", modrinthSearchResult.previousOffset);
+        }
 
         JsonObject response = mApiHandler.get("search", params, JsonObject.class);
-        JsonArray responseHits = response != null && response.has("hits")
-                && response.get("hits").isJsonArray()
-                ? response.getAsJsonArray("hits") : null;
+        JsonArray responseHits = getSearchHits(response);
 
-        // If the filtered browse request is rejected or unexpectedly returns no hits,
-        // retry once without facets and filter the returned projects locally. This
-        // keeps the store usable if the provider changes facet handling.
+        // Retry the first page without facets if the provider returns an empty
+        // response. Some provider-side search/index changes can temporarily make
+        // a filtered browse request return no projects. Filter locally so the
+        // selected tab still never displays projects from another category.
         boolean usedFallback = false;
         if ((responseHits == null || responseHits.size() == 0)
                 && previousPageResult == null
-                && (searchFilters.mcVersion == null || searchFilters.mcVersion.isEmpty())) {
+                && (searchFilters.mcVersion == null || searchFilters.mcVersion.trim().isEmpty())) {
             HashMap<String, Object> fallbackParams = new HashMap<>();
+            if (!query.isEmpty()) fallbackParams.put("query", query);
             fallbackParams.put("limit", 100);
-            fallbackParams.put("index", "relevance");
-            fallbackParams.put("query", query);
+            fallbackParams.put("index", query.isEmpty() ? "downloads" : "relevance");
             JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
-            if (fallbackResponse != null && fallbackResponse.has("hits")
-                    && fallbackResponse.get("hits").isJsonArray()) {
+            JsonArray fallbackHits = getSearchHits(fallbackResponse);
+            if (fallbackHits != null) {
                 response = fallbackResponse;
-                responseHits = fallbackResponse.getAsJsonArray("hits");
+                responseHits = fallbackHits;
                 usedFallback = true;
             }
         }
+
         if (responseHits == null) return null;
 
         ArrayList<ModItem> parsedItems = new ArrayList<>();
-        for (int i = 0; i < responseHits.size(); ++i) {
+        for (int i = 0; i < responseHits.size(); i++) {
+            if (!responseHits.get(i).isJsonObject()) continue;
             JsonObject hit = responseHits.get(i).getAsJsonObject();
-            if (!hit.has("project_type") || hit.get("project_type").isJsonNull()) continue;
-            String hitType = hit.get("project_type").getAsString();
+            String hitType = getJsonString(hit, "project_type");
+            String projectId = getJsonString(hit, "project_id");
+            String title = getJsonString(hit, "title");
+            if (hitType == null || projectId == null || title == null) continue;
             if (usedFallback && !projectType.equals(hitType)) continue;
-            if (!hit.has("project_id") || hit.get("project_id").isJsonNull()
-                    || !hit.has("title") || hit.get("title").isJsonNull()) continue;
+
             parsedItems.add(new ModItem(
                     Constants.SOURCE_MODRINTH,
                     "modpack".equals(hitType),
-                    hit.get("project_id").getAsString(),
-                    hit.get("title").getAsString(),
-                    hit.has("description") && !hit.get("description").isJsonNull()
-                            ? hit.get("description").getAsString() : "",
-                    hit.has("icon_url") && !hit.get("icon_url").isJsonNull()
-                            ? hit.get("icon_url").getAsString() : null,
+                    projectId,
+                    title,
+                    getJsonString(hit, "description") == null ? "" : getJsonString(hit, "description"),
+                    getJsonString(hit, "icon_url"),
                     hitType
             ));
         }
-        if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
+
+        if (modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
         modrinthSearchResult.previousOffset += responseHits.size();
         modrinthSearchResult.results = parsedItems.toArray(new ModItem[0]);
-        // The fallback response is filtered locally and is intentionally a
-        // single-page result set; count only the projects actually displayed.
         modrinthSearchResult.totalResultCount = usedFallback
                 ? modrinthSearchResult.results.length
                 : (response.has("total_hits") && !response.get("total_hits").isJsonNull()
                 ? response.get("total_hits").getAsInt() : modrinthSearchResult.results.length);
         return modrinthSearchResult;
+    }
+
+    private static String buildProjectFacets(String projectType, String mcVersion) {
+        StringBuilder facets = new StringBuilder("[[\\\"project_type:")
+                .append(projectType).append("\\\"]");
+        if (mcVersion != null && !mcVersion.trim().isEmpty()) {
+            String safeVersion = mcVersion.trim().replace("\\\"", "");
+            facets.append(",[\\\"versions:").append(safeVersion).append("\\\"]");
+        }
+        return facets.append("]").toString();
+    }
+
+    private static JsonArray getSearchHits(JsonObject response) {
+        return response != null && response.has("hits")
+                && response.get("hits").isJsonArray()
+                ? response.getAsJsonArray("hits") : null;
+    }
+
+    private static String getJsonString(JsonObject object, String key) {
+        return object.has(key) && !object.get(key).isJsonNull()
+                ? object.get(key).getAsString() : null;
     }
 
     @Override
