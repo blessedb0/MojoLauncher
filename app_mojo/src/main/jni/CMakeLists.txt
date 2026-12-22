@@ -15,41 +15,21 @@ add_subdirectory(mojoexec)
 
 # ------   GLFW   ------
 
-# GLFW 3.5's generic EGL chooser checks EGL_OPENGL_ES2_BIT for every GLES
-# context >= 2. On some Android GLES 3 drivers (including Mali implementations),
-# EGL configs advertise GLES 3 support with EGL_OPENGL_ES3_BIT_KHR (0x0040)
-# without also advertising the ES2 bit. LTW forces a GLES 3 context, so the
-# old check rejects every valid window config and GLFW reports:
-# "EGL: Failed to find support for OpenGL ES 2 or later".
-# Patch only the bundled GLFW source before add_subdirectory() compiles it.
+# GLFW on Android must accept GLES 3 EGL configs. Drivers differ on
+# whether an ES3-capable config advertises ES2_BIT, ES3_BIT_KHR, or both.
+# Request either capability while keeping GLFW's GLES 3 context request intact.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
-set(VOID_GLFW_ES2_SELECTION [=[
-        if (ctxconfig->major == 1)
-            apiBit = EGL_OPENGL_ES_BIT;
-        else
-            apiBit = EGL_OPENGL_ES2_BIT;
-]=])
-set(VOID_GLFW_ES3_SELECTION [=[
-        if (ctxconfig->major == 1)
-            apiBit = EGL_OPENGL_ES_BIT;
-        else if (ctxconfig->major >= 3)
-            // Android EGL drivers are inconsistent: some expose ES3 configs
-            // with only EGL_OPENGL_ES3_BIT_KHR, while others expose the ES2 bit
-            // for configs that still accept an ES3 context. Accept either here;
-            // the requested EGL_CONTEXT_CLIENT_VERSION remains 3.
-            apiBit = EGL_OPENGL_ES2_BIT | 0x0040; // EGL_OPENGL_ES3_BIT_KHR
-        else
-            apiBit = EGL_OPENGL_ES2_BIT;
-]=])
-string(FIND "${VOID_GLFW_EGL_CONTENT}" "${VOID_GLFW_ES2_SELECTION}" VOID_GLFW_ES2_POSITION)
-if(NOT VOID_GLFW_ES2_POSITION EQUAL -1)
-    string(REPLACE "${VOID_GLFW_ES2_SELECTION}" "${VOID_GLFW_ES3_SELECTION}" VOID_GLFW_EGL_CONTENT "${VOID_GLFW_EGL_CONTENT}")
-    file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
-elseif(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = 0x0040; // EGL_OPENGL_ES3_BIT_KHR")
-    message(FATAL_ERROR "VOID Renderer fix: could not patch GLFW GLES 3 EGL config selection")
+string(REPLACE
+    "apiBit = EGL_OPENGL_ES2_BIT;"
+    "apiBit = (EGL_OPENGL_ES2_BIT | 0x0040); // EGL_OPENGL_ES3_BIT_KHR"
+    VOID_GLFW_EGL_CONTENT
+    "${VOID_GLFW_EGL_CONTENT}")
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = \\(EGL_OPENGL_ES2_BIT \\| 0x0040\\)")
+    message(FATAL_ERROR "VOID EGL patch failed: GLES 3 config selector not updated")
 endif()
-message(STATUS "VOID: GLFW EGL config selection supports the GLES 3 bit")
+file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
+message(STATUS "VOID: GLFW EGL selector accepts ES2 and ES3 config bits")
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
