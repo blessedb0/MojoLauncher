@@ -27,55 +27,53 @@
             android:paddingTop="14dp"
             android:paddingBottom="16dp">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="154dp"
-                android:background="@drawable/void_hero_banner"
-                android:paddingStart="24dp"
-                android:paddingEnd="20dp">
-
-                <View
-                    android:layout_width="3dp"
-                    android:layout_height="92dp"
-                    android:background="#F1F1F1"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-                <TextView
-                    android:id="@+id/void_welcome_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:text="Olá, jogador!"
-                    android:textColor="#FFFFFF"
-                    android:textSize="27sp"
-                    android:textStyle="bold"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toTopOf="@id/void_welcome_subtitle" />
-
-                <TextView
-                    android:id="@+id/void_welcome_subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="20dp"
-                    android:text="Prepare-se para sua próxima aventura."
-                    android:textColor="#BDBDBD"
-                    android:textSize="15sp"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/void_welcome_title"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+                android:layout_height="94dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/void_menu_card"
+                android:paddingStart="20dp"
+                android:paddingEnd="16dp">
 
                 <ImageView
-                    android:layout_width="94dp"
-                    android:layout_height="94dp"
-                    android:alpha="0.12"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
                     android:src="@drawable/void_mark"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                    android:contentDescription="@string/app_short_name" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="16dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Minecraft"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/void_selected_instance_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Instância selecionada"
+                        android:textColor="#AFAFAF"
+                        android:textSize="12sp"
+                        android:layout_marginTop="3dp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/edit_profile_button"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/void_icon_button"
+                    android:src="@drawable/void_ic_tune"
+                    android:padding="10dp"
+                    android:contentDescription="@string/global_edit" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
