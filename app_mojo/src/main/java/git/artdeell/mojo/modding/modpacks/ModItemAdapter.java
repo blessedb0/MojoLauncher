@@ -61,8 +61,6 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private SearchResult mCurrentResult;
     private boolean mLastPage;
     private boolean mTasksRunning;
-    /** Monotonically increasing ID; stale network callbacks may never overwrite a newer query. */
-    private long mSearchGeneration;
 
 
     public ModItemAdapter(Resources resources, ModpackApi api, SearchResultCallback callback) {
@@ -73,31 +71,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void performSearchQuery(SearchFilters searchFilters) {
-        final long generation = ++mSearchGeneration;
-        if (mTaskInProgress != null) {
+        if(mTaskInProgress != null) {
             mTaskInProgress.cancel(true);
             mTaskInProgress = null;
         }
-
-        // Each search must use an immutable snapshot. The Fragment reuses and
-        // mutates its SearchFilters instance when the user changes category.
-        SearchFilters queryFilters = new SearchFilters();
-        queryFilters.isModpack = searchFilters.isModpack;
-        queryFilters.projectType = searchFilters.projectType;
-        queryFilters.name = searchFilters.name == null ? "" : searchFilters.name.trim();
-        queryFilters.mcVersion = searchFilters.mcVersion;
-
-        // A new query is a new result set: discard old rows and pagination state.
-        android.util.Log.i("VoidStoreDiag", "Adapter search queued: type=" + queryFilters.projectType
-                + ", query='" + queryFilters.name + "', mcVersion=" + queryFilters.mcVersion);
-        mSearchFilters = queryFilters;
-        mCurrentResult = null;
-        mModItems = MOD_ITEMS_EMPTY;
-        mLastPage = false;
-        notifyDataSetChanged();
-
-        mTaskInProgress = new SelfReferencingFuture(
-                new SearchApiTask(queryFilters, null, MOD_ITEMS_EMPTY, generation))
+        this.mSearchFilters = searchFilters;
+        this.mLastPage = false;
+        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, null))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -141,10 +121,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void loadMoreResults() {
-        if (mTaskInProgress != null || mSearchFilters == null
-                || mCurrentResult == null || mLastPage) return;
-        mTaskInProgress = new SelfReferencingFuture(
-                new SearchApiTask(mSearchFilters, mCurrentResult, mModItems, mSearchGeneration))
+        if(mTaskInProgress != null) return;
+        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, mCurrentResult))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -224,12 +202,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                          * If we didn't use a Future, we would have extended a ViewHolder with completely unrelated content
                          * or with an error that has never actually happened
                          */
-                        try {
-                            mModDetail = mModpackApi.getModDetails(mModItem);
-                        } catch (Exception e) {
-                            android.util.Log.w("ModItemAdapter", "Failed to load project details", e);
-                            mModDetail = null;
-                        }
+                        mModDetail = mModpackApi.getModDetails(mModItem);
+                        System.out.println(mModDetail);
                         Tools.runOnUiThread(() -> {
                             /*
                              * Once we enter here, the state we're in is already defined - no view shuffling can happen on the UI
@@ -289,13 +263,6 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             mSourceView.setImageResource(getSourceDrawable(item.apiSource));
             mTitle.setText(item.title);
             mDescription.setText(item.description);
-
-            // Subtle entrance motion for newly bound catalog cards; no layout,
-            // color, typography, or component styling is changed.
-            itemView.animate().cancel();
-            itemView.setAlpha(0f);
-            itemView.setTranslationY(10f);
-            itemView.animate().alpha(1f).translationY(0f).setDuration(180L).start();
 
             if(hasExtended()){
                 closeDetailedView();
@@ -385,96 +352,53 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private class SearchApiTask implements SelfReferencingFuture.FutureInterface {
         private final SearchFilters mSearchFilters;
         private final SearchResult mPreviousResult;
-        private final ModItem[] mBaseItems;
-        private final long mGeneration;
 
-        private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult,
-                              ModItem[] baseItems, long generation) {
+        private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult) {
             this.mSearchFilters = searchFilters;
             this.mPreviousResult = previousResult;
-            this.mBaseItems = baseItems == null ? MOD_ITEMS_EMPTY : baseItems.clone();
-            this.mGeneration = generation;
         }
 
         @SuppressLint("NotifyDataSetChanged")
         @Override
         public void run(Future<?> myFuture) {
-            SearchResult result = null;
-            ModItem[] resultItems = null;
-            Exception failure = null;
-            try {
-                result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
-                resultItems = result != null ? result.results : null;
-                android.util.Log.i("VoidStoreDiag", "Adapter API returned: result=" + (result != null)
-                        + ", items=" + (resultItems == null ? "null" : resultItems.length)
-                        + ", total=" + (result == null ? -1 : result.totalResultCount));
-                if (resultItems != null && resultItems.length > 0 && mPreviousResult != null) {
-                    ModItem[] combined = new ModItem[resultItems.length + mBaseItems.length];
-                    System.arraycopy(mBaseItems, 0, combined, 0, mBaseItems.length);
-                    System.arraycopy(resultItems, 0, combined, mBaseItems.length, resultItems.length);
-                    resultItems = combined;
-                }
-            } catch (Exception e) {
-                failure = e;
-                android.util.Log.w("ModItemAdapter", "Project search failed", e);
+            SearchResult result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
+            ModItem[] resultModItems = result != null ? result.results : null;
+            if(resultModItems != null && resultModItems.length != 0 && mPreviousResult != null) {
+                ModItem[] newModItems = new ModItem[resultModItems.length + mModItems.length];
+                System.arraycopy(mModItems, 0, newModItems, 0, mModItems.length);
+                System.arraycopy(resultModItems, 0, newModItems, mModItems.length, resultModItems.length);
+                resultModItems = newModItems;
             }
-            final SearchResult finalResult = result;
-            final ModItem[] finalItems = resultItems;
-            final Exception finalFailure = failure;
+            ModItem[] finalModItems = resultModItems;
             Tools.runOnUiThread(() -> {
-                if (myFuture.isCancelled() || mGeneration != mSearchGeneration) return;
+                if(myFuture.isCancelled()) return;
                 mTaskInProgress = null;
-                if (finalFailure != null || finalItems == null) {
-                    if (mPreviousResult == null) {
-                        mModItems = MOD_ITEMS_EMPTY;
-                        mLastPage = true;
-                        notifyDataSetChanged();
-                    } else {
-                        // Stop automatic pagination after a failed page request;
-                        // otherwise RecyclerView can immediately request it again.
-                        mLastPage = true;
-                        notifyItemRemoved(mModItems.length);
-                    }
-                    android.util.Log.e("VoidStoreDiag", "Adapter search failed: nullResult="
-                            + (finalItems == null) + ", exception=" + finalFailure);
+                if(finalModItems == null) {
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_INTERNAL);
-                    return;
-                }
-                if (finalItems.length == 0) {
-                    if (mPreviousResult != null) {
+                }else if(finalModItems.length == 0) {
+                    if(mPreviousResult != null) {
                         mLastPage = true;
-                        // The loading row at the end no longer exists.
-                        notifyItemRemoved(mModItems.length);
+                        notifyItemChanged(mModItems.length);
                         mSearchResultCallback.onSearchFinished();
                         return;
                     }
-                    mModItems = MOD_ITEMS_EMPTY;
-                    mLastPage = true;
-                    notifyDataSetChanged();
-                    android.util.Log.w("VoidStoreDiag", "Adapter search completed with zero visible items");
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_NO_RESULTS);
+                }else{
+                    mSearchResultCallback.onSearchFinished();
+                }
+                mCurrentResult = result;
+                if(finalModItems == null) {
+                    mModItems = MOD_ITEMS_EMPTY;
+                    notifyDataSetChanged();
                     return;
                 }
-                android.util.Log.i("VoidStoreDiag", "Adapter applying results: visible=" + finalItems.length
-                        + ", providerTotal=" + finalResult.totalResultCount);
-                mCurrentResult = finalResult;
-                // Stop when the accumulated results reach the provider's advertised total.
-                // This avoids an unnecessary empty request after the final Modrinth page.
-                mLastPage = finalResult.results == null || finalResult.results.length == 0
-                        || (finalResult.totalResultCount > 0
-                        && mBaseItems.length + finalResult.results.length >= finalResult.totalResultCount);
-                mSearchResultCallback.onSearchFinished();
-                if (mPreviousResult != null) {
-                    int oldLength = mModItems.length;
-                    int addedCount = finalItems.length - oldLength;
-                    mModItems = finalItems;
-                    if (addedCount > 0) {
-                        // The former loading row becomes the first new result;
-                        // insert only the actual new results, not the moved loader.
-                        notifyItemRangeInserted(oldLength, addedCount);
-                    }
-                } else {
-                    mModItems = finalItems;
+                if(mPreviousResult != null) {
+                    int prevLength = mModItems.length;
+                    mModItems = finalModItems;
+                    notifyItemChanged(prevLength);
+                    notifyItemRangeInserted(prevLength+1, mModItems.length);
+                }else {
+                    mModItems = finalModItems;
                     notifyDataSetChanged();
                 }
             });
