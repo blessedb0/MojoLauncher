@@ -55,19 +55,14 @@ public class CommonApi implements ModpackApi {
         int totalSize = 0;
 
         Future<?>[] futures = new Future<?>[mModpackApis.length];
-        boolean attemptedRequest = false;
-        String projectType = searchFilters.projectType;
-        boolean modrinthOnly = projectType != null && !projectType.isEmpty()
-                && !"mod".equals(projectType) && !"modpack".equals(projectType);
-
-        Log.i("VoidStoreDiag", "CommonApi search: type=" + projectType + ", query='"
-                + searchFilters.name + "', providers=" + mModpackApis.length + ", modrinthOnly=" + modrinthOnly);
         for(int i = 0; i < mModpackApis.length; i++) {
-            // CurseForge only provides Minecraft mods and modpacks.
-            if(i == 1 && modrinthOnly) continue;
+            // If there is an array and its length is zero, this means that we've exhausted the results for this
+            // search query and we don't need to actually do the search
             if(results[i] != null && results[i].results.length == 0) continue;
+            // If the previous page result is not null (aka the arrays aren't fresh)
+            // and the previous result is null, it means that na error has occured on the previous
+            // page. We lost contingency anyway, so don't bother requesting.
             if(previousPageResult != null && results[i] == null) continue;
-            attemptedRequest = true;
             futures[i] = MojoApplication.sExecutorService.submit(new ApiDownloadTask(i, searchFilters,
                     results[i]));
         }
@@ -77,42 +72,23 @@ public class CommonApi implements ModpackApi {
             return null;
         }
         boolean hasSuccessful = false;
-        // Keep successful providers even if another provider is unavailable.
+        // Count up all the results
         for(int i = 0; i < mModpackApis.length; i++) {
             Future<?> future = futures[i];
             if(future == null) continue;
             try {
-                SearchResult searchResult = (SearchResult) future.get();
-                if(searchResult != null) {
-                    results[i] = searchResult;
-                    hasSuccessful = true;
-                    Log.i("VoidStoreDiag", "Provider " + i + " success: items="
-                            + (searchResult.results == null ? "null" : searchResult.results.length)
-                            + ", total=" + searchResult.totalResultCount);
-                } else {
-                    Log.w("CommonApi", "Catalog provider returned no result (index " + i + ")");
-                    if(previousPageResult != null && results[i] != null) {
-                        SearchResult exhausted = new SearchResult();
-                        exhausted.results = new ModItem[0];
-                        exhausted.totalResultCount = results[i].totalResultCount;
-                        results[i] = exhausted;
-                    }
-                }
-            } catch (Exception e) {
-                Log.w("CommonApi", "Catalog provider failed (index " + i + "); retaining other results", e);
-                if(previousPageResult != null && results[i] != null) {
-                    SearchResult exhausted = new SearchResult();
-                    exhausted.results = new ModItem[0];
-                    exhausted.totalResultCount = results[i].totalResultCount;
-                    results[i] = exhausted;
-                }
+                SearchResult searchResult = results[i] = (SearchResult) future.get();
+                if(searchResult != null) hasSuccessful = true;
+                else continue;
+                totalSize += searchResult.totalResultCount;
+            }catch (Exception e) {
+                cancelAllFutures(futures);
+                e.printStackTrace();
+                return null;
             }
         }
-        if(!hasSuccessful && attemptedRequest) {
+        if(!hasSuccessful) {
             return null;
-        }
-        for(SearchResult result : results) {
-            if(result != null) totalSize += result.totalResultCount;
         }
         // Then build an array with all the mods
         ArrayList<ModItem[]> filteredResults = new ArrayList<>(results.length);
@@ -129,8 +105,6 @@ public class CommonApi implements ModpackApi {
         if(Thread.interrupted()) return null;
 
         ModItem[] concatenatedItems = buildFusedResponse(filteredResults);
-        Log.i("VoidStoreDiag", "CommonApi merged catalog: items=" + concatenatedItems.length
-                + ", total=" + totalSize);
         if(Thread.interrupted()) return null;
         // Recycle or create new search result
         if(commonApiSearchResult == null) commonApiSearchResult = new CommonApiSearchResult();
