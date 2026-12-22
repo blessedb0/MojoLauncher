@@ -52,6 +52,14 @@ string(REPLACE
     if (void_force_gles) {"
     VOID_GLFW_ANDROID_WINDOW_CONTENT
     "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+string(REPLACE
+    "        target->major = mojoexec_renderspec.override_major_version;"
+    "        target->major = void_gles_version > 0 ? void_gles_version : 3;"
+    VOID_GLFW_ANDROID_WINDOW_CONTENT
+    "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "void_gles_version > 0")
+    message(FATAL_ERROR "VOID GLES fix: failed to apply the GLES version fallback")
+endif()
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT")
     message(FATAL_ERROR "VOID GLES fix: failed to add the environment fallback to GLFW")
 endif()
