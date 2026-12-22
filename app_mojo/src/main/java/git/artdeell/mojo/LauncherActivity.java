@@ -10,7 +10,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.system.Os;
 import android.view.View;
+import android.view.ViewGroup;
+import android.graphics.Typeface;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -63,8 +66,11 @@ public class LauncherActivity extends BaseActivity {
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
-            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
-                    ? R.drawable.void_ic_settings : R.drawable.void_ic_display));
+            if (mSettingsButton != null) {
+                mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
+                        ? R.drawable.void_ic_settings : R.drawable.void_ic_display));
+            }
+            updateVoidNavigationSelection(f);
         }
     };
 
@@ -331,6 +337,36 @@ public class LauncherActivity extends BaseActivity {
         LauncherPreferences.DEFAULT_PREF.edit()
                 .putBoolean(LauncherPreferences.PREF_KEY_SKIP_NOTIFICATION_CHECK, true)
                 .apply();
+    }
+
+    /**
+     * Keep the landscape sidebar in sync with the fragment actually displayed.
+     * The selected state must never be hard-coded to Home while the Store is open.
+     */
+    private void updateVoidNavigationSelection(@NonNull Fragment fragment) {
+        selectVoidNavigationItem(R.id.void_nav_home, fragment instanceof MainMenuFragment);
+        selectVoidNavigationItem(R.id.void_nav_store, fragment instanceof git.artdeell.mojo.fragments.SearchModFragment);
+        selectVoidNavigationItem(R.id.void_nav_instances, false);
+        selectVoidNavigationItem(R.id.void_nav_controls, false);
+        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof LauncherPreferenceFragment);
+    }
+
+    private void selectVoidNavigationItem(int viewId, boolean selected) {
+        View item = findViewById(viewId);
+        if (item == null) return;
+        item.setSelected(selected);
+        item.setBackgroundResource(selected ? R.drawable.void_nav_selected : android.R.color.transparent);
+        if (item instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) item;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof TextView) {
+                    TextView label = (TextView) child;
+                    label.setTextColor(selected ? android.graphics.Color.WHITE : 0xFFBDBDBD);
+                    label.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+                }
+            }
+        }
     }
 
     /** Stuff all the view boilerplate here */
