@@ -78,7 +78,7 @@ public class DownloadUtils {
                  FileOutputStream fos = new FileOutputStream(outputFile)) {
                 int current;
                 long overall = 0;
-                long length = conn.getContentLengthLong();
+                long length = conn.getContentLength();
                 if (buffer == null) buffer = new byte[65535];
                 while ((current = readStr.read(buffer)) != -1) {
                     if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
@@ -161,8 +161,9 @@ public class DownloadUtils {
      * @return the length in bytes or -1 if not available
      */
     public static long getContentLength(String url) {
+        HttpURLConnection urlConnection = null;
         try {
-            HttpURLConnection urlConnection = (HttpURLConnection) new URL(url).openConnection();
+            urlConnection = (HttpURLConnection) new URL(url).openConnection();
             urlConnection.setRequestMethod("HEAD");
             urlConnection.setConnectTimeout(5000);
             urlConnection.setReadTimeout(5000);
@@ -171,8 +172,10 @@ public class DownloadUtils {
             urlConnection.connect();
             int responseCode = urlConnection.getResponseCode();
             if(responseCode >= 200 && responseCode <= 299) return urlConnection.getContentLength();
-        }catch (IOException e) {
+        } catch (IOException e) {
             Log.w("DownloadUtils", "Failed to get content length", e);
+        } finally {
+            if (urlConnection != null) urlConnection.disconnect();
         }
         return -1;
     }
