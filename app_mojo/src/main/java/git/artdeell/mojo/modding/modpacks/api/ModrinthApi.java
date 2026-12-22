@@ -160,6 +160,12 @@ public class ModrinthApi implements ModpackApi{
             }
         }
 
+        // Do not expose a project as installable when it has no downloadable files.
+        if (names.isEmpty() || names.size() != mcNames.size()
+                || names.size() != urls.size() || names.size() != hashes.size()) {
+            return null;
+        }
+
         return new ModDetail(item, names.toArray(new String[0]), mcNames.toArray(new String[0]),
                 urls.toArray(new String[0]), hashes.toArray(new String[0]));
     }
