@@ -56,7 +56,7 @@ jobs:
             local type="$1"
             local response
             response="$(curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 --get \
-              --data-urlencode "facets=[[\\"project_type:$type\\"]]" \
+              --data-urlencode "facets=[[\"project_type:$type\"]]" \
               --data-urlencode "index=downloads" \
               --data-urlencode "limit=5" \
               "https://api.modrinth.com/v2/search")"
