@@ -52,6 +52,8 @@ public class ModrinthApi implements ModpackApi{
         }
 
         String query = searchFilters.name == null ? "" : searchFilters.name.trim();
+        android.util.Log.i("VoidStoreDiag", "Modrinth request start: type=" + searchFilters.projectType
+                + ", query='" + query + "', offset=" + (page == null ? 0 : page.previousOffset));
         String projectType = searchFilters.projectType;
         if (projectType == null || projectType.trim().isEmpty()) {
             projectType = searchFilters.isModpack ? "modpack" : "mod";
@@ -74,6 +76,8 @@ public class ModrinthApi implements ModpackApi{
 
         JsonObject response = mApiHandler.get("search", params, JsonObject.class);
         JsonArray hits = getSearchHits(response);
+        android.util.Log.i("VoidStoreDiag", "Modrinth faceted response: null=" + (response == null)
+                + ", hits=" + (hits == null ? "null" : hits.size()));
 
         // If the filtered browse request returns no hits, retry the first page
         // using the same query/index but without facets. Keep only the selected
@@ -85,13 +89,18 @@ public class ModrinthApi implements ModpackApi{
             fallbackParams.put("index", "relevance");
             JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
             JsonArray fallbackHits = getSearchHits(fallbackResponse);
+            android.util.Log.i("VoidStoreDiag", "Modrinth fallback response: null="
+                    + (fallbackResponse == null) + ", hits=" + (fallbackHits == null ? "null" : fallbackHits.size()));
             if (fallbackHits != null) {
                 response = fallbackResponse;
                 hits = fallbackHits;
             }
         }
 
-        if (hits == null) return null;
+        if (hits == null) {
+            android.util.Log.e("VoidStoreDiag", "Modrinth response has no valid hits array");
+            return null;
+        }
 
         ArrayList<ModItem> items = new ArrayList<>();
         for (int i = 0; i < hits.size(); i++) {
@@ -122,6 +131,9 @@ public class ModrinthApi implements ModpackApi{
                 && !response.get("total_hits").isJsonNull()
                 ? response.get("total_hits").getAsInt()
                 : page.previousOffset;
+        android.util.Log.i("VoidStoreDiag", "Modrinth parsed results: type=" + projectType
+                + ", parsed=" + page.results.length + ", rawHits=" + hits.size()
+                + ", total=" + page.totalResultCount);
         return page;
     }
 
