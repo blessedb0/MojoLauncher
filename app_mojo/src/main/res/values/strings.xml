@@ -573,4 +573,5 @@
     <string name="void_hero_description">Gerencie suas instâncias e inicie o Minecraft Java em um só lugar.</string>
     <string name="void_selected_instance">INSTÂNCIA SELECIONADA</string>
 
+    <string name="void_manage_instances">Gerenciar instâncias</string>
 </resources>
