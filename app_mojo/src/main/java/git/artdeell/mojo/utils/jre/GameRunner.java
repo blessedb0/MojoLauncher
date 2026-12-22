@@ -207,6 +207,7 @@ public class GameRunner {
             // Block Sodium from running with GL4ES on 1.17+
             if(!isCompatContext(versionInfo) && isGl4es && hasSodium(gamedir)) {
                 switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported);
+                renderer = gameRenderer.getCurrentRenderer();
             }
 
             // Switch renderer to LTW when running 1.21.5
@@ -215,6 +216,10 @@ public class GameRunner {
             }
         }
 
+        // Renderer switches above update GameRenderer; refresh the local reference before
+        // applying renderer-specific options and initialization.
+        renderer = gameRenderer.getCurrentRenderer();
+        boolean hasSodiumMods = hasSodium(gamedir);
         boolean isLtw = renderer instanceof GLESRenderSpec.LTWRenderSpec;
 
         if(isLtw && checkRenderDistance(versionInfo, gamedir)) {
@@ -318,7 +323,9 @@ public class GameRunner {
         JREUtils.setGameEnvironment(activity, versionEnvMap);
         JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
 
-        if(!gameRenderer.maybeSetupRenderer()) {
+        // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES
+        // after LTW fails only produces a later GLFW/EGL failure and a seemingly frozen launch.
+        if(!gameRenderer.maybeSetupRenderer(!hasSodiumMods)) {
             if(showDialog(activity, R.string.gr_err_renderer_load_Failed)) return;
             System.exit(0);
         }
