@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <img src="app_mojo/src/main/res/drawable/void_mark.xml" width="88" alt="VOID geometric mark">
+  <img src="assets/void-mark.svg" width="88" alt="VOID geometric mark">
 </p>
 
 ## About
