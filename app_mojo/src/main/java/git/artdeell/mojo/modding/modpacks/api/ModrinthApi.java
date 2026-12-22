@@ -135,10 +135,10 @@ public class ModrinthApi implements ModpackApi{
 
     private static String buildProjectFacets(String projectType, String mcVersion) {
         StringBuilder facets = new StringBuilder("[[\\\"project_type:")
-                .append(projectType).append("\\\"]");
+                .append(projectType).append("\\"]");
         if (mcVersion != null && !mcVersion.trim().isEmpty()) {
-            String safeVersion = mcVersion.trim().replace("\\\"", "");
-            facets.append(",[\\\"versions:").append(safeVersion).append("\\\"]");
+            String safeVersion = mcVersion.trim().replace("\\"", "");
+            facets.append(",[\\\"versions:").append(safeVersion).append("\\"]");
         }
         return facets.append("]").toString();
     }
