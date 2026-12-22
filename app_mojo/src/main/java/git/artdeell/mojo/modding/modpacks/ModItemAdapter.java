@@ -61,6 +61,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private SearchResult mCurrentResult;
     private boolean mLastPage;
     private boolean mTasksRunning;
+    /** Monotonically increasing ID; stale network callbacks may never overwrite a newer query. */
+    private long mSearchGeneration;
 
 
     public ModItemAdapter(Resources resources, ModpackApi api, SearchResultCallback callback) {
@@ -71,6 +73,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void performSearchQuery(SearchFilters searchFilters) {
+        final long generation = ++mSearchGeneration;
         if (mTaskInProgress != null) {
             mTaskInProgress.cancel(true);
             mTaskInProgress = null;
@@ -94,7 +97,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         notifyDataSetChanged();
 
         mTaskInProgress = new SelfReferencingFuture(
-                new SearchApiTask(queryFilters, null, MOD_ITEMS_EMPTY))
+                new SearchApiTask(queryFilters, null, MOD_ITEMS_EMPTY, generation))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -141,7 +144,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         if (mTaskInProgress != null || mSearchFilters == null
                 || mCurrentResult == null || mLastPage) return;
         mTaskInProgress = new SelfReferencingFuture(
-                new SearchApiTask(mSearchFilters, mCurrentResult, mModItems))
+                new SearchApiTask(mSearchFilters, mCurrentResult, mModItems, mSearchGeneration))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -376,12 +379,14 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private final SearchFilters mSearchFilters;
         private final SearchResult mPreviousResult;
         private final ModItem[] mBaseItems;
+        private final long mGeneration;
 
         private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult,
-                              ModItem[] baseItems) {
+                              ModItem[] baseItems, long generation) {
             this.mSearchFilters = searchFilters;
             this.mPreviousResult = previousResult;
             this.mBaseItems = baseItems == null ? MOD_ITEMS_EMPTY : baseItems.clone();
+            this.mGeneration = generation;
         }
 
         @SuppressLint("NotifyDataSetChanged")
@@ -410,7 +415,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             final ModItem[] finalItems = resultItems;
             final Exception finalFailure = failure;
             Tools.runOnUiThread(() -> {
-                if (myFuture.isCancelled()) return;
+                if (myFuture.isCancelled() || mGeneration != mSearchGeneration) return;
                 mTaskInProgress = null;
                 if (finalFailure != null || finalItems == null) {
                     if (mPreviousResult == null) {
