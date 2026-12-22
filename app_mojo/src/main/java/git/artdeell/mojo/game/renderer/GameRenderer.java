@@ -151,12 +151,28 @@ public class GameRenderer {
      * @return whether the renderer setup was successful
      */
     public boolean maybeSetupRenderer() {
+        return maybeSetupRenderer(true);
+    }
+
+    /**
+     * Set up the selected renderer. Sodium-based renderers require OpenGL ES 3 and
+     * cannot safely fall back to GL4ES (OpenGL ES 2) when LTW initialization fails.
+     *
+     * @param allowGl4esFallback whether a failed renderer may fall back to GL4ES
+     * @return whether renderer setup succeeded
+     */
+    public boolean maybeSetupRenderer(boolean allowGl4esFallback) {
         setRendererLibraryPath(Tools.NATIVE_LIB_DIR, currentRenderer.librarySearchPath());
         if (!currentRenderer.setupRenderer()) {
-            Log.e(TAG, "Failed to setup renderer " + currentRenderer.name() + ", falling back to " + FALLBACK_RENDERER);
-            // Hopefully (yes, it's going to be fun if it returns null for the fallback renderer. Shouldn't happen though)
+            Log.e(TAG, "Failed to setup renderer " + currentRenderer.name());
+            if (!allowGl4esFallback || GL4ES_RENDERER.equals(currentRenderer.tag())) {
+                Log.e(TAG, "Renderer fallback disabled for the current game/mod compatibility requirements");
+                return false;
+            }
+            Log.w(TAG, "Falling back to " + FALLBACK_RENDERER);
             return getKnownRenderer(FALLBACK_RENDERER).setupRenderer();
         }
+        Log.i(TAG, "Renderer initialized successfully: " + currentRenderer.name());
         return true;
     }
 
