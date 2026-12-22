@@ -15,27 +15,48 @@ add_subdirectory(mojoexec)
 
 # ------   GLFW   ------
 
-# Android EGL drivers and the OpenLTW EGL shim expose different renderable bits.
 # LTW translates EGL_OPENGL_ES3_BIT_KHR (0x0040) into EGL_OPENGL_BIT (0x0008).
-# For a forced GLES 3 context, require that translated ES3 marker specifically;
-# accepting ES2 as an alternative can select a config that cannot create GLES 3.
-# Other renderers keep GLFW's normal GLES2 config selection.
+# GLFW must select that translated marker for GLES 3 contexts, while GLES 2
+# renderers continue using EGL_OPENGL_ES2_BIT.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
 string(REPLACE
     "apiBit = EGL_OPENGL_ES2_BIT;"
-    "if (mojoexec_renderspec.force_gles_context && mojoexec_renderspec.override_major_version >= 3) {
+    "if (ctxconfig->major >= 3) {
             apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config
         } else {
             apiBit = EGL_OPENGL_ES2_BIT;
         }"
     VOID_GLFW_EGL_CONTENT
     "${VOID_GLFW_EGL_CONTENT}")
-if(NOT VOID_GLFW_EGL_CONTENT MATCHES "mojoexec_renderspec\\.override_major_version >= 3")
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "ctxconfig->major >= 3")
     message(FATAL_ERROR "VOID EGL fix: failed to select the LTW GLES 3 EGL config")
 endif()
 file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
-message(STATUS "VOID: GLFW requires LTW's GLES 3 renderable marker for forced GLES 3 contexts")
+message(STATUS "VOID: GLFW selects LTW's translated GLES 3 renderable marker")
+
+# Keep the forced GLES context request reliable even if MojoExec and GLFW resolve
+# their shared state through different Android linker namespaces. The process
+# environment is shared across those namespaces.
+set(VOID_GLFW_ANDROID_WINDOW_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_window.c")
+file(READ "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" VOID_GLFW_ANDROID_WINDOW_CONTENT)
+string(REPLACE
+    "    if(mojoexec_renderspec.force_gles_context) {"
+    "    const char *void_force_gles_env = getenv(\"VOID_FORCE_GLES_CONTEXT\");
+    const char *void_gles_version_env = getenv(\"VOID_GLES_VERSION\");
+    const int void_force_gles = mojoexec_renderspec.force_gles_context ||
+            (void_force_gles_env && strcmp(void_force_gles_env, \"1\") == 0);
+    int void_gles_version = mojoexec_renderspec.override_major_version;
+    if (void_gles_version <= 0 && void_gles_version_env)
+        void_gles_version = atoi(void_gles_version_env);
+    if (void_force_gles) {"
+    VOID_GLFW_ANDROID_WINDOW_CONTENT
+    "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT")
+    message(FATAL_ERROR "VOID GLES fix: failed to add the environment fallback to GLFW")
+endif()
+file(WRITE "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+message(STATUS "VOID: GLFW applies the process-level GLES context fallback")
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
