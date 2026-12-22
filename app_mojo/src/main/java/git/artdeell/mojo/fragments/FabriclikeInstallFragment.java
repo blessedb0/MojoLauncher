@@ -118,7 +118,12 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
             }, versionId);
             getListenerProxy().onDownloadFinished(null);
         }catch (IOException e) {
-            Tools.showErrorRemote(e);
+            // Previously this only logged a remote error and left the install
+            // screen disabled forever. Route failures through the fragment listener
+            // so the user gets an error and can retry.
+            ModloaderListenerProxy proxy = getListenerProxy();
+            if (proxy != null) proxy.onDownloadError(e);
+            else Tools.showErrorRemote(e);
         }
     }
 
@@ -251,6 +256,12 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
     }
 
     private void updateLoaderVersions() {
+        // Never leave a previous game's loader version selected while the new
+        // metadata request is running; that could install a mismatched profile.
+        mLoaderVersionArray = null;
+        mSelectedLoaderVersion = null;
+        if (mLoaderVersionSpinner != null) mLoaderVersionSpinner.setAdapter(null);
+        if (mStartButton != null) mStartButton.setEnabled(false);
         startLoading();
         mLoaderVersionFuture = new SelfReferencingFuture(new LoadLoaderVersionsTask()).startOnExecutor(MojoApplication.sExecutorService);
     }
