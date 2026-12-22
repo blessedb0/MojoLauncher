@@ -436,7 +436,11 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     return;
                 }
                 mCurrentResult = finalResult;
-                mLastPage = finalResult.results == null || finalResult.results.length == 0;
+                // Stop when the accumulated results reach the provider's advertised total.
+                // This avoids an unnecessary empty request after the final Modrinth page.
+                mLastPage = finalResult.results == null || finalResult.results.length == 0
+                        || (finalResult.totalResultCount > 0
+                        && mBaseItems.length + finalResult.results.length >= finalResult.totalResultCount);
                 mSearchResultCallback.onSearchFinished();
                 if (mPreviousResult != null) {
                     int oldLength = mModItems.length;
