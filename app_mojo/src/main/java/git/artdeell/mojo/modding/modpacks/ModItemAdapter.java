@@ -410,6 +410,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 if (finalFailure != null || finalItems == null) {
                     if (mPreviousResult == null) {
                         mModItems = MOD_ITEMS_EMPTY;
+                        mLastPage = true;
                         notifyDataSetChanged();
                     } else {
                         // Stop automatic pagination after a failed page request;
