@@ -115,13 +115,20 @@ public class ModrinthApi implements ModpackApi{
     }
 
     private static String buildProjectFacets(String projectType, String mcVersion) {
-        StringBuilder facets = new StringBuilder("[[\"project_type:")
-                .append(projectType).append("\"]");
+        // Build the facets as JSON instead of concatenating user/filter text.
+        // Modrinth expects an array of facet groups, each group being an array
+        // of strings. Gson handles escaping and keeps the request valid.
+        com.google.gson.JsonArray groups = new com.google.gson.JsonArray();
+        com.google.gson.JsonArray projectGroup = new com.google.gson.JsonArray();
+        projectGroup.add("project_type:" + projectType);
+        groups.add(projectGroup);
+
         if (mcVersion != null && !mcVersion.trim().isEmpty()) {
-            String safeVersion = mcVersion.trim().replace("\"", "");
-            facets.append(",[\"versions:").append(safeVersion).append("\"]");
+            com.google.gson.JsonArray versionGroup = new com.google.gson.JsonArray();
+            versionGroup.add("versions:" + mcVersion.trim());
+            groups.add(versionGroup);
         }
-        return facets.append("]").toString();
+        return groups.toString();
     }
 
     private static String getJsonString(JsonObject object, String key) {
