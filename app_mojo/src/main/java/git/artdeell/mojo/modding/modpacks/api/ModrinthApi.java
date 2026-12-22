@@ -80,28 +80,57 @@ public class ModrinthApi implements ModpackApi{
             params.put("offset", modrinthSearchResult.previousOffset);
 
         JsonObject response = mApiHandler.get("search", params, JsonObject.class);
-        if(response == null) return null;
-        JsonArray responseHits = response.getAsJsonArray("hits");
-        if(responseHits == null) return null;
+        JsonArray responseHits = response != null && response.has("hits")
+                && response.get("hits").isJsonArray()
+                ? response.getAsJsonArray("hits") : null;
 
-        ModItem[] items = new ModItem[responseHits.size()];
-        for(int i=0; i<responseHits.size(); ++i){
+        // If the filtered browse request is rejected or unexpectedly returns no hits,
+        // retry once without facets and filter the returned projects locally. This
+        // keeps the store usable if the provider changes facet handling.
+        boolean usedFallback = false;
+        if ((responseHits == null || responseHits.size() == 0)
+                && previousPageResult == null
+                && (searchFilters.mcVersion == null || searchFilters.mcVersion.isEmpty())) {
+            HashMap<String, Object> fallbackParams = new HashMap<>();
+            fallbackParams.put("limit", 100);
+            fallbackParams.put("index", query.isEmpty() ? "downloads" : "relevance");
+            if (!query.isEmpty()) fallbackParams.put("query", query);
+            JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
+            if (fallbackResponse != null && fallbackResponse.has("hits")
+                    && fallbackResponse.get("hits").isJsonArray()) {
+                response = fallbackResponse;
+                responseHits = fallbackResponse.getAsJsonArray("hits");
+                usedFallback = true;
+            }
+        }
+        if (responseHits == null) return null;
+
+        ArrayList<ModItem> parsedItems = new ArrayList<>();
+        for (int i = 0; i < responseHits.size(); ++i) {
             JsonObject hit = responseHits.get(i).getAsJsonObject();
-            items[i] = new ModItem(
+            if (!hit.has("project_type") || hit.get("project_type").isJsonNull()) continue;
+            String hitType = hit.get("project_type").getAsString();
+            if (usedFallback && !projectType.equals(hitType)) continue;
+            if (!hit.has("project_id") || hit.get("project_id").isJsonNull()
+                    || !hit.has("title") || hit.get("title").isJsonNull()) continue;
+            parsedItems.add(new ModItem(
                     Constants.SOURCE_MODRINTH,
-                    hit.get("project_type").getAsString().equals("modpack"),
+                    "modpack".equals(hitType),
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
-                    hit.get("description").getAsString(),
+                    hit.has("description") && !hit.get("description").isJsonNull()
+                            ? hit.get("description").getAsString() : "",
                     hit.has("icon_url") && !hit.get("icon_url").isJsonNull()
                             ? hit.get("icon_url").getAsString() : null,
-                    hit.get("project_type").getAsString()
-            );
+                    hitType
+            ));
         }
         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
         modrinthSearchResult.previousOffset += responseHits.size();
-        modrinthSearchResult.results = items;
-        modrinthSearchResult.totalResultCount = response.get("total_hits").getAsInt();
+        modrinthSearchResult.results = parsedItems.toArray(new ModItem[0]);
+        modrinthSearchResult.totalResultCount = usedFallback
+                ? modrinthSearchResult.previousOffset
+                : response.get("total_hits").getAsInt();
         return modrinthSearchResult;
     }
 
