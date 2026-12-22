@@ -18,17 +18,21 @@ add_subdirectory(mojoexec)
 # so GLFW's getenv fallback must be populated by the JNI entry point itself.
 set(VOID_MOJOEXEC_SOURCE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/mojoexec.c")
 file(READ "${VOID_MOJOEXEC_SOURCE}" VOID_MOJOEXEC_CONTENT)
-string(REPLACE
-    "    mojoexec_renderspec.override_major_version = gles_version;"
-    "    mojoexec_renderspec.override_major_version = gles_version;
-    if (setenv(\"VOID_FORCE_GLES_CONTEXT\", use_gles ? \"1\" : \"0\", 1) != 0 ||
-        setenv(\"VOID_GLES_VERSION\", gles_version >= 3 ? \"3\" : \"2\", 1) != 0) {
-        printf(\"MojoExec: failed to export VOID GLES context settings\\n\");
+# CMake configures this directory once per ABI while sharing the source tree.
+# Guard the source rewrite so each ABI does not insert the JNI block again.
+if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
+    string(REPLACE
+        [=[    mojoexec_renderspec.override_major_version = gles_version;]=]
+        [=[    mojoexec_renderspec.override_major_version = gles_version;
+    if (setenv("VOID_FORCE_GLES_CONTEXT", use_gles ? "1" : "0", 1) != 0 ||
+        setenv("VOID_GLES_VERSION", gles_version >= 3 ? "3" : "2", 1) != 0) {
+        printf("MojoExec: failed to export VOID GLES context settings\\n");
     } else {
-        printf(\"MojoExec: exported GLES context settings (enabled=%d, version %d)\\n\", use_gles, gles_version);
-    }
-    VOID_MOJOEXEC_CONTENT
-    "${VOID_MOJOEXEC_CONTENT}")
+        printf("MojoExec: exported GLES context settings (enabled=%d, version %d)\\n", use_gles, gles_version);
+    }]=]
+        VOID_MOJOEXEC_CONTENT
+        "${VOID_MOJOEXEC_CONTENT}")
+endif()
 if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
     message(FATAL_ERROR "VOID GLES fix: failed to export native renderer settings from MojoExec")
 endif()
