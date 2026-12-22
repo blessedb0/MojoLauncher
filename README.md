@@ -93,7 +93,7 @@ Linux ou macOS:
 Windows:
 
 ```powershell
-.\\gradlew.bat :app_mojo:assembleFullDebug
+.\gradlew.bat :app_mojo:assembleFullDebug
 ```
 
 O APK completo será gerado em:
