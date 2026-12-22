@@ -41,96 +41,88 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
-        ModrinthSearchResult modrinthSearchResult = (ModrinthSearchResult) previousPageResult;
+        ModrinthSearchResult page = (ModrinthSearchResult) previousPageResult;
 
-        // Fixes an issue where the offset being equal or greater than total_hits is ignored
-        if (modrinthSearchResult != null && modrinthSearchResult.previousOffset >= modrinthSearchResult.totalResultCount) {
-            ModrinthSearchResult emptyResult = new ModrinthSearchResult();
-            emptyResult.results = new ModItem[0];
-            emptyResult.totalResultCount = modrinthSearchResult.totalResultCount;
-            emptyResult.previousOffset = modrinthSearchResult.previousOffset;
-            return emptyResult;
+        if (page != null && page.previousOffset >= page.totalResultCount) {
+            ModrinthSearchResult empty = new ModrinthSearchResult();
+            empty.results = new ModItem[0];
+            empty.totalResultCount = page.totalResultCount;
+            empty.previousOffset = page.previousOffset;
+            return empty;
         }
 
-
-        // Modrinth's browse endpoint treats query as optional. Do not send
-        // query="" for browse mode: omit the parameter and sort by downloads.
-        // This is the same request shape used by the upstream launcher before
-        // the VOID-specific store changes.
         String query = searchFilters.name == null ? "" : searchFilters.name.trim();
         String projectType = searchFilters.projectType;
-        if (projectType == null || projectType.isEmpty()) {
+        if (projectType == null || projectType.trim().isEmpty()) {
             projectType = searchFilters.isModpack ? "modpack" : "mod";
         }
         if (!"mod".equals(projectType) && !"modpack".equals(projectType)
                 && !"shader".equals(projectType) && !"resourcepack".equals(projectType)) {
-            throw new IllegalArgumentException("Unsupported Modrinth project type: " + projectType);
+            projectType = "mod";
         }
 
+        // Preserve the exact request behavior of the upstream launcher that
+        // previously populated the catalog: query is sent even when empty and
+        // the relevance index is used. Only the project-type facet is extended
+        // for VOID's four category tabs.
         HashMap<String, Object> params = new HashMap<>();
         params.put("facets", buildProjectFacets(projectType, searchFilters.mcVersion));
-        if (!query.isEmpty()) params.put("query", query);
+        params.put("query", query);
         params.put("limit", 50);
-        params.put("index", query.isEmpty() ? "downloads" : "relevance");
-        if (modrinthSearchResult != null) {
-            params.put("offset", modrinthSearchResult.previousOffset);
-        }
+        params.put("index", "relevance");
+        if (page != null) params.put("offset", page.previousOffset);
 
         JsonObject response = mApiHandler.get("search", params, JsonObject.class);
-        JsonArray responseHits = getSearchHits(response);
+        JsonArray hits = getSearchHits(response);
 
-        // Retry the first page without facets if the provider returns an empty
-        // response. Some provider-side search/index changes can temporarily make
-        // a filtered browse request return no projects. Filter locally so the
-        // selected tab still never displays projects from another category.
-        boolean usedFallback = false;
-        if ((responseHits == null || responseHits.size() == 0)
-                && previousPageResult == null
-                && (searchFilters.mcVersion == null || searchFilters.mcVersion.trim().isEmpty())) {
+        // If the filtered browse request returns no hits, retry the first page
+        // using the same query/index but without facets. Keep only the selected
+        // project type locally so categories cannot leak into one another.
+        if ((hits == null || hits.size() == 0) && page == null) {
             HashMap<String, Object> fallbackParams = new HashMap<>();
-            if (!query.isEmpty()) fallbackParams.put("query", query);
+            fallbackParams.put("query", query);
             fallbackParams.put("limit", 100);
-            fallbackParams.put("index", query.isEmpty() ? "downloads" : "relevance");
+            fallbackParams.put("index", "relevance");
             JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
             JsonArray fallbackHits = getSearchHits(fallbackResponse);
             if (fallbackHits != null) {
                 response = fallbackResponse;
-                responseHits = fallbackHits;
-                usedFallback = true;
+                hits = fallbackHits;
             }
         }
 
-        if (responseHits == null) return null;
+        if (hits == null) return null;
 
-        ArrayList<ModItem> parsedItems = new ArrayList<>();
-        for (int i = 0; i < responseHits.size(); i++) {
-            if (!responseHits.get(i).isJsonObject()) continue;
-            JsonObject hit = responseHits.get(i).getAsJsonObject();
+        ArrayList<ModItem> items = new ArrayList<>();
+        for (int i = 0; i < hits.size(); i++) {
+            if (!hits.get(i).isJsonObject()) continue;
+            JsonObject hit = hits.get(i).getAsJsonObject();
             String hitType = getJsonString(hit, "project_type");
             String projectId = getJsonString(hit, "project_id");
             String title = getJsonString(hit, "title");
             if (hitType == null || projectId == null || title == null) continue;
-            if (usedFallback && !projectType.equals(hitType)) continue;
+            if (!projectType.equals(hitType)) continue;
 
-            parsedItems.add(new ModItem(
+            String description = getJsonString(hit, "description");
+            items.add(new ModItem(
                     Constants.SOURCE_MODRINTH,
                     "modpack".equals(hitType),
                     projectId,
                     title,
-                    getJsonString(hit, "description") == null ? "" : getJsonString(hit, "description"),
+                    description == null ? "" : description,
                     getJsonString(hit, "icon_url"),
                     hitType
             ));
         }
 
-        if (modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
-        modrinthSearchResult.previousOffset += responseHits.size();
-        modrinthSearchResult.results = parsedItems.toArray(new ModItem[0]);
-        modrinthSearchResult.totalResultCount = usedFallback
-                ? modrinthSearchResult.results.length
-                : (response.has("total_hits") && !response.get("total_hits").isJsonNull()
-                ? response.get("total_hits").getAsInt() : modrinthSearchResult.results.length);
-        return modrinthSearchResult;
+        if (page == null) page = new ModrinthSearchResult();
+        page.previousOffset += hits.size();
+        page.results = items.toArray(new ModItem[0]);
+        page.totalResultCount = response != null && response.has("total_hits")
+                && !response.get("total_hits").isJsonNull()
+                ? response.get("total_hits").getAsInt()
+                : page.previousOffset;
+        return page;
     }
 
     private static String buildProjectFacets(String projectType, String mcVersion) {
