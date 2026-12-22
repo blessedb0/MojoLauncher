@@ -72,7 +72,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private final SearchFilters mSearchFilters;
 
-    private Button mImportButton;\n    private Button[] mCategoryButtons;\n    private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
+    private Button mImportButton;
+    private Button[] mCategoryButtons;
+    private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
     private TaskCountListener mTaskCountListener;
 
     ActivityResultLauncher<String> mImportLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(),
@@ -113,7 +115,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
-        mSearchFilters.isModpack = false;\n        mSearchFilters.projectType = "mod";
+        mSearchFilters.isModpack = false;
+        mSearchFilters.projectType = "mod";
     }
 
     @Override
