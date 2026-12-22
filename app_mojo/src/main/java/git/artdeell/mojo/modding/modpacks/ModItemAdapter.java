@@ -85,6 +85,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         queryFilters.mcVersion = searchFilters.mcVersion;
 
         // A new query is a new result set: discard old rows and pagination state.
+        android.util.Log.i("VoidStoreDiag", "Adapter search queued: type=" + queryFilters.projectType
+                + ", query='" + queryFilters.name + "', mcVersion=" + queryFilters.mcVersion);
         mSearchFilters = queryFilters;
         mCurrentResult = null;
         mModItems = MOD_ITEMS_EMPTY;
@@ -391,6 +393,9 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             try {
                 result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
                 resultItems = result != null ? result.results : null;
+                android.util.Log.i("VoidStoreDiag", "Adapter API returned: result=" + (result != null)
+                        + ", items=" + (resultItems == null ? "null" : resultItems.length)
+                        + ", total=" + (result == null ? -1 : result.totalResultCount));
                 if (resultItems != null && resultItems.length > 0 && mPreviousResult != null) {
                     ModItem[] combined = new ModItem[resultItems.length + mBaseItems.length];
                     System.arraycopy(mBaseItems, 0, combined, 0, mBaseItems.length);
@@ -418,6 +423,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         mLastPage = true;
                         notifyItemRemoved(mModItems.length);
                     }
+                    android.util.Log.e("VoidStoreDiag", "Adapter search failed: nullResult="
+                            + (finalItems == null) + ", exception=" + finalFailure);
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_INTERNAL);
                     return;
                 }
@@ -432,9 +439,12 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mModItems = MOD_ITEMS_EMPTY;
                     mLastPage = true;
                     notifyDataSetChanged();
+                    android.util.Log.w("VoidStoreDiag", "Adapter search completed with zero visible items");
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_NO_RESULTS);
                     return;
                 }
+                android.util.Log.i("VoidStoreDiag", "Adapter applying results: visible=" + finalItems.length
+                        + ", providerTotal=" + finalResult.totalResultCount);
                 mCurrentResult = finalResult;
                 // Stop when the accumulated results reach the provider's advertised total.
                 // This avoids an unnecessary empty request after the final Modrinth page.
