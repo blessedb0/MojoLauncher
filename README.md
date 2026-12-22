@@ -1,91 +1,58 @@
-<H1 align="center">MojoLauncher (a.k.a. MJLauncher)</H1>
+<h1 align="center">VOID Launcher</h1>
 
-<a href="./README_RU.md">Readme на русском</a>
+<p align="center">
+  <strong>Minecraft: Java Edition on Android.</strong><br>
+  A mobile launcher with a focused black-and-white interface.
+</p>
 
-<img src="./app_mojo/src/main/assets/mojo.png" align="left" width="150" height="150" alt="MojoLauncher logo">
+<p align="center">
+  <img src="app_mojo/src/main/res/drawable/void_mark.xml" width="88" alt="VOID geometric mark">
+</p>
 
-[![Android CI](https://github.com/MojoLauncher/MojoLauncher/workflows/Android%20CI/badge.svg)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/MojoLauncher/MojoLauncher)](https://github.com/MojoLauncher/MojoLauncher/actions)
-[![Discord](https://img.shields.io/discord/1365346109131722753.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/VHdwQFsaGX)
+## About
 
-* MojoLauncher is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher), that allows you to play Minecraft: Java Edition on your Android device!
+VOID Launcher is an Android launcher project for Minecraft: Java Edition. This repository is currently built on the MojoLauncher codebase, itself based on PojavLauncher. The project preserves the upstream Minecraft runtime, native rendering integrations, instance handling and installation flows while developing a distinct VOID identity and user experience.
 
-* It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
+The goal is a complete, usable launcher—not a static interface mockup.
 
-## Navigation
-- [Introduction](#introduction)
-- [Getting MojoLauncher](#getting-mojolauncher)
-- [Building](#building) 
-- [Current roadmap](#current-roadmap) 
-- [License](#license) 
-- [Contributing](#contributing) 
-- [Credits & Third party components and their licenses](#credits--third-party-components-and-their-licenses-if-available)
+## Project direction
 
-## Introduction 
-* MojoLauncher is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
-* This launcher can launch almost all available Minecraft versions ranging from rd-132211 to 26.x snapshots (including Combat Test versions). 
-* Modding via Forge and Fabric are also supported. 
+- VOID visual identity: black surfaces, white typography and the approved geometric V mark.
+- Mobile-first home screen in portrait and landscape.
+- Existing Minecraft Java version and instance management.
+- Automatic Java runtime selection supported by the underlying engine.
+- Existing Forge/Fabric installation flows and compatible mod-loader support.
+- Custom touch controls and renderer configuration inherited from the engine.
+- Clear diagnostics and a reproducible Android build.
 
-## Getting MojoLauncher
+Feature availability remains dependent on the underlying engine, Android device, GPU driver and Minecraft version. Performance claims must be validated on real devices.
 
-You can get MojoLauncher via four methods:
+## Build
 
-1. You can get the prebuilt app from the [releases section](http://github.com/mojolauncher/mojolauncher/releases).
+The debug APK is built with:
 
-2. You can get it from Google Play by clicking on this badge:
-[![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=git.artdeell.mjlaunch)
-
-3. You can get early builds from [Github Actions](http://github.com/mojolauncher/mojolauncher/actions).
-
-4. You can [build](#building) from source.
-## Building   
-* Build the launcher (it will automatically download all required components)
+```bash
+gradle :app_mojo:assembleFullDebug
 ```
-./gradlew :app_mojo:assembleDebug
-```
-If you are building on Windows:
-* Replace `./gradlew` with `.\gradlew.bat`
-* Make sure `mojoexec`, `sdl`, `glfw` are symlinked into `app_mojo/src/main/jni/`
 
-## Current roadmap
-- [x] Instance system in favor of profiles
-- [x] Out-of-the box 1.21.5 support
-- [x] mrpack/CurseForge zip import
-- [x] LTW: enable compute shader/image extensions
-- [x] LTW: resolve issues with Create
-- [ ] LTW: switch to a color-renderable format for framebuffers
-- [ ] Modpack/mod management tool
-- [ ] MMC-compatible instance import
-- [ ] Vintage Story support
-- [ ] Implement common native library standard
+The repository's Android toolchain uses JDK 17, Gradle 8.14.5, Android SDK 36 and NDK 29.0.14206865.
 
-## Known Issues
-- Some physical mice may have very slow mouse speed
-- On Holy GL4ES, large texture atlases may be distorted (resulting in stretched/blocky textures in modpacks)
-- Probably more, that's why we have a bug tracker ;) 
+A GitHub Actions workflow is provided at `.github/workflows/void-android.yml`. When enabled, it builds the full-runtime debug APK and uploads it as the `void-launcher-debug-apk` workflow artifact.
 
-## License
-- MojoLauncher is licensed under [GNU LGPLv3](https://github.com/MojoLauncher/MojoLauncher/blob/v3_openjdk/LICENSE).
+## Development branch
 
-## Contributing
-Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
+The active VOID development branch is `void-launcher`. The upstream baseline branch is `v3_openjdk`.
 
+## Upstream attribution and licensing
 
-Any code change to this repository should be submitted as a pull request. The description should explain what the code does and give steps to execute it.
+VOID Launcher is a derivative work. It retains and builds upon MojoLauncher and PojavLauncher and their respective third-party components. Their copyright notices, license texts and applicable source-distribution obligations must remain intact.
 
-## Third party components, licenses and sources (when applicable)
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher): [GNU LGPLv3 License](https://github.com/PojavLauncherTeam/PojavLauncher/blob/v3_openjdk/LICENSE)
-- Android Support Libraries: [Apache License 2.0](https://android.googlesource.com/platform/prebuilts/maven_repo/android/+/master/NOTICE.txt).
-- [Holy GL4ES](https://github.com/artdeell/gl4es_extra_extra/): [MIT License](https://github.com/ptitSeb/gl4es/blob/master/LICENSE).
-- [OpenJDK](https://github.com/PojavLauncherTeam/openjdk-multiarch-jdk8u): [GNU GPLv2 License](https://openjdk.java.net/legal/gplv2+ce.html).
-- [GLFW](https://github.com/MojoLauncher/glfw): [zlib license](https://github.com/MojoLauncher/glfw/blob/glfw34/LICENSE.md)
-- [SDL](https://github.com/MojoLauncher/MojoSDL): [zlib license](https://github.com/MojoLauncher/MojoSDL/blob/main/LICENSE.txt)
-- [LWJGL2-GLFW](https://github.com/MojoLauncher/lwjgl2-glfw): 3-Clause BSD license
-- [LWJGL3](https://github.com/LWJGL/lwjgl3): [BSD-3 License](https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md).
-- [mojoexec](https://github.com/MojoLauncher/mojoexec): [MIT License](https://github.com/MojoLauncher/mojoexec/blob/master/LICENSE)
-- [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa): [MIT License](https://docs.mesa3d.org/license.html).
-- [pro-grade](https://github.com/pro-grade/pro-grade) (Java sandboxing security manager): [Apache License 2.0](https://github.com/pro-grade/pro-grade/blob/master/LICENSE.txt).
-- [Authlib-Injector](https://github.com/yushijinhun/authlib-injector) (Used for authorisation via ely.by): [AGPL-3.0](https://github.com/yushijinhun/authlib-injector/blob/develop/LICENSE).
-- [alsoft](https://github.com/kcat/openal-soft/) (Audio output library): [GNU Library General Public License](https://github.com/kcat/openal-soft/blob/master/COPYING) and [Modified PFFFT](https://github.com/kcat/openal-soft/blob/master/LICENSE-pffft).
-- [oboe](https://github.com/google/oboe): [Apache License 2.0](https://github.com/google/oboe/blob/main/LICENSE).
-- Thanks to [Mineskin](https://mineskin.eu/) for providing Minecraft avatars.
+The repository's upstream license is **GNU Lesser General Public License v3.0 (LGPL-3.0)**. Third-party components may have separate licenses; consult the included license files and upstream notices before redistribution.
+
+- [MojoLauncher upstream](https://github.com/MojoLauncher/MojoLauncher)
+- [PojavLauncher upstream](https://github.com/PojavLauncherTeam/PojavLauncher)
+- [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html)
+
+## Status
+
+The VOID branding and responsive home-screen work are in development. A successful build and on-device test are required before calling an APK ready for installation or public distribution.
