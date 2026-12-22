@@ -242,13 +242,31 @@ public class ModrinthApi implements ModpackApi{
                 throw new IOException("A verificação SHA-1 do arquivo falhou.");
             }
         }
-        if (destination.exists() && !destination.delete()) {
-            temporary.delete();
-            throw new IOException("Não foi possível substituir o arquivo existente.");
+        // Keep the previous installation recoverable until the new file is in place.
+        File backup = new File(destinationDirectory, fileName + ".void-backup");
+        boolean backedUp = false;
+        if (destination.exists()) {
+            if (backup.exists() && !backup.delete()) {
+                temporary.delete();
+                throw new IOException("Não foi possível preparar a substituição do arquivo.");
+            }
+            if (!destination.renameTo(backup)) {
+                temporary.delete();
+                throw new IOException("Não foi possível preservar o arquivo instalado anteriormente.");
+            }
+            backedUp = true;
         }
         if (!temporary.renameTo(destination)) {
             temporary.delete();
-            throw new IOException("Não foi possível finalizar a instalação.");
+            if (backedUp && !backup.renameTo(destination)) {
+                throw new IOException("Falha ao instalar e restaurar o arquivo anterior. Cópia preservada em "
+                        + backup.getName());
+            }
+            throw new IOException("Não foi possível finalizar a instalação; o arquivo anterior foi preservado.");
+        }
+        if (backedUp && backup.exists() && !backup.delete()) {
+            // Installation succeeded; a leftover backup is harmless and can be removed manually.
+            android.util.Log.w("VoidStore", "Could not remove backup file: " + backup.getAbsolutePath());
         }
     }
 
