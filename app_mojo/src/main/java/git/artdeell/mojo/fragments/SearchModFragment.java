@@ -265,8 +265,10 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     }
 
     private void searchMods(String name) {
+        // Clear the previous error before starting a new category or text search.
+        mStatusTextView.setVisibility(View.GONE);
         mSearchProgressBar.setVisibility(View.VISIBLE);
-        mSearchFilters.name = name == null ? "" : name;
+        mSearchFilters.name = name == null ? "" : name.trim();
         mModItemAdapter.performSearchQuery(mSearchFilters);
     }
 
