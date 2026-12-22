@@ -574,4 +574,6 @@
     <string name="void_selected_instance">INSTÂNCIA SELECIONADA</string>
 
     <string name="void_manage_instances">Gerenciar instâncias</string>
+    <string name="void_nav_home">Home</string>
+    <string name="void_return_home_for_instances">Return to Home to manage instances.</string>
 </resources>
