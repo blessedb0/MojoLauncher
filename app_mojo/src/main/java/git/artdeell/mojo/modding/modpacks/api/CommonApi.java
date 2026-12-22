@@ -60,6 +60,8 @@ public class CommonApi implements ModpackApi {
         boolean modrinthOnly = projectType != null && !projectType.isEmpty()
                 && !"mod".equals(projectType) && !"modpack".equals(projectType);
 
+        Log.i("VoidStoreDiag", "CommonApi search: type=" + projectType + ", query='"
+                + searchFilters.name + "', providers=" + mModpackApis.length + ", modrinthOnly=" + modrinthOnly);
         for(int i = 0; i < mModpackApis.length; i++) {
             // CurseForge only provides Minecraft mods and modpacks.
             if(i == 1 && modrinthOnly) continue;
@@ -84,6 +86,9 @@ public class CommonApi implements ModpackApi {
                 if(searchResult != null) {
                     results[i] = searchResult;
                     hasSuccessful = true;
+                    Log.i("VoidStoreDiag", "Provider " + i + " success: items="
+                            + (searchResult.results == null ? "null" : searchResult.results.length)
+                            + ", total=" + searchResult.totalResultCount);
                 } else {
                     Log.w("CommonApi", "Catalog provider returned no result (index " + i + ")");
                     if(previousPageResult != null && results[i] != null) {
@@ -124,6 +129,8 @@ public class CommonApi implements ModpackApi {
         if(Thread.interrupted()) return null;
 
         ModItem[] concatenatedItems = buildFusedResponse(filteredResults);
+        Log.i("VoidStoreDiag", "CommonApi merged catalog: items=" + concatenatedItems.length
+                + ", total=" + totalSize);
         if(Thread.interrupted()) return null;
         // Recycle or create new search result
         if(commonApiSearchResult == null) commonApiSearchResult = new CommonApiSearchResult();
