@@ -21,13 +21,12 @@ file(READ "${VOID_MOJOEXEC_SOURCE}" VOID_MOJOEXEC_CONTENT)
 string(REPLACE
     "    mojoexec_renderspec.override_major_version = gles_version;"
     "    mojoexec_renderspec.override_major_version = gles_version;
-    const char *void_gles_version = gles_version >= 3 ? \"3\" : \"2\";
     if (setenv(\"VOID_FORCE_GLES_CONTEXT\", use_gles ? \"1\" : \"0\", 1) != 0 ||
-        setenv(\"VOID_GLES_VERSION\", void_gles_version, 1) != 0) {
+        setenv(\"VOID_GLES_VERSION\", gles_version >= 3 ? \"3\" : \"2\", 1) != 0) {
         printf(\"MojoExec: failed to export VOID GLES context settings\\n\");
     } else {
-        printf(\"MojoExec: exported GLES context settings (enabled=%d, version %s)\\n\", use_gles, void_gles_version);
-    }"
+        printf(\"MojoExec: exported GLES context settings (enabled=%d, version %d)\\n\", use_gles, gles_version);
+    }
     VOID_MOJOEXEC_CONTENT
     "${VOID_MOJOEXEC_CONTENT}")
 if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
