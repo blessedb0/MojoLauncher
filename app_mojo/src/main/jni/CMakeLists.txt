@@ -15,21 +15,48 @@ add_subdirectory(mojoexec)
 
 # ------   GLFW   ------
 
-# GLFW on Android must accept GLES 3 EGL configs. Drivers differ on
-# whether an ES3-capable config advertises ES2_BIT, ES3_BIT_KHR, or both.
-# Request either capability while keeping GLFW's GLES 3 context request intact.
+# Android GLES EGL config selection.
+# First accept configs advertising either ES2 or ES3. Some Android EGL drivers
+# expose window configs without a reliable EGL_RENDERABLE_TYPE bit; if none of
+# the advertised configs match, allow Android GLES configs through to
+# eglCreateContext and let the driver validate the requested client version.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
+
 string(REPLACE
     "apiBit = EGL_OPENGL_ES2_BIT;"
-    "apiBit = (EGL_OPENGL_ES2_BIT | 0x0040); // EGL_OPENGL_ES3_BIT_KHR"
+    "apiBit = (EGL_OPENGL_ES2_BIT | 0x0040); // ES2 or EGL_OPENGL_ES3_BIT_KHR"
     VOID_GLFW_EGL_CONTENT
     "${VOID_GLFW_EGL_CONTENT}")
-if(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = \\(EGL_OPENGL_ES2_BIT \\| 0x0040\\)")
-    message(FATAL_ERROR "VOID EGL patch failed: GLES 3 config selector not updated")
+
+set(VOID_GLFW_EGL_FILTER_OLD [=[
+        if (!(getEGLConfigAttrib(n, EGL_RENDERABLE_TYPE) & apiBit))
+        {
+            wrongApiAvailable = GLFW_TRUE;
+            continue;
+        }
+]=])
+set(VOID_GLFW_EGL_FILTER_NEW [=[
+        if (!(getEGLConfigAttrib(n, EGL_RENDERABLE_TYPE) & apiBit))
+        {
+            wrongApiAvailable = GLFW_TRUE;
+#if !defined(_GLFW_ANDROID)
+            continue;
+#endif
+        }
+]=])
+string(FIND "${VOID_GLFW_EGL_CONTENT}" "${VOID_GLFW_EGL_FILTER_OLD}" VOID_GLFW_FILTER_POS)
+if(NOT VOID_GLFW_FILTER_POS EQUAL -1)
+    string(REPLACE "${VOID_GLFW_EGL_FILTER_OLD}" "${VOID_GLFW_EGL_FILTER_NEW}" VOID_GLFW_EGL_CONTENT "${VOID_GLFW_EGL_CONTENT}")
+elseif(NOT VOID_GLFW_EGL_CONTENT MATCHES "#if !defined\\(_GLFW_ANDROID\\)")
+    message(FATAL_ERROR "VOID EGL patch failed: GLFW Android fallback filter not applied")
+endif()
+
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "EGL_OPENGL_ES3_BIT_KHR")
+    message(FATAL_ERROR "VOID EGL patch failed: GLES3 config bits not applied")
 endif()
 file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
-message(STATUS "VOID: GLFW EGL selector accepts ES2 and ES3 config bits")
+message(STATUS "VOID: GLFW Android GLES EGL config fallback enabled")
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
