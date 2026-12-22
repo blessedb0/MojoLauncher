@@ -56,13 +56,8 @@ public interface ModpackApi {
         MojoApplication.sExecutorService.execute(() -> {
             try {
                 installModpack(modDetail, selectedVersion);
-            } catch (Exception e) {
-                // Modpack metadata/download/install can fail before ModpackInstaller
-                // takes ownership of the progress UI. Always report the failure and
-                // release the global progress slot so the launcher cannot spin forever.
+            }catch (IOException e) {
                 Tools.showErrorRemote(context, R.string.modpack_install_download_failed, e);
-            } finally {
-                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             }
         });
     }
