@@ -32,7 +32,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.ModItemAdapter;
-import git.artdeell.mojo.modding.modpacks.api.CommonApi;
+import git.artdeell.mojo.modding.modpacks.api.ModrinthApi;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
 import git.artdeell.mojo.modding.modpacks.models.SearchFilters;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
@@ -72,7 +72,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private final SearchFilters mSearchFilters;
 
-    private Button mImportButton;
+    private Button mImportButton;\n    private Button[] mCategoryButtons;\n    private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
     private TaskCountListener mTaskCountListener;
 
     ActivityResultLauncher<String> mImportLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(),
@@ -113,13 +113,13 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
-        mSearchFilters.isModpack = true;
+        mSearchFilters.isModpack = false;\n        mSearchFilters.projectType = "mod";
     }
 
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
-        modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
+        modpackApi = new ModrinthApi();
     }
 
     @Override
@@ -157,6 +157,23 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                    mRecyclerview.getPaddingBottom());
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
+
+        mCategoryButtons = new Button[] {
+                view.findViewById(R.id.search_category_mods),
+                view.findViewById(R.id.search_category_shaders),
+                view.findViewById(R.id.search_category_textures),
+                view.findViewById(R.id.search_category_modpacks)
+        };
+        for (int i = 0; i < mCategoryButtons.length; i++) {
+            final int categoryIndex = i;
+            mCategoryButtons[i].setOnClickListener(v -> {
+                mSearchFilters.projectType = mCategoryTypes[categoryIndex];
+                mSearchFilters.isModpack = categoryIndex == 3;
+                updateCategoryAppearance(categoryIndex);
+                searchMods(mSearchEditText.getText().toString());
+            });
+        }
+        updateCategoryAppearance(0);
         mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
         mImportButton.setOnClickListener(v -> {
             mImportLauncher.launch("*/*");
@@ -197,6 +214,17 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 mStatusTextView.setTextColor(mDefaultTextColor);
                 mStatusTextView.setText(R.string.search_modpack_no_result);
                 break;
+        }
+    }
+
+    private void updateCategoryAppearance(int selectedIndex) {
+        if (mCategoryButtons == null) return;
+        for (int i = 0; i < mCategoryButtons.length; i++) {
+            Button button = mCategoryButtons[i];
+            boolean selected = i == selectedIndex;
+            button.setBackgroundResource(selected ? R.drawable.void_play_button : R.drawable.void_menu_card);
+            button.setTextColor(selected ? Color.BLACK : Color.WHITE);
+            button.setEnabled(!selected);
         }
     }
 
