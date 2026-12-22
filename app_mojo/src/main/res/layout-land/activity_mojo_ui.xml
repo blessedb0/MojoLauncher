@@ -4,113 +4,193 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app">
-
+    android:background="#080808">
 
     <LinearLayout
         android:id="@+id/void_sidebar"
-        android:layout_width="64dp"
+        android:layout_width="190dp"
         android:layout_height="0dp"
         android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:background="@drawable/void_topbar_bg"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
+        android:background="#090909"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="14dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <ImageView
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginBottom="22dp"
-            android:src="@drawable/void_mark"
-            android:contentDescription="@string/app_short_name" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingBottom="12dp">
 
-        <ImageButton
-            android:id="@+id/void_nav_home"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/void_icon_button"
-            android:padding="10dp"
-            android:src="@drawable/void_ic_home"
-            android:contentDescription="@string/void_nav_home" />
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:src="@drawable/void_mark"
+                android:contentDescription="@string/app_short_name" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="10dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VOID"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.12" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="LAUNCHER"
+                    android:textColor="#BDBDBD"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.16" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="14dp"
+            android:background="#242424" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:drawablePadding="14dp"
+            android:background="@drawable/void_nav_selected"
+            android:drawableStart="@drawable/void_ic_home"
+            android:text="@string/void_nav_home"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/void_nav_instances"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/void_icon_button"
-            android:padding="10dp"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="7dp"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:background="@android:color/transparent"
             android:src="@drawable/void_ic_instances"
+            android:scaleType="fitStart"
             android:contentDescription="@string/void_manage_instances" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="54dp"
+            android:layout_marginTop="-35dp"
+            android:layout_marginBottom="12dp"
+            android:text="@string/void_manage_instances"
+            android:textColor="#BDBDBD"
+            android:textSize="14sp"
+            android:clickable="false" />
 
         <ImageButton
             android:id="@+id/void_nav_controls"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/void_icon_button"
-            android:padding="10dp"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:background="@android:color/transparent"
             android:src="@drawable/void_ic_controls"
+            android:scaleType="fitStart"
             android:contentDescription="@string/mcl_option_customcontrol" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="54dp"
+            android:layout_marginTop="-35dp"
+            android:layout_marginBottom="12dp"
+            android:text="@string/mcl_option_customcontrol"
+            android:textColor="#BDBDBD"
+            android:textSize="14sp"
+            android:clickable="false" />
 
         <ImageButton
             android:id="@+id/void_nav_settings"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/void_icon_button"
-            android:padding="10dp"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:background="@android:color/transparent"
             android:src="@drawable/void_ic_settings"
+            android:scaleType="fitStart"
             android:contentDescription="@string/preference_category_main_categories" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="54dp"
+            android:layout_marginTop="-35dp"
+            android:text="@string/preference_category_main_categories"
+            android:textColor="#BDBDBD"
+            android:textSize="14sp"
+            android:clickable="false" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#292929"
+            android:layout_marginBottom="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="VOID Launcher"
+            android:textColor="#D0D0D0"
+            android:textSize="12sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="v1.0.0"
+            android:textColor="#777777"
+            android:textSize="11sp"
+            android:layout_marginTop="3dp" />
     </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/void_top_bar"
         android:layout_width="0dp"
-        android:layout_height="54dp"
-        android:background="@drawable/void_topbar_bg"
-        android:paddingStart="16dp"
-        android:paddingEnd="10dp"
+        android:layout_height="52dp"
+        android:background="#080808"
+        android:paddingStart="22dp"
+        android:paddingEnd="16dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toEndOf="@id/void_sidebar"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageView
-            android:id="@+id/void_top_mark"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:src="@drawable/void_mark"
-            android:contentDescription="@string/app_short_name"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-        <TextView
-            android:id="@+id/void_top_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Void"
-            android:textColor="@color/primary_text"
-            android:textSize="14sp"
-            android:fontFamily="sans-serif-medium"
-            app:layout_constraintStart_toEndOf="@id/void_top_mark"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
         <com.kdt.mcgui.AccountSpinner
             android:id="@+id/account_spinner"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="20dp"
+            android:layout_height="38dp"
             android:background="@drawable/void_menu_card"
             android:dropDownWidth="wrap_content"
             android:dropDownVerticalOffset="40dp"
-            app:layout_constraintStart_toEndOf="@id/void_top_title"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@id/setting_button"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
@@ -127,7 +207,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.fragment.app.FragmentContainerView
@@ -148,5 +227,4 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@id/void_sidebar"
         app:layout_constraintEnd_toEndOf="parent" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>
