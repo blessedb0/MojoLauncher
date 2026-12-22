@@ -10,3 +10,14 @@ app_mojo/.cxx/
 .vs/
 /curseforge_key.txt
 /app_mojo/libs/ltw-release.aar
+
+# Local signing material — never commit private keystores
+/app_mojo/*.jks
+/app_mojo/*.keystore
+*.jks
+*.keystore
+/keystore.properties
+
+# Local API credentials and machine-specific configuration
+/curseforge_key.txt
+/local.properties
