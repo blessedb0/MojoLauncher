@@ -277,11 +277,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mVersionAdapter.setObjects(Arrays.asList(detailedItem.versionNames));
                 mExtendedSpinner.setAdapter(mVersionAdapter);
             } else {
-                closeDetailedView();
+                // Keep the expanded panel visible so the user can actually read the
+                // unavailable/error message instead of silently collapsing the row.
                 setInstallEnabled(false);
-                mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 mExtendedSpinner.setAdapter(null);
                 mVersionAdapter.setObjects(null);
+                mExtendedErrorTextView.setVisibility(View.VISIBLE);
+                openDetailedView();
             }
         }
 
