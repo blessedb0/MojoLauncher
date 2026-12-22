@@ -59,36 +59,54 @@ public class ApiHandler {
 
     public static String getRaw(Map<String, String> headers, String url) {
         Log.d("ApiHandler", url);
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(20000);
-            conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
-            conn.setRequestProperty("Accept", "application/json");
-            addHeaders(conn, headers);
-            int status = conn.getResponseCode();
-            InputStream stream = status >= 200 && status < 300
-                    ? conn.getInputStream() : conn.getErrorStream();
-            String data;
-            if (stream == null) {
-                data = "";
-            } else {
-                try (InputStream responseStream = stream) {
-                    data = Tools.read(responseStream);
+        // A short bounded retry handles intermittent mobile-network resets and
+        // transient gateway errors without changing the caller's API contract.
+        final int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(20000);
+                conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
+                conn.setRequestProperty("Accept", "application/json");
+                addHeaders(conn, headers);
+                int status = conn.getResponseCode();
+                InputStream stream = status >= 200 && status < 300
+                        ? conn.getInputStream() : conn.getErrorStream();
+                String data;
+                if (stream == null) {
+                    data = "";
+                } else {
+                    try (InputStream responseStream = stream) {
+                        data = Tools.read(responseStream);
+                    }
                 }
+                if (status >= 200 && status < 300) {
+                    Log.d(ApiHandler.class.toString(), data);
+                    return data;
+                }
+                IOException httpError = new IOException("HTTP " + status + " ao consultar a API: " + data);
+                // Client errors are deterministic and should not be retried.
+                if (status >= 400 && status < 500 && status != 429) {
+                    Log.w("ApiHandler", "GET request rejected: " + url, httpError);
+                    return null;
+                }
+                throw httpError;
+            } catch (IOException e) {
+                Log.w("ApiHandler", "GET attempt " + attempt + "/" + maxAttempts + " failed: " + url, e);
+                if (attempt == maxAttempts) return null;
+                try {
+                    Thread.sleep(350L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
             }
-            if (status < 200 || status >= 300) {
-                throw new IOException("HTTP " + status + " ao consultar a API: " + data);
-            }
-            Log.d(ApiHandler.class.toString(), data);
-            return data;
-        } catch (IOException e) {
-            Log.w("ApiHandler", "GET request failed: " + url, e);
-            return null;
-        } finally {
-            if (conn != null) conn.disconnect();
         }
+        return null;
     }
 
     public static String postRaw(String url, String body) {
