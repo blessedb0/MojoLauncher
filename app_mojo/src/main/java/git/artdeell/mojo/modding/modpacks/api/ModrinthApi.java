@@ -70,9 +70,12 @@ public class ModrinthApi implements ModpackApi{
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
         facetString.append("]");
         params.put("facets", facetString.toString());
-        params.put("query", searchFilters.name);
+        // Modrinth treats query as optional. Omitting it in browse mode avoids
+        // sending an empty search term and shows popular projects by downloads.
+        String query = searchFilters.name == null ? "" : searchFilters.name.trim();
+        if (!query.isEmpty()) params.put("query", query);
         params.put("limit", 50);
-        params.put("index", "relevance");
+        params.put("index", query.isEmpty() ? "downloads" : "relevance");
         if(modrinthSearchResult != null)
             params.put("offset", modrinthSearchResult.previousOffset);
 
