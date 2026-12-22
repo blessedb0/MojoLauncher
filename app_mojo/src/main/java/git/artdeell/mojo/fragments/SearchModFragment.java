@@ -56,6 +56,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
     private TextView mStatusTextView;
+    private Button mRetryButton;
     private ColorStateList mDefaultTextColor;
     private ModpackApi modpackApi;
 
@@ -89,6 +90,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mSearchProgressBar = view.findViewById(R.id.search_mod_progressbar);
         mRecyclerview = view.findViewById(R.id.search_mod_list);
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
+        mRetryButton = view.findViewById(R.id.search_mod_retry_button);
+        mRetryButton.setBackgroundResource(R.drawable.void_play_button);
+        mRetryButton.setTextColor(Color.BLACK);
+        mRetryButton.setAllCaps(false);
+        mRetryButton.setOnClickListener(v -> searchMods(mSearchEditText.getText().toString()));
         mFilterButton = view.findViewById(R.id.search_mod_filter);
 
         mDefaultTextColor = mStatusTextView.getTextColors();
@@ -160,6 +166,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.GONE);
+        mRetryButton.setVisibility(View.GONE);
     }
 
     @Override
@@ -167,6 +174,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
+        mRetryButton.setVisibility(error == SearchResultCallback.ERROR_INTERNAL ? View.VISIBLE : View.GONE);
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
@@ -194,6 +202,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private void searchMods(String name) {
         // Clear the previous error before starting a new category or text search.
         mStatusTextView.setVisibility(View.GONE);
+        mRetryButton.setVisibility(View.GONE);
         mSearchProgressBar.setVisibility(View.VISIBLE);
         mSearchFilters.name = name == null ? "" : name.trim();
         mModItemAdapter.performSearchQuery(mSearchFilters);
