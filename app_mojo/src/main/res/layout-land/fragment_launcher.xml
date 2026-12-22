@@ -5,134 +5,363 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app">
+    android:background="#080808">
 
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:fillViewport="false"
         android:clipToPadding="false"
+        android:fillViewport="false"
+        android:paddingBottom="18dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="22dp"
-            android:paddingEnd="22dp"
-            android:paddingTop="16dp"
+            android:orientation="vertical"
+            android:paddingStart="26dp"
+            android:paddingEnd="26dp"
+            android:paddingTop="14dp"
             android:paddingBottom="16dp">
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/void_landscape_split"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.42" />
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="154dp"
+                android:background="@drawable/void_hero_banner"
+                android:paddingStart="24dp"
+                android:paddingEnd="20dp">
 
-            <ImageView
-                android:id="@+id/void_mark"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/app_short_name"
-                android:src="@drawable/void_mark"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                <View
+                    android:layout_width="3dp"
+                    android:layout_height="92dp"
+                    android:background="#F1F1F1"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="20dp"
+                    android:text="Olá, jogador!"
+                    android:textColor="#FFFFFF"
+                    android:textSize="27sp"
+                    android:textStyle="bold"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toTopOf="@id/void_welcome_subtitle" />
+
+                <TextView
+                    android:id="@+id/void_welcome_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="20dp"
+                    android:text="Prepare-se para sua próxima aventura."
+                    android:textColor="#BDBDBD"
+                    android:textSize="15sp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/void_welcome_title"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <TextView
+                    android:id="@+id/void_welcome_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Olá, jogador!"
+                    android:textColor="#FFFFFF"
+                    android:textSize="27sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <ImageView
+                    android:layout_width="94dp"
+                    android:layout_height="94dp"
+                    android:alpha="0.12"
+                    android:src="@drawable/void_mark"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="94dp"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/void_menu_card"
+                android:paddingStart="20dp"
+                android:paddingEnd="16dp">
+
+                <ImageView
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:src="@drawable/void_mark"
+                    android:contentDescription="@string/app_short_name" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="16dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Minecraft"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/void_selected_instance_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Instância selecionada"
+                        android:textColor="#AFAFAF"
+                        android:textSize="12sp"
+                        android:layout_marginTop="3dp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/edit_profile_button"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/void_icon_button"
+                    android:src="@drawable/void_ic_tune"
+                    android:padding="10dp"
+                    android:contentDescription="@string/global_edit" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Acesso rápido"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="VOID"
+                    android:textColor="#777777"
+                    android:textSize="10sp"
+                    android:letterSpacing="0.18" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="7dp"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="14dp"
+                    android:background="@drawable/void_menu_card">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/void_ic_instances" />
+                    <Button
+                        android:id="@+id/install_jar_button"
+                        style="@style/VoidLauncher.MenuButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@android:color/transparent"
+                        android:gravity="start|center_vertical"
+                        android:padding="0dp"
+                        android:text="@string/void_manage_instances"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Versões e perfis do jogo"
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="7dp"
+                    android:layout_marginEnd="7dp"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="14dp"
+                    android:background="@drawable/void_menu_card">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/void_ic_controls" />
+                    <Button
+                        android:id="@+id/custom_control_button"
+                        style="@style/VoidLauncher.MenuButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@android:color/transparent"
+                        android:gravity="start|center_vertical"
+                        android:padding="0dp"
+                        android:text="@string/mcl_option_customcontrol"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Personalize seu jogo"
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="7dp"
+                    android:layout_marginEnd="7dp"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="14dp"
+                    android:background="@drawable/void_menu_card">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/void_ic_tune" />
+                    <Button
+                        android:id="@+id/share_logs_button"
+                        style="@style/VoidLauncher.MenuButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@android:color/transparent"
+                        android:gravity="start|center_vertical"
+                        android:padding="0dp"
+                        android:text="@string/main_share_logs"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Diagnóstico e registros"
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="7dp"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="14dp"
+                    android:background="@drawable/void_menu_card">
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:src="@drawable/void_ic_settings" />
+                    <Button
+                        android:id="@+id/open_files_button"
+                        style="@style/VoidLauncher.MenuButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:background="@android:color/transparent"
+                        android:gravity="start|center_vertical"
+                        android:padding="0dp"
+                        android:text="@string/mcl_button_open_directory"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Arquivos da instância"
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/void_wordmark"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="9dp"
-                android:letterSpacing="0.02"
-                android:text="Void"
+                android:layout_marginTop="18dp"
+                android:text="Novidades"
                 android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                app:layout_constraintStart_toEndOf="@id/void_mark"
-                app:layout_constraintTop_toTopOf="@id/void_mark" />
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
-            
-
-            
-
-            
-
-            
-
-            <TextView
-                android:id="@+id/void_selected_instance_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:letterSpacing="0.12"
-                android:text="@string/void_selected_instance"
-                android:textColor="#888888"
-                android:textSize="9sp"
-                android:textStyle="bold"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/void_mark" />
-
-            
-
-            
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/custom_control_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginTop="14dp"
-                android:drawableStart="@drawable/void_ic_controls"
-                android:text="@string/mcl_option_customcontrol"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="@id/void_landscape_split"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/install_jar_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginTop="10dp"
-                android:drawableStart="@drawable/void_ic_display"
-                android:text="@string/void_manage_instances"
-                app:layout_constraintTop_toBottomOf="@id/custom_control_button"
-                app:layout_constraintStart_toStartOf="@id/void_landscape_split"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/share_logs_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginTop="10dp"
-                android:drawableStart="@drawable/void_ic_tune"
-                android:text="@string/main_share_logs"
-                app:layout_constraintTop_toBottomOf="@id/install_jar_button"
-                app:layout_constraintStart_toStartOf="@id/void_landscape_split"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/open_files_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginTop="10dp"
-                android:drawableStart="@drawable/void_ic_settings"
-                android:text="@string/mcl_button_open_directory"
-                app:layout_constraintTop_toBottomOf="@id/share_logs_button"
-                app:layout_constraintStart_toStartOf="@id/void_landscape_split"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="70dp"
+                android:layout_marginTop="9dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/void_menu_card"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp">
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:src="@drawable/void_mark" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginStart="14dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="VOID Launcher"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sua experiência Minecraft, em um só lugar."
+                        android:textColor="#999999"
+                        android:textSize="11sp" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="v1.0.0"
+                    android:textColor="#777777"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
     </ScrollView>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:id="@+id/bottom_bar"
         android:layout_width="0dp"
-        android:layout_height="62dp"
-        android:background="@color/background_bottom_bar"
-        android:paddingStart="14dp"
-        android:paddingEnd="14dp"
+        android:layout_height="68dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#101010"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -140,43 +369,25 @@
         <com.kdt.mcgui.mcVersionSpinner
             android:id="@+id/mc_version_spinner"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
             android:background="@android:color/transparent"
             android:drawableEnd="@drawable/spinner_arrow"
             app:drawableEndSize="@dimen/padding_heavy"
             app:drawableStartIntegerScaling="true"
-            app:drawableStartSize="29dp"
-            app:drawableEndPadding="1dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/edit_profile_button"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            app:drawableStartSize="30dp"
+            app:drawableEndPadding="1dp" />
 
-        <ImageButton
-            android:id="@+id/edit_profile_button"
-            android:layout_width="44dp"
-            android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackground"
-            android:contentDescription="@string/global_edit"
-            android:src="@drawable/ic_px_edit"
-            app:layout_constraintEnd_toStartOf="@id/play_button"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-        <androidx.appcompat.widget.AppCompatButton
+        <Button
             android:id="@+id/play_button"
-            android:layout_width="150dp"
+            android:layout_width="176dp"
             android:layout_height="48dp"
+            android:layout_marginStart="14dp"
             android:background="@drawable/void_play_button"
             android:text="@string/main_play"
-            android:textAllCaps="true"
+            android:textAllCaps="false"
             android:textColor="#080808"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
