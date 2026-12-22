@@ -325,6 +325,7 @@ public class LauncherActivity extends BaseActivity {
     private void bindVoidNavigation() {
         View home = findViewById(R.id.void_nav_home);
         View instances = findViewById(R.id.void_nav_instances);
+        View store = findViewById(R.id.void_nav_store);
         View controls = findViewById(R.id.void_nav_controls);
         View settings = findViewById(R.id.void_nav_settings);
 
@@ -340,6 +341,9 @@ public class LauncherActivity extends BaseActivity {
                 Toast.makeText(this, R.string.void_return_home_for_instances, Toast.LENGTH_SHORT).show();
             }
         });
+        if (store != null) store.setOnClickListener(v ->
+                Tools.swapFragment(this, git.artdeell.mojo.fragments.SearchModFragment.class,
+                        git.artdeell.mojo.fragments.SearchModFragment.TAG, null));
         if (controls != null) controls.setOnClickListener(v ->
                 startActivity(new Intent(this, CustomControlsActivity.class)));
         if (settings != null) settings.setOnClickListener(v -> mSettingsButton.performClick());
