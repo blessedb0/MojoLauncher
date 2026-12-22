@@ -70,12 +70,14 @@ public class ModrinthApi implements ModpackApi{
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
         facetString.append("]");
         params.put("facets", facetString.toString());
-        // Modrinth treats query as optional. Omitting it in browse mode avoids
-        // sending an empty search term and shows popular projects by downloads.
+        // Preserve the original Modrinth browse request used by the upstream
+        // store: an explicit empty query with the relevance index. This has
+        // proven more compatible with the launcher's existing search flow than
+        // switching indexes when the search field is empty.
         String query = searchFilters.name == null ? "" : searchFilters.name.trim();
-        if (!query.isEmpty()) params.put("query", query);
+        params.put("query", query);
         params.put("limit", 50);
-        params.put("index", query.isEmpty() ? "downloads" : "relevance");
+        params.put("index", "relevance");
         if(modrinthSearchResult != null)
             params.put("offset", modrinthSearchResult.previousOffset);
 
@@ -93,8 +95,8 @@ public class ModrinthApi implements ModpackApi{
                 && (searchFilters.mcVersion == null || searchFilters.mcVersion.isEmpty())) {
             HashMap<String, Object> fallbackParams = new HashMap<>();
             fallbackParams.put("limit", 100);
-            fallbackParams.put("index", query.isEmpty() ? "downloads" : "relevance");
-            if (!query.isEmpty()) fallbackParams.put("query", query);
+            fallbackParams.put("index", "relevance");
+            fallbackParams.put("query", query);
             JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
             if (fallbackResponse != null && fallbackResponse.has("hits")
                     && fallbackResponse.get("hits").isJsonArray()) {
