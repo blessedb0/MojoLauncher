@@ -2,20 +2,21 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background_app">
 
     <ScrollView
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="false"
-        android:paddingBottom="18dp"
+        android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/mc_version_spinner">
+        app:layout_constraintBottom_toTopOf="@id/mc_version_spinner"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -29,7 +30,7 @@
                 android:id="@+id/void_mark"
                 android:layout_width="42dp"
                 android:layout_height="42dp"
-                android:contentDescription="VOID"
+                android:contentDescription="@string/app_short_name"
                 android:src="@drawable/void_mark"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -65,7 +66,7 @@
                 android:id="@+id/void_hero_eyebrow_view"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="26dp"
                 android:letterSpacing="0.16"
                 android:text="@string/void_hero_eyebrow"
                 android:textColor="#A6A6A6"
@@ -104,7 +105,7 @@
                 android:id="@+id/void_selected_instance_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="25dp"
+                android:layout_marginTop="24dp"
                 android:letterSpacing="0.13"
                 android:text="@string/void_selected_instance"
                 android:textColor="#888888"
@@ -117,7 +118,7 @@
                 android:id="@+id/news_button"
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="14dp"
                 android:drawableStart="@drawable/ic_px_book"
                 android:text="@string/mcl_tab_wiki"
                 app:layout_constraintTop_toBottomOf="@id/void_selected_instance_label"
@@ -129,7 +130,7 @@
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
                 android:layout_marginStart="10dp"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="14dp"
                 android:drawableStart="@drawable/ic_social_media"
                 android:text="@string/mcl_button_social_media"
                 app:layout_constraintTop_toBottomOf="@id/void_selected_instance_label"
@@ -139,42 +140,46 @@
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/custom_control_button"
                 style="@style/VoidLauncher.MenuButton"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_px_gamepad"
                 android:text="@string/mcl_option_customcontrol"
                 app:layout_constraintTop_toBottomOf="@id/news_button"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/install_jar_button"
                 style="@style/VoidLauncher.MenuButton"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_px_java_run"
                 android:text="@string/main_install_jar_file"
                 app:layout_constraintTop_toBottomOf="@id/custom_control_button"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/share_logs_button"
                 style="@style/VoidLauncher.MenuButton"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_px_sharelog"
                 android:text="@string/main_share_logs"
                 app:layout_constraintTop_toBottomOf="@id/install_jar_button"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/open_files_button"
                 style="@style/VoidLauncher.MenuButton"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_marginTop="10dp"
                 android:drawableStart="@drawable/ic_px_folder"
                 android:text="@string/mcl_button_open_directory"
                 app:layout_constraintTop_toBottomOf="@id/share_logs_button"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
@@ -209,16 +214,18 @@
 
     <View
         android:id="@+id/_background_display_view"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:background="@color/background_bottom_bar"
         android:translationZ="-1dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toTopOf="@id/mc_version_spinner" />
+        app:layout_constraintTop_toTopOf="@id/mc_version_spinner"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <com.kdt.mcgui.MineButton
         android:id="@+id/play_button"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="60dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="18dp"
@@ -229,6 +236,8 @@
         android:textColor="#080808"
         android:textSize="15sp"
         android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
