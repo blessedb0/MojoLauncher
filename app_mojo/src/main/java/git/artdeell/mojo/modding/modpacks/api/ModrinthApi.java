@@ -41,158 +41,65 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
-        ModrinthSearchResult page = (ModrinthSearchResult) previousPageResult;
+        ModrinthSearchResult modrinthSearchResult = (ModrinthSearchResult) previousPageResult;
 
-        if (page != null && page.previousOffset >= page.totalResultCount) {
-            ModrinthSearchResult empty = new ModrinthSearchResult();
-            empty.results = new ModItem[0];
-            empty.totalResultCount = page.totalResultCount;
-            empty.previousOffset = page.previousOffset;
-            return empty;
+        // Fixes an issue where the offset being equal or greater than total_hits is ignored
+        if (modrinthSearchResult != null && modrinthSearchResult.previousOffset >= modrinthSearchResult.totalResultCount) {
+            ModrinthSearchResult emptyResult = new ModrinthSearchResult();
+            emptyResult.results = new ModItem[0];
+            emptyResult.totalResultCount = modrinthSearchResult.totalResultCount;
+            emptyResult.previousOffset = modrinthSearchResult.previousOffset;
+            return emptyResult;
         }
 
+
+        // Build the facets filters
+        HashMap<String, Object> params = new HashMap<>();
+        StringBuilder facetString = new StringBuilder();
+        facetString.append("[");
         String projectType = searchFilters.projectType;
-        if (projectType == null || projectType.trim().isEmpty()) {
+        if (projectType == null || projectType.isEmpty()) {
             projectType = searchFilters.isModpack ? "modpack" : "mod";
         }
-        if (!"mod".equals(projectType) && !"modpack".equals(projectType)
-                && !"shader".equals(projectType) && !"resourcepack".equals(projectType)) {
+        if (!projectType.equals("mod") && !projectType.equals("modpack")
+                && !projectType.equals("shader") && !projectType.equals("resourcepack")) {
             throw new IllegalArgumentException("Unsupported Modrinth project type: " + projectType);
         }
-
-        String query = searchFilters.name == null ? "" : searchFilters.name.trim();
-        String mcVersion = searchFilters.mcVersion == null ? "" : searchFilters.mcVersion.trim();
-        int offset = page == null ? 0 : page.previousOffset;
-
-        // Modrinth browse mode is a downloads-sorted request. Relevance is only
-        // meaningful when the user supplied a search term.
-        HashMap<String, Object> params = new HashMap<>();
-        params.put("facets", buildProjectFacets(projectType, mcVersion));
-        if (!query.isEmpty()) params.put("query", query);
+        facetString.append(String.format("[\"project_type:%s\"]", projectType));
+        if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
+            facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
+        facetString.append("]");
+        params.put("facets", facetString.toString());
+        params.put("query", searchFilters.name);
         params.put("limit", 50);
-        params.put("index", query.isEmpty() ? "downloads" : "relevance");
-        if (page != null) params.put("offset", offset);
+        params.put("index", "relevance");
+        if(modrinthSearchResult != null)
+            params.put("offset", modrinthSearchResult.previousOffset);
 
-        android.util.Log.i("VoidStoreDiag", "Modrinth primary request: type=" + projectType
-                + ", query='" + query + "', mcVersion='" + mcVersion + "', offset=" + offset);
         JsonObject response = mApiHandler.get("search", params, JsonObject.class);
-        JsonArray hits = getSearchHits(response);
-        boolean usedFallback = false;
+        if(response == null) return null;
+        JsonArray responseHits = response.getAsJsonArray("hits");
+        if(responseHits == null) return null;
 
-        // Do not trust a non-empty hits array blindly: the provider can return
-        // hits that cannot be converted into visible projects (for example after
-        // a facet/schema change). Retry the first page without facets whenever
-        // the primary response contains no usable project of the requested type.
-        if (page == null && countUsableHits(hits, projectType) == 0) {
-            HashMap<String, Object> fallbackParams = new HashMap<>();
-            if (!query.isEmpty()) fallbackParams.put("query", query);
-            fallbackParams.put("limit", 100);
-            fallbackParams.put("index", query.isEmpty() ? "downloads" : "relevance");
-            android.util.Log.w("VoidStoreDiag", "Modrinth retry without facets: type=" + projectType
-                    + ", query='" + query + "', mcVersion='" + mcVersion + "'");
-            JsonObject fallbackResponse = mApiHandler.get("search", fallbackParams, JsonObject.class);
-            JsonArray fallbackHits = getSearchHits(fallbackResponse);
-            if (fallbackHits != null) {
-                response = fallbackResponse;
-                hits = fallbackHits;
-                usedFallback = true;
-            }
-        }
-
-        if (hits == null) {
-            android.util.Log.e("VoidStoreDiag", "Modrinth search failed: response has no hits array");
-            return null;
-        }
-
-        ArrayList<ModItem> items = new ArrayList<>();
-        for (int i = 0; i < hits.size(); i++) {
-            if (!hits.get(i).isJsonObject()) continue;
-            JsonObject hit = hits.get(i).getAsJsonObject();
-            String hitType = getJsonString(hit, "project_type");
-            String projectId = getJsonString(hit, "project_id");
-            String title = getJsonString(hit, "title");
-            if (!projectType.equals(hitType) || projectId == null || title == null) continue;
-
-            if (usedFallback && !mcVersion.isEmpty()) {
-                if (!hit.has("versions") || !hit.get("versions").isJsonArray()) continue;
-                boolean supportsVersion = false;
-                JsonArray versions = hit.getAsJsonArray("versions");
-                for (int versionIndex = 0; versionIndex < versions.size(); versionIndex++) {
-                    if (!versions.get(versionIndex).isJsonNull()
-                            && mcVersion.equals(versions.get(versionIndex).getAsString())) {
-                        supportsVersion = true;
-                        break;
-                    }
-                }
-                if (!supportsVersion) continue;
-            }
-
-            String description = getJsonString(hit, "description");
-            items.add(new ModItem(
+        ModItem[] items = new ModItem[responseHits.size()];
+        for(int i=0; i<responseHits.size(); ++i){
+            JsonObject hit = responseHits.get(i).getAsJsonObject();
+            items[i] = new ModItem(
                     Constants.SOURCE_MODRINTH,
-                    "modpack".equals(hitType),
-                    projectId,
-                    title,
-                    description == null ? "" : description,
-                    getJsonString(hit, "icon_url"),
-                    hitType
-            ));
+                    hit.get("project_type").getAsString().equals("modpack"),
+                    hit.get("project_id").getAsString(),
+                    hit.get("title").getAsString(),
+                    hit.get("description").getAsString(),
+                    hit.has("icon_url") && !hit.get("icon_url").isJsonNull()
+                            ? hit.get("icon_url").getAsString() : null,
+                    hit.get("project_type").getAsString()
+            );
         }
-
-        if (page == null) page = new ModrinthSearchResult();
-        page.previousOffset += usedFallback ? hits.size() : hits.size();
-        page.results = items.toArray(new ModItem[0]);
-        page.totalResultCount = usedFallback
-                ? page.results.length
-                : (response != null && response.has("total_hits") && !response.get("total_hits").isJsonNull()
-                ? response.get("total_hits").getAsInt() : page.previousOffset);
-
-        android.util.Log.i("VoidStoreDiag", "Modrinth search complete: type=" + projectType
-                + ", fallback=" + usedFallback + ", rawHits=" + hits.size()
-                + ", visible=" + page.results.length + ", total=" + page.totalResultCount);
-        return page;
-    }
-
-    private static JsonArray getSearchHits(JsonObject response) {
-        return response != null && response.has("hits") && response.get("hits").isJsonArray()
-                ? response.getAsJsonArray("hits") : null;
-    }
-
-    private static int countUsableHits(JsonArray hits, String projectType) {
-        if (hits == null) return 0;
-        int count = 0;
-        for (int i = 0; i < hits.size(); i++) {
-            if (!hits.get(i).isJsonObject()) continue;
-            JsonObject hit = hits.get(i).getAsJsonObject();
-            String type = getJsonString(hit, "project_type");
-            String id = getJsonString(hit, "project_id");
-            String title = getJsonString(hit, "title");
-            if (projectType.equals(type) && id != null && !id.isEmpty()
-                    && title != null && !title.isEmpty()) count++;
-        }
-        return count;
-    }
-
-    private static String buildProjectFacets(String projectType, String mcVersion) {
-        // Build the facets as JSON instead of concatenating user/filter text.
-        // Modrinth expects an array of facet groups, each group being an array
-        // of strings. Gson handles escaping and keeps the request valid.
-        com.google.gson.JsonArray groups = new com.google.gson.JsonArray();
-        com.google.gson.JsonArray projectGroup = new com.google.gson.JsonArray();
-        projectGroup.add("project_type:" + projectType);
-        groups.add(projectGroup);
-
-        if (mcVersion != null && !mcVersion.trim().isEmpty()) {
-            com.google.gson.JsonArray versionGroup = new com.google.gson.JsonArray();
-            versionGroup.add("versions:" + mcVersion.trim());
-            groups.add(versionGroup);
-        }
-        return groups.toString();
-    }
-
-    private static String getJsonString(JsonObject object, String key) {
-        return object.has(key) && !object.get(key).isJsonNull()
-                ? object.get(key).getAsString() : null;
+        if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
+        modrinthSearchResult.previousOffset += responseHits.size();
+        modrinthSearchResult.results = items;
+        modrinthSearchResult.totalResultCount = response.get("total_hits").getAsInt();
+        return modrinthSearchResult;
     }
 
     @Override
@@ -430,43 +337,15 @@ public class ModrinthApi implements ModpackApi{
         }
 
         protected void startDownloads(ModrinthIndex.ModrinthIndexFile[] indexFiles, File instanceDestination) throws IOException, InterruptedException {
-            if (indexFiles == null) throw new IOException("O modpack não contém uma lista de arquivos válida.");
-            String canonicalRoot = instanceDestination.getCanonicalPath() + File.separator;
+            String absoluteInstancePath = instanceDestination.getAbsolutePath();
             ArrayList<TaskMetadata> taskMetadatas = new ArrayList<>(indexFiles.length);
-            for (ModrinthIndex.ModrinthIndexFile file : indexFiles) {
-                if (file == null || file.path == null || file.path.trim().isEmpty()) {
-                    throw new IOException("O índice do modpack contém um caminho de arquivo inválido.");
-                }
-
-                // Modrinth marks optional and client-unsupported entries in the index.
-                // Since this launcher has no optional-file picker yet, only install
-                // entries that are valid for the client and required by default.
-                if (file.env != null && file.env.client != null
-                        && ("unsupported".equalsIgnoreCase(file.env.client)
-                        || "optional".equalsIgnoreCase(file.env.client))) {
-                    continue;
-                }
-
-                if (file.downloads == null || file.downloads.length == 0
-                        || file.downloads[0] == null || file.downloads[0].trim().isEmpty()
-                        || file.hashes == null || file.hashes.sha1 == null
-                        || file.hashes.sha1.trim().isEmpty() || file.fileSize < 0) {
-                    throw new IOException("O índice do modpack contém um download incompleto: " + file.path);
-                }
-
+            for(ModrinthIndex.ModrinthIndexFile file : indexFiles) {
                 File targetPath = new File(instanceDestination, file.path);
-                String canonicalTarget = targetPath.getCanonicalPath();
-                if (!canonicalTarget.startsWith(canonicalRoot)) {
-                    throw new IOException("Caminho inseguro no modpack: " + file.path);
-                }
-                URL downloadUrl = new URL(file.downloads[0]);
-                String protocol = downloadUrl.getProtocol();
-                if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
-                    throw new IOException("Protocolo de download não suportado no modpack.");
-                }
+                if(!targetPath.getAbsolutePath().startsWith(absoluteInstancePath)) throw new IOException("Bad path!");
                 FileUtils.ensureParentDirectory(targetPath);
                 taskMetadatas.add(new TaskMetadata(
-                        targetPath, downloadUrl, file.fileSize, file.hashes.sha1,
+                        targetPath, new URL(file.downloads[0]), // TODO source selection
+                        file.fileSize, file.hashes.sha1,
                         DownloadMirror.DOWNLOAD_CLASS_NONE
                 ));
             }
