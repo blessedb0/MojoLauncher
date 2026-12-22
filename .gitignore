@@ -1,23 +1,26 @@
-/.gradle
-/build
-/*/build
-app_mojo/src/main/assets/components/jre
+# Gradle
+/.gradle/
+/build/
+/*/build/
+
+# Android Studio and local machine configuration
+/.idea/
+/.vs/
+local.properties
+/app_mojo/.cxx/
+
+# Downloaded runtime components and generated assets
+/app_mojo/src/main/assets/components/jre
 /app_mojo/src/main/assets/components/jre-new/
 /app_mojo/src/main/assets/components/jre-21/
-local.properties
-.idea/
-app_mojo/.cxx/
-.vs/
-/curseforge_key.txt
+
+# Local dependencies
 /app_mojo/libs/ltw-release.aar
 
-# Local signing material — never commit private keystores
+# Local credentials and signing material — never commit private keys
+/curseforge_key.txt
+/keystore.properties
 /app_mojo/*.jks
 /app_mojo/*.keystore
 *.jks
 *.keystore
-/keystore.properties
-
-# Local API credentials and machine-specific configuration
-/curseforge_key.txt
-/local.properties
