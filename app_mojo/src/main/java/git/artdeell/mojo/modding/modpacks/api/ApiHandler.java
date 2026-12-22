@@ -6,6 +6,7 @@ import android.util.Log;
 import com.google.gson.Gson;
 
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.BuildConfig;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,7 +64,7 @@ public class ApiHandler {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(20000);
-            conn.setRequestProperty("User-Agent", Tools.APP_NAME);
+            conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
             conn.setRequestProperty("Accept", "application/json");
             addHeaders(conn, headers);
             int status = conn.getResponseCode();
@@ -101,7 +102,7 @@ public class ApiHandler {
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(20000);
-            conn.setRequestProperty("User-Agent", Tools.APP_NAME);
+            conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("Accept", "application/json");
             addHeaders(conn, headers);
