@@ -71,13 +71,28 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void performSearchQuery(SearchFilters searchFilters) {
-        if(mTaskInProgress != null) {
+        if (mTaskInProgress != null) {
             mTaskInProgress.cancel(true);
             mTaskInProgress = null;
         }
-        this.mSearchFilters = searchFilters;
+
+        // Snapshot the filters so a category change cannot mutate parameters
+        // while an earlier request is still running on the executor.
+        SearchFilters queryFilters = new SearchFilters();
+        queryFilters.isModpack = searchFilters.isModpack;
+        queryFilters.projectType = searchFilters.projectType;
+        queryFilters.name = searchFilters.name;
+        queryFilters.mcVersion = searchFilters.mcVersion;
+        this.mSearchFilters = queryFilters;
+
+        // A new category/search is a new result set. Do not retain the previous
+        // category's page token or rows while the replacement request loads.
+        this.mCurrentResult = null;
+        this.mModItems = MOD_ITEMS_EMPTY;
         this.mLastPage = false;
-        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, null))
+        notifyDataSetChanged();
+
+        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(queryFilters, null))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
