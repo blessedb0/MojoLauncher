@@ -15,7 +15,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name='Void Laucher'
-include ':app_mojo'
+include ':app_void'
 
 include ':forge_installer'
 include ':NoBlocklist'
