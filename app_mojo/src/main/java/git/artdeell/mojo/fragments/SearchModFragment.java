@@ -94,7 +94,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
         String displayName = Tools.getFileName(context, uri);
         if (displayName == null || displayName.trim().isEmpty()) {
-            Tools.runOnUiThread(() -> Tools.showErrorRemote(context, "Arquivo inválido", new IOException("Não foi possível identificar o arquivo selecionado.")));
+            Tools.runOnUiThread(() -> Tools.showErrorRemote("Arquivo inválido", new IOException("Não foi possível identificar o arquivo selecionado.")));
             return;
         }
 
@@ -113,7 +113,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
             modpackApi.installLocalModpack(displayName, outFile, null);
         } catch (Exception e) {
-            Tools.showErrorRemote(context, "Falha ao importar modpack", e);
+            Tools.showErrorRemote("Falha ao importar modpack", e);
         } finally {
             if (outFile != null && outFile.exists() && !outFile.delete()) {
                 outFile.deleteOnExit();
