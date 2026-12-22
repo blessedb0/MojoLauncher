@@ -20,7 +20,7 @@
 
 
         android:layout_marginHorizontal="@dimen/_15sdp"
-        android:background="@drawable/menu_background"
+        android:background="@drawable/void_menu_card"
         android:paddingVertical="20dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -44,6 +44,9 @@
             android:layout_marginHorizontal="35dp"
             android:layout_marginBottom="20dp"
             android:hint="File name"
+            android:textColor="@color/primary_text"
+            android:textColorHint="@color/secondary_text"
+            android:backgroundTint="#D6D9DE"
             android:imeOptions="flagForceAscii"
 
             app:layout_constraintBottom_toTopOf="@+id/mineButton_import_control" />
@@ -54,11 +57,11 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="15dp"
 
-            android:background="@drawable/mine_button_background"
+            android:background="@drawable/void_mine_button_background"
             android:onClick="startImport"
 
             android:text="@string/import_control_import_button"
-            android:textColor="@android:color/white"
+            android:textColor="@color/primary_text"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="@+id/editText_import_control_file_name"
 

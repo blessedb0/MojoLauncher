@@ -2,8 +2,9 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="?android:attr/colorControlNormal"/>
+            <solid android:color="#555555"/>
             <size android:height="25dp"/>
+            <corners android:radius="6dp"/>
         </shape>
     </item>
     <item android:bottom="5dp" android:drawable="@drawable/button_flat"/>

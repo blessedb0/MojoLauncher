@@ -10,6 +10,10 @@
         <item name="preferenceTheme">@style/VoidLauncher.PreferenceTheme</item>
         <item name="colorAccent">#D6D9DE</item>
         <item name="android:colorAccent">#D6D9DE</item>
+        <item name="colorControlActivated">#D6D9DE</item>
+        <item name="colorControlNormal">#777777</item>
+        <item name="android:colorControlActivated">#D6D9DE</item>
+        <item name="android:colorControlNormal">#777777</item>
         <item name="android:windowBackground">@color/background_app</item>
         <item name="android:textColorPrimary">@color/primary_text</item>
         <item name="android:textColorSecondary">@color/secondary_text</item>
@@ -96,6 +100,8 @@
     <style name="VoidLauncher.PreferenceTheme" parent="@style/PreferenceThemeOverlay.v14.Material">
         <item name="android:colorAccent">#D6D9DE</item>
         <item name="colorAccent">#D6D9DE</item>
+        <item name="colorControlActivated">#D6D9DE</item>
+        <item name="colorControlNormal">#777777</item>
         <item name="android:textColorPrimary">@color/primary_text</item>
         <item name="android:textColorSecondary">@color/secondary_text</item>
         <item name="android:windowBackground">@color/background_app</item>
