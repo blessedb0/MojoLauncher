@@ -34,8 +34,8 @@
 
             <ImageView
                 android:id="@+id/void_mark"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:contentDescription="@string/app_short_name"
                 android:src="@drawable/void_mark"
                 app:layout_constraintStart_toStartOf="parent"
@@ -49,7 +49,7 @@
                 android:letterSpacing="0.16"
                 android:text="VOID"
                 android:textColor="#FFFFFF"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toEndOf="@id/void_mark"
                 app:layout_constraintTop_toTopOf="@id/void_mark" />
@@ -122,7 +122,7 @@
 
             
 
-            <com.kdt.mcgui.LauncherMenuButton
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/custom_control_button"
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
@@ -133,7 +133,7 @@
                 app:layout_constraintStart_toStartOf="@id/void_landscape_split"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <com.kdt.mcgui.LauncherMenuButton
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/install_jar_button"
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
@@ -144,7 +144,7 @@
                 app:layout_constraintStart_toStartOf="@id/void_landscape_split"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <com.kdt.mcgui.LauncherMenuButton
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/share_logs_button"
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
@@ -155,7 +155,7 @@
                 app:layout_constraintStart_toStartOf="@id/void_landscape_split"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <com.kdt.mcgui.LauncherMenuButton
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/open_files_button"
                 style="@style/VoidLauncher.MenuButton"
                 android:layout_width="0dp"
@@ -206,7 +206,7 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
 
-        <com.kdt.mcgui.MineButton
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/play_button"
             android:layout_width="150dp"
             android:layout_height="48dp"

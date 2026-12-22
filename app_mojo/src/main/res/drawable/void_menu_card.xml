@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#22FFFFFF">
+    android:color="#26FFFFFF">
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#151515" />
-            <stroke android:width="1dp" android:color="#303030" />
-            <corners android:radius="14dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#121416" />
+                    <stroke android:width="1dp" android:color="#34383D" />
+                    <corners android:radius="5dp" />
+                </shape>
+            </item>
+            <item android:width="3dp" android:gravity="start">
+                <shape android:shape="rectangle">
+                    <solid android:color="#C5CAD0" />
+                    <corners android:topLeftRadius="5dp" android:bottomLeftRadius="5dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>
