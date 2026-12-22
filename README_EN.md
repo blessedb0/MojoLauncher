@@ -105,6 +105,10 @@ To build the variant without the bundled runtime:
 ./gradlew :app_mojo:assembleNoruntimeDebug
 ```
 
+### Signed builds
+
+Debug builds use the included development signing configuration. Publishing builds require private keystores and passwords supplied locally or through CI secrets. These files are not distributed in this repository; never commit keystores, passwords or tokens.
+
 ## Repository layout
 
 | Path | Contents |
