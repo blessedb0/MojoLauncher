@@ -196,7 +196,13 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             mImportLauncher.launch("*/*");
         });
         mTaskCountListener = taskCount -> {
-            runOnUiThread(() -> mImportButton.setEnabled(taskCount == 0));
+            runOnUiThread(() -> {
+                // The task listener can outlive this Fragment's view. Never touch
+                // a detached button after navigation or configuration changes.
+                if (isAdded() && getView() != null && mImportButton != null) {
+                    mImportButton.setEnabled(taskCount == 0);
+                }
+            });
             return false;
         };
         ProgressKeeper.addTaskCountListener(mTaskCountListener);
@@ -214,12 +220,14 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     @Override
     public void onSearchFinished() {
+        if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.GONE);
     }
 
     @Override
     public void onSearchError(int error) {
+        if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
         switch (error) {
