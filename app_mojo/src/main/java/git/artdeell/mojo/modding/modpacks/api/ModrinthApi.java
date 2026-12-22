@@ -79,10 +79,11 @@ public class ModrinthApi implements ModpackApi{
         JsonArray hits = getSearchHits(response);
         boolean usedFallback = false;
 
-        // A provider-side facet/index regression must not leave the whole store
-        // blank. Retry the first page without facets, then enforce the selected
-        // category and Minecraft version locally using the fields in each hit.
-        if ((hits == null || hits.size() == 0) && page == null) {
+        // Do not trust a non-empty hits array blindly: the provider can return
+        // hits that cannot be converted into visible projects (for example after
+        // a facet/schema change). Retry the first page without facets whenever
+        // the primary response contains no usable project of the requested type.
+        if (page == null && countUsableHits(hits, projectType) == 0) {
             HashMap<String, Object> fallbackParams = new HashMap<>();
             if (!query.isEmpty()) fallbackParams.put("query", query);
             fallbackParams.put("limit", 100);
@@ -155,6 +156,21 @@ public class ModrinthApi implements ModpackApi{
     private static JsonArray getSearchHits(JsonObject response) {
         return response != null && response.has("hits") && response.get("hits").isJsonArray()
                 ? response.getAsJsonArray("hits") : null;
+    }
+
+    private static int countUsableHits(JsonArray hits, String projectType) {
+        if (hits == null) return 0;
+        int count = 0;
+        for (int i = 0; i < hits.size(); i++) {
+            if (!hits.get(i).isJsonObject()) continue;
+            JsonObject hit = hits.get(i).getAsJsonObject();
+            String type = getJsonString(hit, "project_type");
+            String id = getJsonString(hit, "project_id");
+            String title = getJsonString(hit, "title");
+            if (projectType.equals(type) && id != null && !id.isEmpty()
+                    && title != null && !title.isEmpty()) count++;
+        }
+        return count;
     }
 
     private static String buildProjectFacets(String projectType, String mcVersion) {
