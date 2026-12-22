@@ -337,15 +337,43 @@ public class ModrinthApi implements ModpackApi{
         }
 
         protected void startDownloads(ModrinthIndex.ModrinthIndexFile[] indexFiles, File instanceDestination) throws IOException, InterruptedException {
-            String absoluteInstancePath = instanceDestination.getAbsolutePath();
+            if (indexFiles == null) throw new IOException("O modpack não contém uma lista de arquivos válida.");
+            String canonicalRoot = instanceDestination.getCanonicalPath() + File.separator;
             ArrayList<TaskMetadata> taskMetadatas = new ArrayList<>(indexFiles.length);
-            for(ModrinthIndex.ModrinthIndexFile file : indexFiles) {
+            for (ModrinthIndex.ModrinthIndexFile file : indexFiles) {
+                if (file == null || file.path == null || file.path.trim().isEmpty()) {
+                    throw new IOException("O índice do modpack contém um caminho de arquivo inválido.");
+                }
+
+                // Modrinth marks optional and client-unsupported entries in the index.
+                // Since this launcher has no optional-file picker yet, only install
+                // entries that are valid for the client and required by default.
+                if (file.env != null && file.env.client != null
+                        && ("unsupported".equalsIgnoreCase(file.env.client)
+                        || "optional".equalsIgnoreCase(file.env.client))) {
+                    continue;
+                }
+
+                if (file.downloads == null || file.downloads.length == 0
+                        || file.downloads[0] == null || file.downloads[0].trim().isEmpty()
+                        || file.hashes == null || file.hashes.sha1 == null
+                        || file.hashes.sha1.trim().isEmpty() || file.fileSize < 0) {
+                    throw new IOException("O índice do modpack contém um download incompleto: " + file.path);
+                }
+
                 File targetPath = new File(instanceDestination, file.path);
-                if(!targetPath.getAbsolutePath().startsWith(absoluteInstancePath)) throw new IOException("Bad path!");
+                String canonicalTarget = targetPath.getCanonicalPath();
+                if (!canonicalTarget.startsWith(canonicalRoot)) {
+                    throw new IOException("Caminho inseguro no modpack: " + file.path);
+                }
+                URL downloadUrl = new URL(file.downloads[0]);
+                String protocol = downloadUrl.getProtocol();
+                if (!"https".equalsIgnoreCase(protocol) && !"http".equalsIgnoreCase(protocol)) {
+                    throw new IOException("Protocolo de download não suportado no modpack.");
+                }
                 FileUtils.ensureParentDirectory(targetPath);
                 taskMetadatas.add(new TaskMetadata(
-                        targetPath, new URL(file.downloads[0]), // TODO source selection
-                        file.fileSize, file.hashes.sha1,
+                        targetPath, downloadUrl, file.fileSize, file.hashes.sha1,
                         DownloadMirror.DOWNLOAD_CLASS_NONE
                 ));
             }
