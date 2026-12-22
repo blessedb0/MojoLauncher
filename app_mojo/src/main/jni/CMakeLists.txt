@@ -15,6 +15,24 @@ add_subdirectory(mojoexec)
 
 # ------   GLFW   ------
 
+# Android EGL drivers are inconsistent about the renderable bit exposed by
+# GLES 3 window configs. Some advertise only EGL_OPENGL_ES3_BIT_KHR (0x0040),
+# while GLFW 3.5 checks only EGL_OPENGL_ES2_BIT for every GLES version >= 2.
+# Accept either bit when selecting the config; keep the requested GLES context
+# version unchanged and do not bypass the remaining EGL config checks.
+set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
+file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
+string(REPLACE
+    "apiBit = EGL_OPENGL_ES2_BIT;"
+    "apiBit = (EGL_OPENGL_ES2_BIT | 0x0040); // EGL_OPENGL_ES2_BIT or EGL_OPENGL_ES3_BIT_KHR"
+    VOID_GLFW_EGL_CONTENT
+    "${VOID_GLFW_EGL_CONTENT}")
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = \\(EGL_OPENGL_ES2_BIT \\| 0x0040\\)")
+    message(FATAL_ERROR "VOID EGL fix: failed to enable GLES 3 EGL config matching")
+endif()
+file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
+message(STATUS "VOID: GLFW accepts GLES 2 and GLES 3 EGL renderable config bits")
+
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_ANDROID  ON  CACHE BOOL "" FORCE)
