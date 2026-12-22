@@ -51,9 +51,16 @@ public class ModpackInstaller {
                 instance.installer.start();
             }
             else ContextExecutor.executeActivity(activity -> Toast.makeText(activity, R.string.modpack_install_toast_success, Toast.LENGTH_SHORT).show());
-        } catch (IOException e) {
-            Instances.removeInstance(instance);
-            throw e;
+        } catch (Exception e) {
+            // A malformed pack or an unchecked parser/installer failure must not
+            // leave a half-created instance behind.
+            try {
+                Instances.removeInstance(instance);
+            } catch (IOException cleanupError) {
+                e.addSuppressed(cleanupError);
+            }
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException("Falha ao preparar o modpack; a instância incompleta foi removida.", e);
         } finally {
             modpackFile.delete();
             ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
