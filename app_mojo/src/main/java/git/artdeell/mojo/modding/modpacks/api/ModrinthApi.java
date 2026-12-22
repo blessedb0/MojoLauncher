@@ -128,9 +128,12 @@ public class ModrinthApi implements ModpackApi{
         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
         modrinthSearchResult.previousOffset += responseHits.size();
         modrinthSearchResult.results = parsedItems.toArray(new ModItem[0]);
+        // The fallback response is filtered locally and is intentionally a
+        // single-page result set; count only the projects actually displayed.
         modrinthSearchResult.totalResultCount = usedFallback
-                ? modrinthSearchResult.previousOffset
-                : response.get("total_hits").getAsInt();
+                ? modrinthSearchResult.results.length
+                : (response.has("total_hits") && !response.get("total_hits").isJsonNull()
+                ? response.get("total_hits").getAsInt() : modrinthSearchResult.results.length);
         return modrinthSearchResult;
     }
 
