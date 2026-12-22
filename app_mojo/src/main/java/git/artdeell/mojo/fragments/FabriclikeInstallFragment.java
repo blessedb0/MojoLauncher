@@ -106,9 +106,15 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
 
     private void performInstallation() {
         try {
-            String versionId = mFabriclikeUtils.install(mSelectedGameVersion, mSelectedLoaderVersion);
-            if(versionId == null) {
-                getListenerProxy().onDataNotAvailable();
+            final String gameVersion = mSelectedGameVersion;
+            final String loaderVersion = mSelectedLoaderVersion;
+            if (gameVersion == null || loaderVersion == null) {
+                throw new IOException("Selecione as versões do Minecraft e do loader antes de instalar.");
+            }
+            String versionId = mFabriclikeUtils.install(gameVersion, loaderVersion);
+            if (versionId == null) {
+                ModloaderListenerProxy proxy = getListenerProxy();
+                if (proxy != null) proxy.onDataNotAvailable();
                 return;
             }
             Instances.createInstance((i)->{
@@ -116,11 +122,11 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
                 i.icon = mFabriclikeUtils.getIconName();
                 i.versionId = versionId;
             }, versionId);
-            getListenerProxy().onDownloadFinished(null);
-        }catch (IOException e) {
-            // Previously this only logged a remote error and left the install
-            // screen disabled forever. Route failures through the fragment listener
-            // so the user gets an error and can retry.
+            ModloaderListenerProxy proxy = getListenerProxy();
+            if (proxy != null) proxy.onDownloadFinished(null);
+        } catch (Exception e) {
+            // Convert unchecked metadata/parser failures into a visible retryable
+            // error instead of leaving the install button disabled indefinitely.
             ModloaderListenerProxy proxy = getListenerProxy();
             if (proxy != null) proxy.onDownloadError(e);
             else Tools.showErrorRemote(e);
@@ -143,9 +149,10 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
     @Override
     public void onDownloadFinished(File downloadedFile) {
         Tools.runOnUiThread(()->{
-
-            getListenerProxy().detachListener();
+            ModloaderListenerProxy proxy = getListenerProxy();
+            if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
+            if (!isAdded() || getView() == null || mStartButton == null) return;
             mStartButton.setEnabled(true);
             // This works because the due to the fact that we have transitioned here
             // without adding a transaction to the back stack, which caused the previous
@@ -160,9 +167,11 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
     @Override
     public void onDataNotAvailable() {
         Tools.runOnUiThread(()->{
-            Context context = requireContext();
-            getListenerProxy().detachListener();
+            Context context = getContext();
+            ModloaderListenerProxy proxy = getListenerProxy();
+            if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
+            if (context == null || !isAdded() || getView() == null || mStartButton == null) return;
             mStartButton.setEnabled(true);
             Tools.dialog(context,
                     context.getString(R.string.global_error),
@@ -173,9 +182,11 @@ public abstract class FabriclikeInstallFragment extends Fragment implements Modl
     @Override
     public void onDownloadError(Exception e) {
         Tools.runOnUiThread(()-> {
-            Context context = requireContext();
-            getListenerProxy().detachListener();
+            Context context = getContext();
+            ModloaderListenerProxy proxy = getListenerProxy();
+            if (proxy != null) proxy.detachListener();
             setListenerProxy(null);
+            if (context == null || !isAdded() || getView() == null || mStartButton == null) return;
             mStartButton.setEnabled(true);
             Tools.showError(context, e);
         });
