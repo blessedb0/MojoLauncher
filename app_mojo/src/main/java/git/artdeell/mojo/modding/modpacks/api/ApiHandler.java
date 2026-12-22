@@ -69,7 +69,14 @@ public class ApiHandler {
             int status = conn.getResponseCode();
             InputStream stream = status >= 200 && status < 300
                     ? conn.getInputStream() : conn.getErrorStream();
-            String data = stream == null ? "" : Tools.read(stream);
+            String data;
+            if (stream == null) {
+                data = "";
+            } else {
+                try (InputStream responseStream = stream) {
+                    data = Tools.read(responseStream);
+                }
+            }
             if (status < 200 || status >= 300) {
                 throw new IOException("HTTP " + status + " ao consultar a API: " + data);
             }
@@ -109,7 +116,14 @@ public class ApiHandler {
             int status = conn.getResponseCode();
             InputStream stream = status >= 200 && status < 300
                     ? conn.getInputStream() : conn.getErrorStream();
-            String data = stream == null ? "" : Tools.read(stream);
+            String data;
+            if (stream == null) {
+                data = "";
+            } else {
+                try (InputStream responseStream = stream) {
+                    data = Tools.read(responseStream);
+                }
+            }
             if (status < 200 || status >= 300) {
                 throw new IOException("HTTP " + status + " ao consultar a API: " + data);
             }
