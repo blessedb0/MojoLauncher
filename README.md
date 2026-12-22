@@ -108,6 +108,10 @@ Para compilar a variante sem runtime:
 ./gradlew :app_mojo:assembleNoruntimeDebug
 ```
 
+### Builds assinados
+
+A compilação de depuração usa a configuração de desenvolvimento incluída. Builds de publicação exigem keystores privados e senhas fornecidos localmente ou por secrets do CI. Esses arquivos não são distribuídos no repositório; nunca envie keystores, senhas ou tokens em commits.
+
 ## Estrutura do repositório
 
 | Caminho | Conteúdo |
