@@ -119,6 +119,10 @@ Para compilar a variante sem runtime:
 | `forge_installer/` | Componentes relacionados à instalação do Forge |
 | `gradle/` | Wrapper e configuração de build |
 
+## Contribuições
+
+Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para orientações sobre relatos de bugs e pull requests.
+
 ## Estado do desenvolvimento
 
 O VOID Launcher está em desenvolvimento. Funcionalidades podem mudar entre builds; bugs e incompatibilidades devem ser reportados pela área de [Issues](https://github.com/blessedb0/VoidLauncher/issues).
