@@ -290,6 +290,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             mTitle.setText(item.title);
             mDescription.setText(item.description);
 
+            // Subtle entrance motion for newly bound catalog cards; no layout,
+            // color, typography, or component styling is changed.
+            itemView.animate().cancel();
+            itemView.setAlpha(0f);
+            itemView.setTranslationY(10f);
+            itemView.animate().alpha(1f).translationY(0f).setDuration(180L).start();
+
             if(hasExtended()){
                 closeDetailedView();
             }
