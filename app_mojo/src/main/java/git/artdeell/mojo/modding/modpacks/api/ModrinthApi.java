@@ -90,7 +90,9 @@ public class ModrinthApi implements ModpackApi{
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
                     hit.get("description").getAsString(),
-                    hit.get("icon_url").getAsString()
+                    hit.has("icon_url") && !hit.get("icon_url").isJsonNull()
+                            ? hit.get("icon_url").getAsString() : null,
+                    hit.get("project_type").getAsString()
             );
         }
         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
