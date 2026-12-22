@@ -8,7 +8,7 @@
 
 An open-source Android launcher with a minimalist monochrome interface and a focus on customization.
 
-[Downloads](#downloads) · [Installation](#installation) · [Building](#building) · [License](#license)
+[Português](README.md) · [Downloads](#downloads) · [Installation](#installation) · [Building](#building) · [License](#license)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](LICENSE)
