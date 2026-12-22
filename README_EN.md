@@ -116,6 +116,10 @@ To build the variant without the bundled runtime:
 | `forge_installer/` | Forge installation components |
 | `gradle/` | Gradle wrapper and build configuration |
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports and pull request guidelines.
+
 ## Development status
 
 VOID Launcher is under active development. Features may change between builds. Report bugs through [Issues](https://github.com/blessedb0/VoidLauncher/issues).
