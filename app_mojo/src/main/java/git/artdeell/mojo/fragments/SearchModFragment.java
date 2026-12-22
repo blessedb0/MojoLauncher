@@ -46,6 +46,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.UUID;
 
 
 public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
@@ -77,39 +78,48 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
     private TaskCountListener mTaskCountListener;
 
-    ActivityResultLauncher<String> mImportLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(),
+    private final ActivityResultLauncher<String> mImportLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
             uri -> {
                 if (uri == null) return;
                 Context context = getContext();
-                ContentResolver contentResolver = getContext().getContentResolver();
-                MojoApplication.sExecutorService.execute(() -> {
-                    performLocalInstall(uri, context, contentResolver);
-                });
+                if (context == null) return;
+                ContentResolver contentResolver = context.getContentResolver();
+                MojoApplication.sExecutorService.execute(() ->
+                        performLocalInstall(uri, context.getApplicationContext(), contentResolver));
             });
 
     public void performLocalInstall(Uri uri, Context context, ContentResolver contentResolver) {
-            String fileName = Tools.getFileName(context, uri);
-            if (fileName == null) return;
-            File outFile = new File(Tools.DIR_CACHE, fileName + ".cf");
-            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, R.string.multirt_progress_caching);
+        if (context == null || contentResolver == null || uri == null) return;
+
+        String displayName = Tools.getFileName(context, uri);
+        if (displayName == null || displayName.trim().isEmpty()) {
+            Tools.runOnUiThread(() -> Tools.showErrorRemote(context, "Arquivo inválido", new IOException("Não foi possível identificar o arquivo selecionado.")));
+            return;
+        }
+
+        File outFile = null;
+        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, R.string.multirt_progress_caching);
+        try {
+            // Use a unique cache filename: provider-supplied display names must never
+            // be allowed to overwrite another cached file or escape the cache folder.
+            outFile = File.createTempFile("void_modpack_" + UUID.randomUUID().toString().replace("-", ""), ".cf", Tools.DIR_CACHE);
             try (InputStream inputStream = contentResolver.openInputStream(uri);
                  OutputStream outputStream = new FileOutputStream(outFile)) {
-                if (inputStream == null) return;
+                if (inputStream == null) throw new IOException("Não foi possível abrir o arquivo selecionado.");
                 IOUtils.copy(inputStream, outputStream);
                 outputStream.flush();
-            } catch (IOException e) {
-                Tools.showErrorRemote("Error", e);
-                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
-                return;
             }
-            try {
-                modpackApi.installLocalModpack(fileName, outFile, null);
-            } catch (IOException e) {
-                Tools.showErrorRemote("Error", e);
-            } finally {
-                outFile.delete();
-                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+
+            modpackApi.installLocalModpack(displayName, outFile, null);
+        } catch (Exception e) {
+            Tools.showErrorRemote(context, "Falha ao importar modpack", e);
+        } finally {
+            if (outFile != null && outFile.exists() && !outFile.delete()) {
+                outFile.deleteOnExit();
             }
+            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+        }
     }
 
     public SearchModFragment(){
