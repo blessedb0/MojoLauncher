@@ -159,6 +159,94 @@ public class ModrinthApi implements ModpackApi{
     }
 
     @Override
+    public void handleModpackInstallation(android.content.Context context, ModDetail detail, int selectedVersion) {
+        if (detail == null || selectedVersion < 0 || selectedVersion >= detail.versionUrls.length) return;
+        String type = detail.projectType == null ? (detail.isModpack ? "modpack" : "mod") : detail.projectType;
+        if ("modpack".equals(type)) {
+            ModpackApi.super.handleModpackInstallation(context, detail, selectedVersion);
+            return;
+        }
+        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
+        git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
+            try {
+                installSingleProject(detail, selectedVersion, type);
+                Tools.runOnUiThread(() -> android.widget.Toast.makeText(context,
+                        "Instalado: " + detail.title, android.widget.Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                Tools.showErrorRemote(context, R.string.modpack_install_download_failed, e);
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+            }
+        });
+    }
+
+    private void installSingleProject(ModDetail detail, int selectedVersion, String projectType) throws IOException {
+        git.artdeell.mojo.instances.Instance instance = git.artdeell.mojo.instances.Instances.loadSelectedInstance();
+        if (instance == null) throw new IOException("Nenhuma instância selecionada.");
+        String folder;
+        switch (projectType) {
+            case "mod": folder = "mods"; break;
+            case "shader": folder = "shaderpacks"; break;
+            case "resourcepack": folder = "resourcepacks"; break;
+            default: throw new IOException("Tipo de projeto não suportado: " + projectType);
+        }
+
+        URL fileUrl = new URL(detail.versionUrls[selectedVersion]);
+        String path = fileUrl.getPath();
+        String fileName = path.substring(path.lastIndexOf('/') + 1);
+        fileName = java.net.URLDecoder.decode(fileName, "UTF-8");
+        fileName = git.artdeell.mojo.utils.FileUtils.escapeFileName(fileName);
+        if (fileName.isEmpty() || ".".equals(fileName) || "..".equals(fileName)) {
+            throw new IOException("Nome de arquivo inválido recebido do Modrinth.");
+        }
+
+        File destinationDirectory = new File(instance.getGameDirectory(), folder);
+        git.artdeell.mojo.utils.FileUtils.ensureDirectory(destinationDirectory);
+        File destination = new File(destinationDirectory, fileName);
+        File temporary = new File(destinationDirectory, fileName + ".download");
+        java.net.URLConnection connection = fileUrl.openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(30000);
+        java.security.MessageDigest digest;
+        try { digest = java.security.MessageDigest.getInstance("SHA-1"); }
+        catch (java.security.NoSuchAlgorithmException e) { throw new IOException(e); }
+
+        try (java.io.InputStream input = connection.getInputStream();
+             java.io.FileOutputStream output = new java.io.FileOutputStream(temporary)) {
+            byte[] buffer = new byte[32768];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelado.");
+                output.write(buffer, 0, count);
+                digest.update(buffer, 0, count);
+            }
+            output.getFD().sync();
+        } catch (IOException e) {
+            temporary.delete();
+            throw e;
+        }
+
+        String expected = detail.versionHashes != null && selectedVersion < detail.versionHashes.length
+                ? detail.versionHashes[selectedVersion] : null;
+        if (expected != null && !expected.isEmpty()) {
+            StringBuilder actual = new StringBuilder();
+            for (byte value : digest.digest()) actual.append(String.format("%02x", value & 0xff));
+            if (!expected.equalsIgnoreCase(actual.toString())) {
+                temporary.delete();
+                throw new IOException("A verificação SHA-1 do arquivo falhou.");
+            }
+        }
+        if (destination.exists() && !destination.delete()) {
+            temporary.delete();
+            throw new IOException("Não foi possível substituir o arquivo existente.");
+        }
+        if (!temporary.renameTo(destination)) {
+            temporary.delete();
+            throw new IOException("Não foi possível finalizar a instalação.");
+        }
+    }
+
+    @Override
     public LoaderInstaller installModpack(ModDetail modDetail, int selectedVersion) throws IOException{
         //TODO considering only modpacks for now
         return ModpackInstaller.downloadModpack(modDetail, selectedVersion, this::installMrpack);
