@@ -96,7 +96,9 @@
 
 
                 android:text="@string/global_select"
-
+                android:background="@drawable/void_play_button"
+                android:backgroundTint="@null"
+                android:textColor="#111111"
                 app:layout_constraintBottom_toBottomOf="@+id/vprof_editor_version_spinner"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@+id/vprof_editor_version_spinner" />
@@ -132,8 +134,9 @@
                 android:layout_height="0dp"
                 android:paddingHorizontal="@dimen/padding_large"
                 android:text="@string/global_select"
-
-
+                android:background="@drawable/void_play_button"
+                android:backgroundTint="@null"
+                android:textColor="#111111"
                 app:layout_constraintBottom_toBottomOf="@id/vprof_editor_ctrl_spinner"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="@id/vprof_editor_ctrl_spinner" />
