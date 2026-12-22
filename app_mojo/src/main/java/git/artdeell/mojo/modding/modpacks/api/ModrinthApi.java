@@ -131,18 +131,11 @@ public class ModrinthApi implements ModpackApi{
             if (selectedFile == null || !selectedFile.has("url")
                     || selectedFile.get("url").isJsonNull()) continue;
 
-            String mcVersion = null;
-            if (version.has("game_versions") && version.get("game_versions").isJsonArray()
-                    && version.getAsJsonArray("game_versions").size() > 0) {
-                mcVersion = version.getAsJsonArray("game_versions").get(0).getAsString();
-            }
-            if (mcVersion == null) continue;
+            if (!version.has("game_versions") || !version.get("game_versions").isJsonArray()
+                    || version.getAsJsonArray("game_versions").size() == 0) continue;
 
             String versionName = version.has("name") && !version.get("name").isJsonNull()
-                    ? version.get("name").getAsString() : mcVersion;
-            names.add(versionName);
-            mcNames.add(mcVersion);
-            urls.add(selectedFile.get("url").getAsString());
+                    ? version.get("name").getAsString() : "Release";
 
             String sha1 = null;
             if (selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()) {
@@ -151,7 +144,20 @@ public class ModrinthApi implements ModpackApi{
                     sha1 = hashesMap.get("sha1").getAsString();
                 }
             }
-            hashes.add(sha1);
+
+            // A Modrinth version can support multiple Minecraft versions. Expose one
+            // selectable entry per game version so the launcher never labels a file
+            // with only the first version in the API response.
+            JsonArray gameVersions = version.getAsJsonArray("game_versions");
+            for (int gameVersionIndex = 0; gameVersionIndex < gameVersions.size(); gameVersionIndex++) {
+                if (gameVersions.get(gameVersionIndex).isJsonNull()) continue;
+                String mcVersion = gameVersions.get(gameVersionIndex).getAsString();
+                if (mcVersion.isEmpty()) continue;
+                names.add(versionName);
+                mcNames.add(mcVersion);
+                urls.add(selectedFile.get("url").getAsString());
+                hashes.add(sha1);
+            }
         }
 
         return new ModDetail(item, names.toArray(new String[0]), mcNames.toArray(new String[0]),
