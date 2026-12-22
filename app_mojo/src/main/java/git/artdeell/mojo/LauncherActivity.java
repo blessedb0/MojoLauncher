@@ -56,6 +56,7 @@ public class LauncherActivity extends BaseActivity {
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
+    private boolean mFragmentCallbacksRegistered;
     private static ActivityResultLauncher<String> mRequestPermissionLauncher;
 
     /* Allows to switch from one button "type" to another */
@@ -219,7 +220,19 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentCallbackListener, true);
+        if (!mFragmentCallbacksRegistered) {
+            getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentCallbackListener, true);
+            mFragmentCallbacksRegistered = true;
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (mFragmentCallbacksRegistered) {
+            getSupportFragmentManager().unregisterFragmentLifecycleCallbacks(mFragmentCallbackListener);
+            mFragmentCallbacksRegistered = false;
+        }
+        super.onStop();
     }
 
     @Override
@@ -232,7 +245,6 @@ public class LauncherActivity extends BaseActivity {
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
-        getSupportFragmentManager().unregisterFragmentLifecycleCallbacks(mFragmentCallbackListener);
     }
 
     /** Custom implementation to feel more natural when a backstack isn't present */
