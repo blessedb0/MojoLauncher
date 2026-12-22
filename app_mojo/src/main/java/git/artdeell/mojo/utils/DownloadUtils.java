@@ -23,30 +23,26 @@ public class DownloadUtils {
     }
 
     public static void download(URL url, OutputStream os) throws IOException {
-        InputStream is = null;
+        HttpURLConnection conn = null;
         try {
-            // System.out.println("Connecting: " + url.toString());
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn = (HttpURLConnection) url.openConnection();
             conn.setRequestProperty("User-Agent", USER_AGENT);
             conn.setConnectTimeout(10000);
+            conn.setReadTimeout(30000);
             conn.setDoInput(true);
             conn.connect();
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Server returned HTTP " + conn.getResponseCode()
+            int responseCode = conn.getResponseCode();
+            if (responseCode != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Server returned HTTP " + responseCode
                         + ": " + conn.getResponseMessage());
             }
-            is = conn.getInputStream();
-            IOUtils.copy(is, os);
+            try (InputStream is = conn.getInputStream()) {
+                IOUtils.copy(is, os);
+            }
         } catch (IOException e) {
             throw new IOException("Unable to download from " + url, e);
         } finally {
-            if (is != null) {
-                try {
-                    is.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
+            if (conn != null) conn.disconnect();
         }
     }
 
@@ -68,21 +64,33 @@ public class DownloadUtils {
                                              Tools.DownloaderFeedback monitor) throws IOException {
         FileUtils.ensureParentDirectory(outputFile);
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlInput).openConnection();
-        InputStream readStr = conn.getInputStream();
-        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
-            int current;
-            int overall = 0;
-            int length = conn.getContentLength();
-
-            if (buffer == null) buffer = new byte[65535];
-
-            while ((current = readStr.read(buffer)) != -1) {
-                overall += current;
-                fos.write(buffer, 0, current);
-                monitor.updateProgress(overall, length);
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlInput).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(30000);
+            conn.setRequestProperty("User-Agent", USER_AGENT);
+            int responseCode = conn.getResponseCode();
+            if (responseCode < 200 || responseCode >= 300) {
+                throw new IOException("Server returned HTTP " + responseCode + ": " + conn.getResponseMessage());
             }
-            conn.disconnect();
+            try (InputStream readStr = conn.getInputStream();
+                 FileOutputStream fos = new FileOutputStream(outputFile)) {
+                int current;
+                long overall = 0;
+                long length = conn.getContentLengthLong();
+                if (buffer == null) buffer = new byte[65535];
+                while ((current = readStr.read(buffer)) != -1) {
+                    if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
+                    overall += current;
+                    fos.write(buffer, 0, current);
+                    monitor.updateProgress((int) Math.min(Integer.MAX_VALUE, overall),
+                            length < 0 ? -1 : (int) Math.min(Integer.MAX_VALUE, length));
+                }
+                fos.getFD().sync();
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
         }
 
     }
@@ -156,6 +164,8 @@ public class DownloadUtils {
         try {
             HttpURLConnection urlConnection = (HttpURLConnection) new URL(url).openConnection();
             urlConnection.setRequestMethod("HEAD");
+            urlConnection.setConnectTimeout(5000);
+            urlConnection.setReadTimeout(5000);
             urlConnection.setDoInput(false);
             urlConnection.setDoOutput(false);
             urlConnection.connect();
