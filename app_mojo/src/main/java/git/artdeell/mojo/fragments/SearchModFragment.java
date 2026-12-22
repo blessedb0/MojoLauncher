@@ -2,18 +2,21 @@ package git.artdeell.mojo.fragments;
 
 import static git.artdeell.mojo.Tools.runOnUiThread;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
-import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -29,13 +32,20 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.ModItemAdapter;
-import git.artdeell.mojo.modding.modpacks.api.CommonApi;
+import git.artdeell.mojo.modding.modpacks.api.ModrinthApi;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
 import git.artdeell.mojo.modding.modpacks.models.SearchFilters;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
+import git.artdeell.mojo.progresskeeper.TaskCountListener;
 
+import org.apache.commons.io.IOUtils;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 
 public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
@@ -57,14 +67,50 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
     private TextView mStatusTextView;
-    private Button mRetryButton;
     private ColorStateList mDefaultTextColor;
     private ModpackApi modpackApi;
 
     private final SearchFilters mSearchFilters;
 
+    private Button mImportButton;
     private Button[] mCategoryButtons;
     private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
+    private TaskCountListener mTaskCountListener;
+
+    ActivityResultLauncher<String> mImportLauncher = registerForActivityResult(new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri == null) return;
+                Context context = getContext();
+                ContentResolver contentResolver = getContext().getContentResolver();
+                MojoApplication.sExecutorService.execute(() -> {
+                    performLocalInstall(uri, context, contentResolver);
+                });
+            });
+
+    public void performLocalInstall(Uri uri, Context context, ContentResolver contentResolver) {
+            String fileName = Tools.getFileName(context, uri);
+            if (fileName == null) return;
+            File outFile = new File(Tools.DIR_CACHE, fileName + ".cf");
+            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, R.string.multirt_progress_caching);
+            try (InputStream inputStream = contentResolver.openInputStream(uri);
+                 OutputStream outputStream = new FileOutputStream(outFile)) {
+                if (inputStream == null) return;
+                IOUtils.copy(inputStream, outputStream);
+                outputStream.flush();
+            } catch (IOException e) {
+                Tools.showErrorRemote("Error", e);
+                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+                return;
+            }
+            try {
+                modpackApi.installLocalModpack(fileName, outFile, null);
+            } catch (IOException e) {
+                Tools.showErrorRemote("Error", e);
+            } finally {
+                outFile.delete();
+                ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+            }
+    }
 
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
@@ -76,7 +122,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
-        modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
+        modpackApi = new ModrinthApi();
     }
 
     @Override
@@ -91,11 +137,6 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mSearchProgressBar = view.findViewById(R.id.search_mod_progressbar);
         mRecyclerview = view.findViewById(R.id.search_mod_list);
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
-        mRetryButton = view.findViewById(R.id.search_mod_retry_button);
-        mRetryButton.setBackgroundResource(R.drawable.void_play_button);
-        mRetryButton.setTextColor(Color.BLACK);
-        mRetryButton.setAllCaps(false);
-        mRetryButton.setOnClickListener(v -> searchMods(mSearchEditText.getText().toString()));
         mFilterButton = view.findViewById(R.id.search_mod_filter);
 
         mDefaultTextColor = mStatusTextView.getTextColors();
@@ -150,7 +191,21 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             mCategoryButtons[i].setTextSize(13);
         }
         updateCategoryAppearance(0);
-
+        mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
+        mImportButton.setOnClickListener(v -> {
+            mImportLauncher.launch("*/*");
+        });
+        mTaskCountListener = taskCount -> {
+            runOnUiThread(() -> {
+                // The task listener can outlive this Fragment's view. Never touch
+                // a detached button after navigation or configuration changes.
+                if (isAdded() && getView() != null && mImportButton != null) {
+                    mImportButton.setEnabled(taskCount == 0);
+                }
+            });
+            return false;
+        };
+        ProgressKeeper.addTaskCountListener(mTaskCountListener);
 
         searchMods(null);
     }
@@ -160,24 +215,21 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         super.onDestroyView();
         ProgressKeeper.removeTaskCountListener(mModItemAdapter);
         mRecyclerview.removeOnScrollListener(mOverlayPositionListener);
+        if (mTaskCountListener != null) { ProgressKeeper.removeTaskCountListener(mTaskCountListener); }
     }
 
     @Override
     public void onSearchFinished() {
-        Log.i("VoidStoreDiag", "UI callback: search finished");
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.GONE);
-        mRetryButton.setVisibility(View.GONE);
     }
 
     @Override
     public void onSearchError(int error) {
-        Log.e("VoidStoreDiag", "UI callback: search error=" + error);
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
-        mRetryButton.setVisibility(error == ERROR_INTERNAL ? View.VISIBLE : View.GONE);
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
@@ -192,48 +244,19 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private void updateCategoryAppearance(int selectedIndex) {
         if (mCategoryButtons == null) return;
-
-        // Keep the search hint synchronized with the selected Modrinth project type.
-        final String[] searchHints = {
-                "Procurar por mods",
-                "Procurar por shaders",
-                "Procurar por texturas",
-                "Procurar por modpacks"
-        };
-        if (mSearchEditText != null && selectedIndex >= 0 && selectedIndex < searchHints.length) {
-            mSearchEditText.setHint(searchHints[selectedIndex]);
-        }
-
         for (int i = 0; i < mCategoryButtons.length; i++) {
             Button button = mCategoryButtons[i];
             boolean selected = i == selectedIndex;
-            button.animate().cancel();
-            button.setScaleX(1f);
-            button.setScaleY(1f);
-            button.setAlpha(1f);
             button.setBackgroundResource(selected ? R.drawable.void_play_button : R.drawable.void_menu_card);
             button.setTextColor(selected ? Color.BLACK : Color.WHITE);
             button.setEnabled(!selected);
             button.setElevation(selected ? 2f : 0f);
-            if (selected) {
-                button.setScaleX(0.96f);
-                button.setScaleY(0.96f);
-                button.animate().scaleX(1f).scaleY(1f).setDuration(150L).start();
-            }
         }
     }
 
     private void searchMods(String name) {
-        // Clear the previous error before starting a new category or text search.
-        mStatusTextView.setVisibility(View.GONE);
-        mRetryButton.setVisibility(View.GONE);
-        mSearchProgressBar.setAlpha(0f);
         mSearchProgressBar.setVisibility(View.VISIBLE);
-        mSearchProgressBar.animate().alpha(1f).setDuration(140L).start();
-        mSearchFilters.name = name == null ? "" : name.trim();
-        Log.i("VoidStoreDiag", "UI search start: type=" + mSearchFilters.projectType
-                + ", query='" + mSearchFilters.name + "', mcVersion=" + mSearchFilters.mcVersion);
-        if (mRecyclerview != null) mRecyclerview.smoothScrollToPosition(0);
+        mSearchFilters.name = name == null ? "" : name;
         mModItemAdapter.performSearchQuery(mSearchFilters);
     }
 
