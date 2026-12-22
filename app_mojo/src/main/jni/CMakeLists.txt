@@ -24,7 +24,11 @@ set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
 string(REPLACE
     "apiBit = EGL_OPENGL_ES2_BIT;"
-    "if (mojoexec_renderspec.force_gles_context && mojoexec_renderspec.override_major_version >= 3) {\\n            apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config\\n        } else {\\n            apiBit = EGL_OPENGL_ES2_BIT;\\n        }"
+    "if (mojoexec_renderspec.force_gles_context && mojoexec_renderspec.override_major_version >= 3) {
+            apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config
+        } else {
+            apiBit = EGL_OPENGL_ES2_BIT;
+        }"
     VOID_GLFW_EGL_CONTENT
     "${VOID_GLFW_EGL_CONTENT}")
 if(NOT VOID_GLFW_EGL_CONTENT MATCHES "mojoexec_renderspec\\.override_major_version >= 3")
