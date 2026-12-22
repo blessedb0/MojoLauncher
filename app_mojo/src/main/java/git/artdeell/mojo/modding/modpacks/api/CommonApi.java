@@ -86,9 +86,21 @@ public class CommonApi implements ModpackApi {
                     hasSuccessful = true;
                 } else {
                     Log.w("CommonApi", "Catalog provider returned no result (index " + i + ")");
+                    if(previousPageResult != null && results[i] != null) {
+                        SearchResult exhausted = new SearchResult();
+                        exhausted.results = new ModItem[0];
+                        exhausted.totalResultCount = results[i].totalResultCount;
+                        results[i] = exhausted;
+                    }
                 }
             } catch (Exception e) {
                 Log.w("CommonApi", "Catalog provider failed (index " + i + "); retaining other results", e);
+                if(previousPageResult != null && results[i] != null) {
+                    SearchResult exhausted = new SearchResult();
+                    exhausted.results = new ModItem[0];
+                    exhausted.totalResultCount = results[i].totalResultCount;
+                    results[i] = exhausted;
+                }
             }
         }
         if(!hasSuccessful && attemptedRequest) {
