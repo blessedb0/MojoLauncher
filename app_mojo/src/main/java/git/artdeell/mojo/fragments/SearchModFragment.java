@@ -173,6 +173,20 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 searchMods(mSearchEditText.getText().toString());
             });
         }
+        int[] categoryIcons = {
+                R.drawable.void_ic_store_mod,
+                R.drawable.void_ic_store_shader,
+                R.drawable.void_ic_store_texture,
+                R.drawable.void_ic_store_modpack
+        };
+        for (int i = 0; i < mCategoryButtons.length; i++) {
+            mCategoryButtons[i].setCompoundDrawablesWithIntrinsicBounds(categoryIcons[i], 0, 0, 0);
+            mCategoryButtons[i].setCompoundDrawablePadding((int) (8 * getResources().getDisplayMetrics().density));
+            mCategoryButtons[i].setPadding((int) (14 * getResources().getDisplayMetrics().density), 0,
+                    (int) (14 * getResources().getDisplayMetrics().density), 0);
+            mCategoryButtons[i].setAllCaps(false);
+            mCategoryButtons[i].setTextSize(13);
+        }
         updateCategoryAppearance(0);
         mImportButton = view.findViewById(R.id.mineButton_import_local_modpack);
         mImportButton.setOnClickListener(v -> {
@@ -225,6 +239,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             button.setBackgroundResource(selected ? R.drawable.void_play_button : R.drawable.void_menu_card);
             button.setTextColor(selected ? Color.BLACK : Color.WHITE);
             button.setEnabled(!selected);
+            button.setElevation(selected ? 2f : 0f);
         }
     }
 
