@@ -58,19 +58,29 @@ public class ApiHandler {
 
     public static String getRaw(Map<String, String> headers, String url) {
         Log.d("ApiHandler", url);
+        HttpURLConnection conn = null;
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", Tools.APP_NAME);
+            conn.setRequestProperty("Accept", "application/json");
             addHeaders(conn, headers);
-            InputStream inputStream = conn.getInputStream();
-            String data = Tools.read(inputStream);
+            int status = conn.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                    ? conn.getInputStream() : conn.getErrorStream();
+            String data = stream == null ? "" : Tools.read(stream);
+            if (status < 200 || status >= 300) {
+                throw new IOException("HTTP " + status + " ao consultar a API: " + data);
+            }
             Log.d(ApiHandler.class.toString(), data);
-            inputStream.close();
-            conn.disconnect();
             return data;
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.w("ApiHandler", "GET request failed: " + url, e);
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
         }
-        return null;
     }
 
     public static String postRaw(String url, String body) {
@@ -78,29 +88,38 @@ public class ApiHandler {
     }
 
     public static String postRaw(Map<String, String> headers, String url, String body) {
+        HttpURLConnection conn = null;
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("User-Agent", Tools.APP_NAME);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("Accept", "application/json");
             addHeaders(conn, headers);
             conn.setDoOutput(true);
 
-            OutputStream outputStream = conn.getOutputStream();
             byte[] input = body.getBytes(StandardCharsets.UTF_8);
-            outputStream.write(input, 0, input.length);
-            outputStream.close();
+            try (OutputStream outputStream = conn.getOutputStream()) {
+                outputStream.write(input);
+                outputStream.flush();
+            }
 
-            InputStream inputStream = conn.getInputStream();
-            String data = Tools.read(inputStream);
-            inputStream.close();
-
-            conn.disconnect();
+            int status = conn.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                    ? conn.getInputStream() : conn.getErrorStream();
+            String data = stream == null ? "" : Tools.read(stream);
+            if (status < 200 || status >= 300) {
+                throw new IOException("HTTP " + status + " ao consultar a API: " + data);
+            }
             return data;
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.w("ApiHandler", "POST request failed: " + url, e);
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
         }
-        return null;
     }
 
     private static void addHeaders(HttpURLConnection connection, Map<String, String> headers) {
@@ -111,6 +130,7 @@ public class ApiHandler {
     }
 
     private static String parseQueries(HashMap<String, Object> query) {
+        if (query == null || query.isEmpty()) return "";
         StringBuilder params = new StringBuilder("?");
         for (String param : query.keySet()) {
             String value = Objects.toString(query.get(param));
