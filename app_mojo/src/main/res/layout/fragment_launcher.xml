@@ -114,28 +114,9 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/void_hero_description_view" />
 
-            <com.kdt.mcgui.LauncherMenuButton
-                android:id="@+id/news_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginTop="14dp"
-                android:drawableStart="@drawable/ic_px_book"
-                android:text="@string/mcl_tab_wiki"
-                app:layout_constraintTop_toBottomOf="@id/void_selected_instance_label"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/social_media_button" />
+            
 
-            <com.kdt.mcgui.LauncherMenuButton
-                android:id="@+id/social_media_button"
-                style="@style/VoidLauncher.MenuButton"
-                android:layout_width="0dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="14dp"
-                android:drawableStart="@drawable/ic_social_media"
-                android:text="@string/mcl_button_social_media"
-                app:layout_constraintTop_toBottomOf="@id/void_selected_instance_label"
-                app:layout_constraintStart_toEndOf="@id/news_button"
-                app:layout_constraintEnd_toEndOf="parent" />
+            
 
             <com.kdt.mcgui.LauncherMenuButton
                 android:id="@+id/custom_control_button"
