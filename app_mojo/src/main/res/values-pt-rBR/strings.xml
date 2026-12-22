@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_short_name">MJLauncher</string>
+    <string name="app_short_name">VOID Launcher</string>
     <!-- Action bar part -->
     <!-- Languages list part -->
     <!-- Login strings -->
@@ -13,8 +13,8 @@
     <!-- AlertDialog title -->
     <string name="alerttitle_installmod">Selecione um instalador de mod</string>
     <!-- Error messages -->
-    <string name="error_fatal">O MJLauncher parou de funcionar inesperadamente</string>
-    <string name="error_no_version">Nenhuma versão!</string>
+    <string name="error_fatal">O VOID Launcher encontrou um erro inesperado</string>
+    <string name="error_no_version">Nenhuma versão selecionada</string>
     <string name="error_show_more">Mostrar mais</string>
     <string name="error_show_less">Mostrar menos</string>
     <!-- Toast messages -->
@@ -24,7 +24,7 @@
     <string name="toast_3">Exit</string>
     -->
     <!-- MCLauncherActivity: Tabs -->
-    <string name="mcl_tab_wiki">Guia</string>
+    <string name="mcl_tab_wiki">Wiki</string>
     <!-- MCLauncherActivity: Account status -->
     <!-- MCLauncherActivity: Strings -->
     <string name="mcl_launch_cleancache">Limpando arquivos em cache</string>
@@ -125,8 +125,8 @@
     <string name="customctrl_addsubbutton">Adicionar sub-botão</string>
     <string name="customctrl_selectdefault">Selecionar controle padrão</string>
     <string name="customctrl_export">Exportar controles</string>
-    <string name="main_share_logs">Compartilhar arquivo de registro</string>
-    <string name="main_install_jar_file">Executar um arquivo .jar</string>
+    <string name="main_share_logs">Compartilhar registros</string>
+    <string name="main_install_jar_file">Instalar mod (.jar)</string>
     <string name="main_play">Jogar</string>
     <string name="autoram_info_msg">Memória definida para %d MB</string>
     <string name="mcl_setting_check_libraries">Verificar as bibliotecas depois de baixar</string>
@@ -358,10 +358,15 @@
     <string name="customctrl_visibility_in_menus">Nos menus</string>
     <string name="preference_remap_controller_title">Alterar mapeamento dos botões</string>
     <string name="preference_remap_controller_description">Permite que você modifique as teclas do teclado vinculadas à cada botão do controle</string>
-    <string name="mcl_button_social_media">Discord</string>
+    <string name="mcl_button_social_media">Comunidade</string>
     <string name="ltw_render_distance_warning_msg">A sua GPU não possui capacidade para renderizar a distância acima de 7 sem o Sodium ou outros mods semelhantes. A renderização de distância será reduzida automaticamente ao clicar em \"OK\".</string>
-    <string name="mcl_button_open_directory">Abrir diretório do jogo</string>
+    <string name="mcl_button_open_directory">Abrir pasta do jogo</string>
     <string name="local_login_bad_username_title">Nome de usuário inadequado</string>
     <string name="local_login_bad_username_text">O nome de usuário deve ter entre 3 a 16 caracteres, deve conter somente letras latinas, número de 0 a 9 e sublinhados.</string>
     <string name="quick_setting_title">Configurações rápidas</string>
-    <string name="app_short_name">VOID Launcher</string>\n    <string name="error_fatal">O VOID Launcher encontrou um erro inesperado</string>\n    <string name="error_no_version">Nenhuma versão selecionada</string>\n    <string name="mcl_tab_wiki">Wiki</string>\n    <string name="mcl_option_customcontrol">Controles personalizados</string>\n    <string name="mcl_button_social_media">Comunidade</string>\n    <string name="main_share_logs">Compartilhar registros</string>\n    <string name="main_install_jar_file">Instalar mod (.jar)</string>\n    <string name="main_play">Jogar</string>\n    <string name="mcl_button_open_directory">Abrir pasta do jogo</string>\n    <string name="global_edit">Editar</string>\n    <string name="void_subtitle">MINECRAFT JAVA • ANDROID</string>\n    <string name="void_hero_eyebrow">SUA EDIÇÃO JAVA, REIMAGINADA</string>\n    <string name="void_hero_title">Seu mundo. Seu jeito de jogar.</string>\n    <string name="void_hero_description">Gerencie suas instâncias e inicie o Minecraft Java em um só lugar.</string>\n    <string name="void_selected_instance">INSTÂNCIA SELECIONADA</string>\n</resources>
+    <string name="void_subtitle">MINECRAFT JAVA • ANDROID</string>
+    <string name="void_hero_eyebrow">SUA EDIÇÃO JAVA, REIMAGINADA</string>
+    <string name="void_hero_title">Seu mundo. Seu jeito de jogar.</string>
+    <string name="void_hero_description">Gerencie suas instâncias e inicie o Minecraft Java em um só lugar.</string>
+    <string name="void_selected_instance">INSTÂNCIA SELECIONADA</string>
+</resources>
