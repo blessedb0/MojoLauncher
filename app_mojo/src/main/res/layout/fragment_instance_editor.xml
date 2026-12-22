@@ -18,12 +18,12 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="@dimen/fragment_padding_medium">
+            android:paddingHorizontal="18dp">
 
             <ImageView
                 android:id="@+id/vprof_editor_instance_icon"
-                android:layout_width="@dimen/_50sdp"
-                android:layout_height="@dimen/_50sdp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:layout_marginTop="@dimen/padding_heavy"
                 android:paddingHorizontal="@dimen/profile_editor_image_padding"
 
@@ -34,8 +34,8 @@
                 tools:src="@tools:sample/avatars" />
 
             <ImageView
-                android:layout_width="@dimen/_14sdp"
-                android:layout_height="@dimen/_14sdp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:src="@drawable/ic_px_edit"
                 android:background="@drawable/background_icon_edit"
                 app:layout_constraintBottom_toBottomOf="@+id/vprof_editor_instance_icon"
@@ -53,7 +53,7 @@
                 android:id="@+id/vprof_editor_instance_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/padding_large"
+                android:layout_marginTop="14dp"
                 android:background="@drawable/background_line"
                 android:textSize="@dimen/_13ssp"
 
@@ -76,7 +76,7 @@
                 android:id="@+id/vprof_editor_version_spinner"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="18dp"
                 android:layout_marginEnd="@dimen/padding_medium"
                 android:background="@drawable/background_line"
                 android:hint="@string/version_select_hint"
