@@ -185,6 +185,7 @@ public class LauncherActivity extends BaseActivity {
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
+        bindVoidNavigation();
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
@@ -321,6 +322,29 @@ public class LauncherActivity extends BaseActivity {
     }
 
     /** Stuff all the view boilerplate here */
+    private void bindVoidNavigation() {
+        View home = findViewById(R.id.void_nav_home);
+        View instances = findViewById(R.id.void_nav_instances);
+        View controls = findViewById(R.id.void_nav_controls);
+        View settings = findViewById(R.id.void_nav_settings);
+
+        if (home != null) home.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if (!(current instanceof MainMenuFragment)) mSettingsButton.performClick();
+        });
+        if (instances != null) instances.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if (current instanceof MainMenuFragment) {
+                ((MainMenuFragment) current).openInstanceManager();
+            } else {
+                Toast.makeText(this, R.string.void_return_home_for_instances, Toast.LENGTH_SHORT).show();
+            }
+        });
+        if (controls != null) controls.setOnClickListener(v ->
+                startActivity(new Intent(this, CustomControlsActivity.class)));
+        if (settings != null) settings.setOnClickListener(v -> mSettingsButton.performClick());
+    }
+
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
         mSettingsButton = findViewById(R.id.setting_button);
