@@ -71,13 +71,28 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     public void performSearchQuery(SearchFilters searchFilters) {
-        if(mTaskInProgress != null) {
+        if (mTaskInProgress != null) {
             mTaskInProgress.cancel(true);
             mTaskInProgress = null;
         }
-        this.mSearchFilters = searchFilters;
-        this.mLastPage = false;
-        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, null))
+
+        // Each search must use an immutable snapshot. The Fragment reuses and
+        // mutates its SearchFilters instance when the user changes category.
+        SearchFilters queryFilters = new SearchFilters();
+        queryFilters.isModpack = searchFilters.isModpack;
+        queryFilters.projectType = searchFilters.projectType;
+        queryFilters.name = searchFilters.name == null ? "" : searchFilters.name.trim();
+        queryFilters.mcVersion = searchFilters.mcVersion;
+
+        // A new query is a new result set: discard old rows and pagination state.
+        mSearchFilters = queryFilters;
+        mCurrentResult = null;
+        mModItems = MOD_ITEMS_EMPTY;
+        mLastPage = false;
+        notifyDataSetChanged();
+
+        mTaskInProgress = new SelfReferencingFuture(
+                new SearchApiTask(queryFilters, null, MOD_ITEMS_EMPTY))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -121,8 +136,10 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     private void loadMoreResults() {
-        if(mTaskInProgress != null) return;
-        mTaskInProgress = new SelfReferencingFuture(new SearchApiTask(mSearchFilters, mCurrentResult))
+        if (mTaskInProgress != null || mSearchFilters == null
+                || mCurrentResult == null || mLastPage) return;
+        mTaskInProgress = new SelfReferencingFuture(
+                new SearchApiTask(mSearchFilters, mCurrentResult, mModItems))
                 .startOnExecutor(MojoApplication.sExecutorService);
     }
 
@@ -356,10 +373,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private class SearchApiTask implements SelfReferencingFuture.FutureInterface {
         private final SearchFilters mSearchFilters;
         private final SearchResult mPreviousResult;
+        private final ModItem[] mBaseItems;
 
-        private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult) {
+        private SearchApiTask(SearchFilters searchFilters, SearchResult previousResult,
+                              ModItem[] baseItems) {
             this.mSearchFilters = searchFilters;
             this.mPreviousResult = previousResult;
+            this.mBaseItems = baseItems == null ? MOD_ITEMS_EMPTY : baseItems.clone();
         }
 
         @SuppressLint("NotifyDataSetChanged")
@@ -372,9 +392,9 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
                 resultItems = result != null ? result.results : null;
                 if (resultItems != null && resultItems.length > 0 && mPreviousResult != null) {
-                    ModItem[] combined = new ModItem[resultItems.length + mModItems.length];
-                    System.arraycopy(mModItems, 0, combined, 0, mModItems.length);
-                    System.arraycopy(resultItems, 0, combined, mModItems.length, resultItems.length);
+                    ModItem[] combined = new ModItem[resultItems.length + mBaseItems.length];
+                    System.arraycopy(mBaseItems, 0, combined, 0, mBaseItems.length);
+                    System.arraycopy(resultItems, 0, combined, mBaseItems.length, resultItems.length);
                     resultItems = combined;
                 }
             } catch (Exception e) {
@@ -390,8 +410,12 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 if (finalFailure != null || finalItems == null) {
                     if (mPreviousResult == null) {
                         mModItems = MOD_ITEMS_EMPTY;
-                        mLastPage = true;
                         notifyDataSetChanged();
+                    } else {
+                        // Stop automatic pagination after a failed page request;
+                        // otherwise RecyclerView can immediately request it again.
+                        mLastPage = true;
+                        notifyItemRemoved(mModItems.length);
                     }
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_INTERNAL);
                     return;
@@ -399,7 +423,8 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 if (finalItems.length == 0) {
                     if (mPreviousResult != null) {
                         mLastPage = true;
-                        notifyItemChanged(mModItems.length);
+                        // The loading row at the end no longer exists.
+                        notifyItemRemoved(mModItems.length);
                         mSearchResultCallback.onSearchFinished();
                         return;
                     }
@@ -414,9 +439,13 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mSearchResultCallback.onSearchFinished();
                 if (mPreviousResult != null) {
                     int oldLength = mModItems.length;
+                    int addedCount = finalItems.length - oldLength;
                     mModItems = finalItems;
-                    notifyItemChanged(oldLength);
-                    notifyItemRangeInserted(oldLength + 1, finalItems.length - oldLength);
+                    if (addedCount > 0) {
+                        // The former loading row becomes the first new result;
+                        // insert only the actual new results, not the moved loader.
+                        notifyItemRangeInserted(oldLength, addedCount);
+                    }
                 } else {
                     mModItems = finalItems;
                     notifyDataSetChanged();
