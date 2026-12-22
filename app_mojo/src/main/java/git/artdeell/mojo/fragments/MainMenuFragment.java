@@ -74,6 +74,12 @@ public class MainMenuFragment extends Fragment {
         }
     }
 
+    public void openInstanceManager() {
+        if (mVersionSpinner != null && isAdded()) {
+            mVersionSpinner.openProfileEditor(requireActivity());
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
