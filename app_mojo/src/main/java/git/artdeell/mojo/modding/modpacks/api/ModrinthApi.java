@@ -104,32 +104,58 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public ModDetail getModDetails(ModItem item) {
-
         JsonArray response = mApiHandler.get(String.format("project/%s/version", item.id), JsonArray.class);
-        if(response == null) return null;
-        System.out.println(response);
-        String[] names = new String[response.size()];
-        String[] mcNames = new String[response.size()];
-        String[] urls = new String[response.size()];
-        String[] hashes = new String[response.size()];
+        if (response == null) return null;
 
-        for (int i=0; i<response.size(); ++i) {
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<String> mcNames = new ArrayList<>();
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> hashes = new ArrayList<>();
+
+        for (int i = 0; i < response.size(); ++i) {
             JsonObject version = response.get(i).getAsJsonObject();
-            names[i] = version.get("name").getAsString();
-            mcNames[i] = version.get("game_versions").getAsJsonArray().get(0).getAsString();
-            urls[i] = version.get("files").getAsJsonArray().get(0).getAsJsonObject().get("url").getAsString();
-            // Assume there may not be hashes, in case the API changes
-            JsonObject hashesMap = version.getAsJsonArray("files").get(0).getAsJsonObject()
-                    .get("hashes").getAsJsonObject();
-            if(hashesMap == null || hashesMap.get("sha1") == null){
-                hashes[i] = null;
-                continue;
-            }
+            if (!version.has("files") || !version.get("files").isJsonArray()) continue;
+            JsonArray files = version.getAsJsonArray("files");
+            if (files.size() == 0) continue;
 
-            hashes[i] = hashesMap.get("sha1").getAsString();
+            JsonObject selectedFile = null;
+            for (int fileIndex = 0; fileIndex < files.size(); fileIndex++) {
+                JsonObject candidate = files.get(fileIndex).getAsJsonObject();
+                if (candidate.has("primary") && !candidate.get("primary").isJsonNull()
+                        && candidate.get("primary").getAsBoolean()) {
+                    selectedFile = candidate;
+                    break;
+                }
+                if (selectedFile == null) selectedFile = candidate;
+            }
+            if (selectedFile == null || !selectedFile.has("url")
+                    || selectedFile.get("url").isJsonNull()) continue;
+
+            String mcVersion = null;
+            if (version.has("game_versions") && version.get("game_versions").isJsonArray()
+                    && version.getAsJsonArray("game_versions").size() > 0) {
+                mcVersion = version.getAsJsonArray("game_versions").get(0).getAsString();
+            }
+            if (mcVersion == null) continue;
+
+            String versionName = version.has("name") && !version.get("name").isJsonNull()
+                    ? version.get("name").getAsString() : mcVersion;
+            names.add(versionName);
+            mcNames.add(mcVersion);
+            urls.add(selectedFile.get("url").getAsString());
+
+            String sha1 = null;
+            if (selectedFile.has("hashes") && selectedFile.get("hashes").isJsonObject()) {
+                JsonObject hashesMap = selectedFile.getAsJsonObject("hashes");
+                if (hashesMap.has("sha1") && !hashesMap.get("sha1").isJsonNull()) {
+                    sha1 = hashesMap.get("sha1").getAsString();
+                }
+            }
+            hashes.add(sha1);
         }
 
-        return new ModDetail(item, names, mcNames, urls, hashes);
+        return new ModDetail(item, names.toArray(new String[0]), mcNames.toArray(new String[0]),
+                urls.toArray(new String[0]), hashes.toArray(new String[0]));
     }
 
     @Override
