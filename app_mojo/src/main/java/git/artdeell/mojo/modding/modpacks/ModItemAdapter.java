@@ -202,8 +202,12 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                          * If we didn't use a Future, we would have extended a ViewHolder with completely unrelated content
                          * or with an error that has never actually happened
                          */
-                        mModDetail = mModpackApi.getModDetails(mModItem);
-                        System.out.println(mModDetail);
+                        try {
+                            mModDetail = mModpackApi.getModDetails(mModItem);
+                        } catch (Exception e) {
+                            android.util.Log.w("ModItemAdapter", "Failed to load project details", e);
+                            mModDetail = null;
+                        }
                         Tools.runOnUiThread(() -> {
                             /*
                              * Once we enter here, the state we're in is already defined - no view shuffling can happen on the UI
@@ -361,44 +365,60 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         @SuppressLint("NotifyDataSetChanged")
         @Override
         public void run(Future<?> myFuture) {
-            SearchResult result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
-            ModItem[] resultModItems = result != null ? result.results : null;
-            if(resultModItems != null && resultModItems.length != 0 && mPreviousResult != null) {
-                ModItem[] newModItems = new ModItem[resultModItems.length + mModItems.length];
-                System.arraycopy(mModItems, 0, newModItems, 0, mModItems.length);
-                System.arraycopy(resultModItems, 0, newModItems, mModItems.length, resultModItems.length);
-                resultModItems = newModItems;
+            SearchResult result = null;
+            ModItem[] resultItems = null;
+            Exception failure = null;
+            try {
+                result = mModpackApi.searchMod(mSearchFilters, mPreviousResult);
+                resultItems = result != null ? result.results : null;
+                if (resultItems != null && resultItems.length > 0 && mPreviousResult != null) {
+                    ModItem[] combined = new ModItem[resultItems.length + mModItems.length];
+                    System.arraycopy(mModItems, 0, combined, 0, mModItems.length);
+                    System.arraycopy(resultItems, 0, combined, mModItems.length, resultItems.length);
+                    resultItems = combined;
+                }
+            } catch (Exception e) {
+                failure = e;
+                android.util.Log.w("ModItemAdapter", "Project search failed", e);
             }
-            ModItem[] finalModItems = resultModItems;
+            final SearchResult finalResult = result;
+            final ModItem[] finalItems = resultItems;
+            final Exception finalFailure = failure;
             Tools.runOnUiThread(() -> {
-                if(myFuture.isCancelled()) return;
+                if (myFuture.isCancelled()) return;
                 mTaskInProgress = null;
-                if(finalModItems == null) {
+                if (finalFailure != null || finalItems == null) {
+                    if (mPreviousResult == null) {
+                        mModItems = MOD_ITEMS_EMPTY;
+                        mLastPage = true;
+                        notifyDataSetChanged();
+                    }
                     mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_INTERNAL);
-                }else if(finalModItems.length == 0) {
-                    if(mPreviousResult != null) {
+                    return;
+                }
+                if (finalItems.length == 0) {
+                    if (mPreviousResult != null) {
                         mLastPage = true;
                         notifyItemChanged(mModItems.length);
                         mSearchResultCallback.onSearchFinished();
                         return;
                     }
-                    mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_NO_RESULTS);
-                }else{
-                    mSearchResultCallback.onSearchFinished();
-                }
-                mCurrentResult = result;
-                if(finalModItems == null) {
                     mModItems = MOD_ITEMS_EMPTY;
+                    mLastPage = true;
                     notifyDataSetChanged();
+                    mSearchResultCallback.onSearchError(SearchResultCallback.ERROR_NO_RESULTS);
                     return;
                 }
-                if(mPreviousResult != null) {
-                    int prevLength = mModItems.length;
-                    mModItems = finalModItems;
-                    notifyItemChanged(prevLength);
-                    notifyItemRangeInserted(prevLength+1, mModItems.length);
-                }else {
-                    mModItems = finalModItems;
+                mCurrentResult = finalResult;
+                mLastPage = finalResult.results == null || finalResult.results.length == 0;
+                mSearchResultCallback.onSearchFinished();
+                if (mPreviousResult != null) {
+                    int oldLength = mModItems.length;
+                    mModItems = finalItems;
+                    notifyItemChanged(oldLength);
+                    notifyItemRangeInserted(oldLength + 1, finalItems.length - oldLength);
+                } else {
+                    mModItems = finalItems;
                     notifyDataSetChanged();
                 }
             });
