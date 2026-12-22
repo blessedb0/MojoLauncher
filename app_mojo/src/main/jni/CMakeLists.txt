@@ -34,7 +34,11 @@ set(VOID_GLFW_ES3_SELECTION [=[
         if (ctxconfig->major == 1)
             apiBit = EGL_OPENGL_ES_BIT;
         else if (ctxconfig->major >= 3)
-            apiBit = 0x0040; // EGL_OPENGL_ES3_BIT_KHR
+            // Android EGL drivers are inconsistent: some expose ES3 configs
+            // with only EGL_OPENGL_ES3_BIT_KHR, while others expose the ES2 bit
+            // for configs that still accept an ES3 context. Accept either here;
+            // the requested EGL_CONTEXT_CLIENT_VERSION remains 3.
+            apiBit = EGL_OPENGL_ES2_BIT | 0x0040; // EGL_OPENGL_ES3_BIT_KHR
         else
             apiBit = EGL_OPENGL_ES2_BIT;
 ]=])
