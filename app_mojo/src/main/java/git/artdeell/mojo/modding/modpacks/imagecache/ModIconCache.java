@@ -19,11 +19,18 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public class ModIconCache {
-    ThreadPoolExecutor cacheLoaderPool = new ThreadPoolExecutor(3,
-            3,
-            1000,
-            TimeUnit.MILLISECONDS,
-            new LinkedBlockingQueue<>());
+    // Icon loading must not create an unbounded backlog while the user scrolls
+    // through large store results. Two workers keep background CPU/memory pressure
+    // modest; stale queued requests are replaced by newer visible-item requests.
+    ThreadPoolExecutor cacheLoaderPool = new ThreadPoolExecutor(2,
+            2,
+            30,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(48),
+            new ThreadPoolExecutor.DiscardOldestPolicy());
+    {
+        cacheLoaderPool.allowCoreThreadTimeOut(true);
+    }
     File cachePath;
     private final List<WeakReference<ImageReceiver>> mCancelledReceivers = new ArrayList<>();
     public ModIconCache() {
