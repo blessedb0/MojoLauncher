@@ -174,7 +174,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
-        mRetryButton.setVisibility(error == SearchResultCallback.ERROR_INTERNAL ? View.VISIBLE : View.GONE);
+        mRetryButton.setVisibility(error == ERROR_INTERNAL ? View.VISIBLE : View.GONE);
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
