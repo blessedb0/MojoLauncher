@@ -7,6 +7,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.util.Log;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -163,6 +164,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     @Override
     public void onSearchFinished() {
+        Log.i("VoidStoreDiag", "UI callback: search finished");
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.GONE);
@@ -171,6 +173,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     @Override
     public void onSearchError(int error) {
+        Log.e("VoidStoreDiag", "UI callback: search error=" + error);
         if (!isAdded() || getView() == null || mSearchProgressBar == null || mStatusTextView == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
@@ -217,6 +220,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mRetryButton.setVisibility(View.GONE);
         mSearchProgressBar.setVisibility(View.VISIBLE);
         mSearchFilters.name = name == null ? "" : name.trim();
+        Log.i("VoidStoreDiag", "UI search start: type=" + mSearchFilters.projectType
+                + ", query='" + mSearchFilters.name + "', mcVersion=" + mSearchFilters.mcVersion);
         mModItemAdapter.performSearchQuery(mSearchFilters);
     }
 
