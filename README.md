@@ -1,58 +1,142 @@
-<h1 align="center">VOID Launcher</h1>
+<div align="center">
 
-<p align="center">
-  <strong>Minecraft: Java Edition on Android.</strong><br>
-  A mobile launcher with a focused black-and-white interface.
-</p>
+<img src="assets/void-mark.svg" width="104" alt="VOID Launcher">
 
-<p align="center">
-  <img src="assets/void-mark.svg" width="88" alt="VOID geometric mark">
-</p>
+# VOID Launcher
 
-## About
+**Minecraft: Java Edition no Android.**
 
-VOID Launcher is an Android launcher project for Minecraft: Java Edition. This repository is currently built on the MojoLauncher codebase, itself based on PojavLauncher. The project preserves the upstream Minecraft runtime, native rendering integrations, instance handling and installation flows while developing a distinct VOID identity and user experience.
+Um launcher Android de código aberto, com interface minimalista em preto e branco e foco em personalização.
 
-The goal is a complete, usable launcher—not a static interface mockup.
+[Baixar](#downloads) · [Instalar](#instalação) · [Compilar](#compilação) · [Licença](#licença)
 
-## Project direction
+[![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
+[![Branch](https://img.shields.io/badge/branch-void--launcher-white?logo=git)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](LICENSE)
 
-- VOID visual identity: black surfaces, white typography and the approved geometric V mark.
-- Mobile-first home screen in portrait and landscape.
-- Existing Minecraft Java version and instance management.
-- Automatic Java runtime selection supported by the underlying engine.
-- Existing Forge/Fabric installation flows and compatible mod-loader support.
-- Custom touch controls and renderer configuration inherited from the engine.
-- Clear diagnostics and a reproducible Android build.
+</div>
 
-Feature availability remains dependent on the underlying engine, Android device, GPU driver and Minecraft version. Performance claims must be validated on real devices.
+---
 
-## Build
+## Sobre o projeto
 
-The debug APK is built with:
+O **VOID Launcher** é um launcher para executar Minecraft: Java Edition em dispositivos Android. O projeto é desenvolvido a partir da base do MojoLauncher, que por sua vez utiliza componentes do PojavLauncher.
+
+O objetivo é manter os recursos essenciais do mecanismo original enquanto desenvolve uma identidade visual própria e melhorias na experiência de uso.
+
+## Destaques
+
+- Interface VOID com identidade visual monocromática.
+- Gerenciamento de instâncias e versões do Minecraft.
+- Fluxos de instalação de loaders, incluindo Fabric, Quilt e Forge, conforme a compatibilidade de cada versão.
+- Controles de toque personalizáveis.
+- Integrações de renderização e runtime herdadas da base do projeto.
+
+A compatibilidade e o desempenho variam conforme o dispositivo, a GPU, o driver e a versão do Minecraft. Consulte os avisos do projeto antes de instalar.
+
+## Downloads
+
+**Builds de teste (APK):**
+
+1. Abra [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
+2. Selecione a execução mais recente com o status **Success**.
+3. Na seção **Artifacts**, baixe `app-debug` para o APK completo.
+4. Extraia o ZIP e instale o APK no Android.
+
+O artefato `app-debug-noruntime` é uma variante sem runtime incluído e não é a opção indicada para a maioria dos usuários.
+
+> Os artefatos do Actions são builds de teste e podem expirar. Quando houver uma versão estável, ela será publicada na página [Releases](https://github.com/blessedb0/VoidLauncher/releases).
+
+## Instalação
+
+1. Baixe o artefato `app-debug` seguindo os passos acima.
+2. Extraia o arquivo ZIP.
+3. Abra o APK no Android e autorize a instalação quando o sistema solicitar.
+4. Inicie o VOID Launcher e siga as instruções exibidas no aplicativo.
+
+Instale apenas APKs obtidos neste repositório oficial. Builds de teste podem conter bugs e não devem ser tratados como versões estáveis.
+
+## Compilação
+
+### Requisitos
+
+- Git com suporte a submódulos.
+- JDK 17.
+- Android SDK (compile SDK 36).
+- Android NDK 29.0.14206865.
+- Gradle Wrapper incluído no repositório.
+
+### Preparar o código
+
+Clone o repositório incluindo os submódulos:
 
 ```bash
-gradle :app_mojo:assembleFullDebug
+git clone --recurse-submodules https://github.com/blessedb0/VoidLauncher.git
+cd VoidLauncher
+git checkout void-launcher
 ```
 
-The repository's Android toolchain uses JDK 17, Gradle 8.14.5, Android SDK 36 and NDK 29.0.14206865.
+Se o repositório já tiver sido clonado sem os submódulos:
 
-A GitHub Actions workflow is provided at `.github/workflows/void-android.yml`. When enabled, it builds the full-runtime debug APK and uploads it as the `void-launcher-debug-apk` workflow artifact.
+```bash
+git submodule update --init --recursive
+```
 
-## Development branch
+### Gerar APK de depuração
 
-The active VOID development branch is `void-launcher`. The upstream baseline branch is `v3_openjdk`.
+Linux ou macOS:
 
-## Upstream attribution and licensing
+```bash
+./gradlew :app_mojo:assembleFullDebug
+```
 
-VOID Launcher is a derivative work. It retains and builds upon MojoLauncher and PojavLauncher and their respective third-party components. Their copyright notices, license texts and applicable source-distribution obligations must remain intact.
+Windows:
 
-The repository's upstream license is **GNU Lesser General Public License v3.0 (LGPL-3.0)**. Third-party components may have separate licenses; consult the included license files and upstream notices before redistribution.
+```powershell
+.\\gradlew.bat :app_mojo:assembleFullDebug
+```
 
-- [MojoLauncher upstream](https://github.com/MojoLauncher/MojoLauncher)
-- [PojavLauncher upstream](https://github.com/PojavLauncherTeam/PojavLauncher)
-- [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html)
+O APK completo será gerado em:
 
-## Status
+```
+app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
+```
 
-The VOID branding and responsive home-screen work are in development. A successful build and on-device test are required before calling an APK ready for installation or public distribution.
+Para compilar a variante sem runtime:
+
+```bash
+./gradlew :app_mojo:assembleNoruntimeDebug
+```
+
+## Estrutura do repositório
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `.github/workflows/` | Automação de build e integração contínua |
+| `app_mojo/` | Aplicativo Android e código principal |
+| `assets/` | Identidade visual e recursos do projeto |
+| `glfw/`, `sdl/`, `mojoexec/` | Submódulos nativos |
+| `forge_installer/` | Componentes relacionados à instalação do Forge |
+| `gradle/` | Wrapper e configuração de build |
+
+## Estado do desenvolvimento
+
+O VOID Launcher está em desenvolvimento. Funcionalidades podem mudar entre builds; bugs e incompatibilidades devem ser reportados pela área de [Issues](https://github.com/blessedb0/VoidLauncher/issues).
+
+Antes de abrir um relato, informe:
+- Modelo do dispositivo e versão do Android.
+- Versão do VOID Launcher ou identificador do build.
+- Versão do Minecraft e loader, quando aplicável.
+- Passos para reproduzir o problema e capturas de tela/logs sem dados pessoais.
+
+## Créditos e licenças
+
+O VOID Launcher é um trabalho derivado e preserva componentes de projetos anteriores. Atribuições, avisos de copyright e licenças de terceiros devem ser mantidos.
+
+- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
+- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+- [GNU LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html) — consulte também o arquivo [LICENSE](LICENSE) e os avisos de cada componente.
+
+## Aviso
+
+Minecraft é uma marca da Mojang Studios. Este projeto é independente e não é afiliado, associado ou endossado pela Mojang Studios ou Microsoft.
