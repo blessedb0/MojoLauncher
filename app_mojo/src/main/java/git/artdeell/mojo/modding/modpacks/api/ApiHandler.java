@@ -6,7 +6,6 @@ import android.util.Log;
 import com.google.gson.Gson;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.BuildConfig;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,52 +58,17 @@ public class ApiHandler {
 
     public static String getRaw(Map<String, String> headers, String url) {
         Log.d("ApiHandler", url);
-        // A short bounded retry handles intermittent mobile-network resets and
-        // transient gateway errors without changing the caller's API contract.
-        final int maxAttempts = 3;
-        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-            HttpURLConnection conn = null;
-            try {
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(20000);
-                conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
-                conn.setRequestProperty("Accept", "application/json");
-                addHeaders(conn, headers);
-                int status = conn.getResponseCode();
-                InputStream stream = status >= 200 && status < 300
-                        ? conn.getInputStream() : conn.getErrorStream();
-                String data;
-                if (stream == null) {
-                    data = "";
-                } else {
-                    try (InputStream responseStream = stream) {
-                        data = Tools.read(responseStream);
-                    }
-                }
-                if (status >= 200 && status < 300) {
-                    Log.d(ApiHandler.class.toString(), data);
-                    return data;
-                }
-                IOException httpError = new IOException("HTTP " + status + " ao consultar a API: " + data);
-                // Client errors are deterministic and should not be retried.
-                if (status >= 400 && status < 500 && status != 429) {
-                    Log.w("ApiHandler", "GET request rejected: " + url, httpError);
-                    return null;
-                }
-                throw httpError;
-            } catch (IOException e) {
-                Log.w("ApiHandler", "GET attempt " + attempt + "/" + maxAttempts + " failed: " + url, e);
-                if (attempt == maxAttempts) return null;
-                try {
-                    Thread.sleep(350L * attempt);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    return null;
-                }
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            addHeaders(conn, headers);
+            InputStream inputStream = conn.getInputStream();
+            String data = Tools.read(inputStream);
+            Log.d(ApiHandler.class.toString(), data);
+            inputStream.close();
+            conn.disconnect();
+            return data;
+        } catch (IOException e) {
+            e.printStackTrace();
         }
         return null;
     }
@@ -114,45 +78,29 @@ public class ApiHandler {
     }
 
     public static String postRaw(Map<String, String> headers, String url, String body) {
-        HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(20000);
-            conn.setRequestProperty("User-Agent", "blessedb0/VOIDLauncher/" + BuildConfig.VERSION_NAME + " (https://github.com/blessedb0/VoidLauncher)");
-            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Accept", "application/json");
             addHeaders(conn, headers);
             conn.setDoOutput(true);
 
+            OutputStream outputStream = conn.getOutputStream();
             byte[] input = body.getBytes(StandardCharsets.UTF_8);
-            try (OutputStream outputStream = conn.getOutputStream()) {
-                outputStream.write(input);
-                outputStream.flush();
-            }
+            outputStream.write(input, 0, input.length);
+            outputStream.close();
 
-            int status = conn.getResponseCode();
-            InputStream stream = status >= 200 && status < 300
-                    ? conn.getInputStream() : conn.getErrorStream();
-            String data;
-            if (stream == null) {
-                data = "";
-            } else {
-                try (InputStream responseStream = stream) {
-                    data = Tools.read(responseStream);
-                }
-            }
-            if (status < 200 || status >= 300) {
-                throw new IOException("HTTP " + status + " ao consultar a API: " + data);
-            }
+            InputStream inputStream = conn.getInputStream();
+            String data = Tools.read(inputStream);
+            inputStream.close();
+
+            conn.disconnect();
             return data;
         } catch (IOException e) {
-            Log.w("ApiHandler", "POST request failed: " + url, e);
-            return null;
-        } finally {
-            if (conn != null) conn.disconnect();
+            e.printStackTrace();
         }
+        return null;
     }
 
     private static void addHeaders(HttpURLConnection connection, Map<String, String> headers) {
@@ -163,7 +111,6 @@ public class ApiHandler {
     }
 
     private static String parseQueries(HashMap<String, Object> query) {
-        if (query == null || query.isEmpty()) return "";
         StringBuilder params = new StringBuilder("?");
         for (String param : query.keySet()) {
             String value = Objects.toString(query.get(param));
