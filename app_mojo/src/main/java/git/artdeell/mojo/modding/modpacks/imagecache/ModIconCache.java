@@ -19,8 +19,8 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public class ModIconCache {
-    ThreadPoolExecutor cacheLoaderPool = new ThreadPoolExecutor(10,
-            10,
+    ThreadPoolExecutor cacheLoaderPool = new ThreadPoolExecutor(3,
+            3,
             1000,
             TimeUnit.MILLISECONDS,
             new LinkedBlockingQueue<>());

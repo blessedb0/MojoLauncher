@@ -33,7 +33,18 @@ class DownloadImageTask implements Runnable {
         try {
             IconCacheJanitor.waitForJanitorToFinish();
             DownloadUtils.downloadFile(mParentTask.imageUrl, mParentTask.cacheFile);
-            Bitmap bitmap = BitmapFactory.decodeFile(mParentTask.cacheFile.getAbsolutePath());
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(mParentTask.cacheFile.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return false;
+
+            BitmapFactory.Options decodeOptions = new BitmapFactory.Options();
+            decodeOptions.inSampleSize = Math.max(1, Math.min(
+                    bounds.outWidth / 256,
+                    bounds.outHeight / 256));
+            decodeOptions.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap bitmap = BitmapFactory.decodeFile(
+                    mParentTask.cacheFile.getAbsolutePath(), decodeOptions);
             if(bitmap == null) return false;
             int bitmapWidth = bitmap.getWidth(), bitmapHeight = bitmap.getHeight();
             if(bitmapWidth <= BITMAP_FINAL_DIMENSION && bitmapHeight <= BITMAP_FINAL_DIMENSION) {
