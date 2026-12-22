@@ -16,22 +16,22 @@ add_subdirectory(mojoexec)
 # ------   GLFW   ------
 
 # Android EGL drivers and the OpenLTW EGL shim expose different renderable bits.
-# LTW translates EGL_OPENGL_ES3_BIT_KHR (0x0040) into EGL_OPENGL_BIT (0x0008),
-# while GLFW 3.5 checks only EGL_OPENGL_ES2_BIT for GLES contexts >= 2.
-# Accept ES2, ES3, and LTW's translated bit; keep the requested GLES context
-# version unchanged and preserve the remaining EGL config checks.
+# LTW translates EGL_OPENGL_ES3_BIT_KHR (0x0040) into EGL_OPENGL_BIT (0x0008).
+# For a forced GLES 3 context, require that translated ES3 marker specifically;
+# accepting ES2 as an alternative can select a config that cannot create GLES 3.
+# Other renderers keep GLFW's normal GLES2 config selection.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
 string(REPLACE
     "apiBit = EGL_OPENGL_ES2_BIT;"
-    "apiBit = (EGL_OPENGL_ES2_BIT | 0x0040 | EGL_OPENGL_BIT); // ES2, ES3, or LTW-translated GL bit"
+    "if (mojoexec_renderspec.force_gles_context && mojoexec_renderspec.override_major_version >= 3) {\\n            apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config\\n        } else {\\n            apiBit = EGL_OPENGL_ES2_BIT;\\n        }"
     VOID_GLFW_EGL_CONTENT
     "${VOID_GLFW_EGL_CONTENT}")
-if(NOT VOID_GLFW_EGL_CONTENT MATCHES "apiBit = \\(EGL_OPENGL_ES2_BIT \\| 0x0040 \\| EGL_OPENGL_BIT\\)")
-    message(FATAL_ERROR "VOID EGL fix: failed to enable GLES 3 EGL config matching")
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "mojoexec_renderspec\\.override_major_version >= 3")
+    message(FATAL_ERROR "VOID EGL fix: failed to select the LTW GLES 3 EGL config")
 endif()
 file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
-message(STATUS "VOID: GLFW accepts GLES 2, GLES 3, and LTW EGL renderable config bits")
+message(STATUS "VOID: GLFW requires LTW's GLES 3 renderable marker for forced GLES 3 contexts")
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)
