@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.VoidThemeManager;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 
@@ -30,6 +31,10 @@ public class LocalLoginFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        VoidThemeManager.apply(view, requireContext());
+        VoidThemeManager.Palette palette = VoidThemeManager.load(requireContext());
+        View loginCard = view.findViewById(R.id.login_menu);
+        if (loginCard != null) loginCard.setBackground(VoidThemeManager.createSurfaceDrawable(requireContext(), palette));
         mUsernameEditText = view.findViewById(R.id.login_edit_email);
         view.findViewById(R.id.login_button).setOnClickListener(v -> {
             if(!checkEditText()) {

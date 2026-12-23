@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.VoidThemeManager;
 
 public abstract class WebViewCompletionFragment extends Fragment {
     private final String mTrackedUrl;
@@ -34,6 +35,7 @@ public abstract class WebViewCompletionFragment extends Fragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mWebview = (WebView) inflater.inflate(R.layout.fragment_microsoft_login, container, false);
+        mWebview.setBackgroundColor(VoidThemeManager.load(requireContext()).background);
         mWebview.requestFocus();
         mWebview.setOnFocusChangeListener((v,f)->{
             if(!f) mWebview.requestFocus();
