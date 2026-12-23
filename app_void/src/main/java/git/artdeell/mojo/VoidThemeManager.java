@@ -17,7 +17,6 @@ import android.widget.EditText;
 import android.widget.CheckBox;
 import android.widget.Spinner;
 import androidx.appcompat.app.AlertDialog;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
@@ -173,8 +172,6 @@ public final class VoidThemeManager {
             }
         }
 
-        if(v instanceof ImageButton&&id==R.id.setting_button)
-            ((ImageButton)v).setBackground(createSurfaceDrawable(c,p));
         if(v instanceof ImageView&&isNavChild(v)) {
             View parent=(View)v.getParent();
             ((ImageView)v).setColorFilter(parent.isSelected()?p.accent:secondaryTextColor(p));
