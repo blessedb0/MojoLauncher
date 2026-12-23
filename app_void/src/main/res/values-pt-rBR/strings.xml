@@ -372,4 +372,4 @@
     <string name="void_manage_instances">Gerenciar instâncias</string>
     <string name="void_nav_home">Início</string>
     <string name="void_return_home_for_instances">Volte ao início para gerenciar instâncias.</string>
-</resources>
+    <string name="void_controls_actions">AÇÕES DO EDITOR</string>\n    <string name="void_controls_title">CONTROLES</string>\n    <string name="void_controls_hint">Use o menu para adicionar, editar, salvar ou carregar seus controles.</string>\n</resources>

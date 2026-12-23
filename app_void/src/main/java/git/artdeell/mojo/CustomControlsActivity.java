@@ -2,12 +2,17 @@ package git.artdeell.mojo;
 
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
+import android.widget.TextView;
+import android.view.Gravity;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -25,7 +30,7 @@ import git.artdeell.mojo.utils.CropperUtils;
 import java.io.IOException;
 
 
-public class CustomControlsActivity extends BaseActivity implements EditorExitable, CropperUtils.CropperReceiver {
+public class CustomControlsActivity extends BaseActivity implements EditorExitable, CropperUtils.CropperReceiver {\n\tprivate int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
 	private DrawerLayout mDrawerLayout;
 	private ListView mDrawerNavigationView;
 	private ControlLayout mControlLayout;
@@ -48,7 +53,32 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));
 		mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
-		mDrawerNavigationView.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,getResources().getStringArray(R.array.menu_customcontrol_customactivity)));
+		TextView drawerHeading = new TextView(this);
+        drawerHeading.setText(R.string.void_controls_actions);
+        drawerHeading.setTextColor(Color.WHITE);
+        drawerHeading.setTextSize(11);
+        drawerHeading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        drawerHeading.setLetterSpacing(0.12f);
+        drawerHeading.setGravity(Gravity.CENTER_VERTICAL);
+        drawerHeading.setPadding(dp(14), dp(18), dp(14), dp(12));
+        mDrawerNavigationView.addHeaderView(drawerHeading, null, false);
+        mDrawerNavigationView.setDividerHeight(dp(7));
+        mDrawerNavigationView.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_customcontrol_customactivity)) {
+            @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                TextView row = (TextView) super.getView(position, convertView, parent);
+                row.setTextColor(Color.WHITE);
+                row.setTextSize(14);
+                row.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(14), dp(10), dp(14), dp(10));
+                row.setMinHeight(dp(48));
+                GradientDrawable card = new GradientDrawable();
+                card.setColor(Color.rgb(30, 30, 30));
+                card.setCornerRadius(dp(10));
+                row.setBackground(card);
+                return row;
+            }
+        });
 		mDrawerNavigationView.setOnItemClickListener((parent, view, position, id) -> {
 			switch(position) {
 				case 0: mControlLayout.addControlButton(new ControlData("New")); break;

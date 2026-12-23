@@ -581,4 +581,4 @@
     <string name="void_local_account_example">Digite seu nome no Minecraft</string>
     <string name="void_controls_title">CONTROLES</string>
     <string name="void_controls_hint">Toque no botão de menu para adicionar, editar, salvar ou carregar controles.</string>
-</resources>
+    <string name="void_controls_actions">EDITOR ACTIONS</string>\n</resources>
