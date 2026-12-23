@@ -119,8 +119,13 @@
 		android:layout_width="200dp"
 		android:layout_height="match_parent"
 		android:layout_gravity="right"
-		android:background="?attr/colorBackgroundFloating"
+		android:background="@color/background_app"
+		android:divider="@color/divider"
+		android:dividerHeight="1dp"
+		android:paddingTop="12dp"
+		android:paddingBottom="12dp"
 		android:fitsSystemWindows="false"
+		android:overScrollMode="never"
 		android:id="@+id/main_navigation_view"/>
 
 </androidx.drawerlayout.widget.DrawerLayout>
