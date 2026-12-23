@@ -139,7 +139,7 @@ file(READ "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" VOID_GLFW_ANDROID_WINDOW_CONTENT)
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT_ENV")
     string(REPLACE
         "    if(mojoexec_renderspec.force_gles_context) {"
-        "    /* VOID_FORCE_GLES_CONTEXT_ENV: shared process fallback across linker namespaces. */\\n    const char *void_force_gles_env = getenv(\\"VOID_FORCE_GLES_CONTEXT\\");\\n    const char *void_gles_version_env = getenv(\\"VOID_GLES_VERSION\\");\\n    const int void_force_gles = mojoexec_renderspec.force_gles_context ||\\n            (void_force_gles_env && strcmp(void_force_gles_env, \\"1\\") == 0);\\n    int void_gles_version = mojoexec_renderspec.override_major_version;\\n    if (void_gles_version <= 0 && void_gles_version_env)\\n        void_gles_version = atoi(void_gles_version_env);\\n    if (void_force_gles) {"
+        "    /* VOID_FORCE_GLES_CONTEXT_ENV: shared process fallback across linker namespaces. */\n    const char *void_force_gles_env = getenv(\"VOID_FORCE_GLES_CONTEXT\");\n    const char *void_gles_version_env = getenv(\"VOID_GLES_VERSION\");\n    const int void_force_gles = mojoexec_renderspec.force_gles_context ||\n            (void_force_gles_env && strcmp(void_force_gles_env, \"1\") == 0);\n    int void_gles_version = mojoexec_renderspec.override_major_version;\n    if (void_gles_version <= 0 && void_gles_version_env)\n        void_gles_version = atoi(void_gles_version_env);\n    if (void_force_gles) {"
         VOID_GLFW_ANDROID_WINDOW_CONTENT
         "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 endif()
