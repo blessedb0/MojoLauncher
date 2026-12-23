@@ -22,6 +22,7 @@ import git.artdeell.mojo.VoidThemeManager;
 
 public class ColorSelector extends SideDialogView implements HueSelectionListener, RectangleSelectionListener, AlphaSelectionListener, TextWatcher{
     private static final int ALPHA_MASK = ~(0xFF << 24);
+    private final Context mContext;
     private HueView mHueView;
     private SVRectangleView mLuminosityIntensityView;
     private AlphaView mAlphaView;
@@ -40,6 +41,7 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
 
     public ColorSelector(Context context, ViewGroup parent, @Nullable ColorSelectionListener colorSelectionListener) {
         super(context, parent, R.layout.dialog_color_selector);
+        mContext = context;
         mColorSelectionListener = colorSelectionListener;
     }
 
@@ -79,7 +81,7 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
         ViewParent dialogParent = ((View) scrollParent).getParent();
         if (!(dialogParent instanceof ViewGroup)) return;
         ViewGroup dialog = (ViewGroup) dialogParent;
-        VoidThemeManager.Palette palette = VoidThemeManager.load(getContext());
+        VoidThemeManager.Palette palette = VoidThemeManager.load(mContext);
         dialog.setBackground(VoidThemeManager.createSurfaceDrawable(getContext(), palette));
         mDialogContent.setBackgroundColor(Color.TRANSPARENT);
         TextView title = dialog.findViewById(R.id.side_dialog_title_textview);
