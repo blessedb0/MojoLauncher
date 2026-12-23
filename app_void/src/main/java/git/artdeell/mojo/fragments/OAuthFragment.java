@@ -8,16 +8,13 @@ import androidx.fragment.app.FragmentActivity;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraCore;
-
 import git.artdeell.mojo.R;
 
 public class OAuthFragment extends WebViewCompletionFragment {
-
     private static final String QUERY_ERROR_NAME = "error";
     private static final String QUERY_ERROR_DECRIPTION = "error_description";
     private static final String QUERY_OAUTH_CODE = "code";
     private static final String ERROR_ACCESS_DENIED = "access_denied";
-
     private final String mExtraCoreConstant;
 
     protected OAuthFragment(String mTrackedUrl, String mAuthUrl, String mExtraCoreConstant) {
@@ -32,6 +29,11 @@ public class OAuthFragment extends WebViewCompletionFragment {
         Tools.dialog(context, getString(R.string.global_error), errorMessage);
     }
 
+    /** Allows providers to attach validated, short-lived authorization data to the code. */
+    protected String getAuthorizationResult(Uri uri, String code) {
+        return code;
+    }
+
     @Override
     protected void signalCompletion(String fullUrl) {
         FragmentActivity activity = getActivity();
@@ -41,14 +43,17 @@ public class OAuthFragment extends WebViewCompletionFragment {
         String code = uri.getQueryParameter(QUERY_OAUTH_CODE);
         if(code == null) {
             activity.onBackPressed();
-            // Access denied - means the user exited out of the oauth dialog. Just leave the fragment
             if(ERROR_ACCESS_DENIED.equals(error)) return;
-            // On other unknown errors, show a dialog
             displayError(activity, uri);
             return;
         }
-        // Captured by the listener in the mcAccountSpinner
-        ExtraCore.setValue(mExtraCoreConstant, code);
+        String authorizationResult = getAuthorizationResult(uri, code);
+        if(authorizationResult == null) {
+            activity.onBackPressed();
+            Toast.makeText(activity, "Ely.by authorization validation failed. Please try again.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        ExtraCore.setValue(mExtraCoreConstant, authorizationResult);
         Toast.makeText(activity, R.string.oauth_web_complete, Toast.LENGTH_SHORT).show();
         Tools.backToMainMenu(activity);
     }
