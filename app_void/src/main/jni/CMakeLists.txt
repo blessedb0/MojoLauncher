@@ -73,7 +73,8 @@ file(READ "${VOID_GLFW_FPS_SOURCE}" VOID_GLFW_FPS_CONTENT)
 if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
     string(REPLACE
         "#include <assert.h>"
-        "#include <assert.h>\\n#include <time.h>"
+        [=[#include <assert.h>
+#include <time.h>]=]
         VOID_GLFW_FPS_CONTENT
         "${VOID_GLFW_FPS_CONTENT}")
     string(REPLACE
@@ -149,7 +150,12 @@ endif()
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_GLES_VERSION_FALLBACK")
     string(REPLACE
         "        target->major = mojoexec_renderspec.override_major_version;"
-        "        target->major = void_gles_version > 0 ? void_gles_version : 3; /* VOID_GLES_VERSION_FALLBACK */\n        if (target->major >= 3) {\n            target->forward = GLFW_TRUE;\n            target->profile = GLFW_OPENGL_ANY_PROFILE;\n        }\n        LOGI(\"VOID forced GLES context: client=%d version=%d.%d forward=%d profile=%d\", target->client, target->major, target->minor, target->forward, target->profile);"
+        [=[        target->major = void_gles_version > 0 ? void_gles_version : 3; /* VOID_GLES_VERSION_FALLBACK */
+        if (target->major >= 3) {
+            target->forward = GLFW_TRUE;
+            target->profile = GLFW_OPENGL_ANY_PROFILE;
+        }
+        LOGI("VOID forced GLES context: client=%d version=%d.%d forward=%d profile=%d", target->client, target->major, target->minor, target->forward, target->profile);]=]
         VOID_GLFW_ANDROID_WINDOW_CONTENT
         "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 endif()
