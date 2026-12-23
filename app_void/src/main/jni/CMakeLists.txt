@@ -41,25 +41,45 @@ message(STATUS "VOID: MojoExec exports GLES settings to the process environment"
 
 # ------   GLFW   ------
 
-# LTW translates EGL_OPENGL_ES3_BIT_KHR (0x0040) into EGL_OPENGL_BIT (0x0008).
-# GLFW must select that translated marker for GLES 3 contexts, while GLES 2
-# renderers continue using EGL_OPENGL_ES2_BIT.
+# LTW uses a translated EGL renderable marker for GLES 3. Keep this rewrite
+# idempotent because Gradle configures the shared submodule once per ABI.
 set(VOID_GLFW_EGL_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_SOURCE}" VOID_GLFW_EGL_CONTENT)
-string(REPLACE
-    "apiBit = EGL_OPENGL_ES2_BIT;"
-    "if (ctxconfig->major >= 3) {
-            apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "VOID_LTW_GLES3_CONFIG")
+    string(REPLACE
+        "apiBit = EGL_OPENGL_ES2_BIT;"
+        "if (ctxconfig->major >= 3) {
+            apiBit = EGL_OPENGL_BIT; // LTW-translated GLES 3 config [VOID_LTW_GLES3_CONFIG]
         } else {
             apiBit = EGL_OPENGL_ES2_BIT;
         }"
-    VOID_GLFW_EGL_CONTENT
-    "${VOID_GLFW_EGL_CONTENT}")
-if(NOT VOID_GLFW_EGL_CONTENT MATCHES "ctxconfig->major >= 3")
+        VOID_GLFW_EGL_CONTENT
+        "${VOID_GLFW_EGL_CONTENT}")
+endif()
+if(NOT VOID_GLFW_EGL_CONTENT MATCHES "VOID_LTW_GLES3_CONFIG")
     message(FATAL_ERROR "VOID EGL fix: failed to select the LTW GLES 3 EGL config")
 endif()
 file(WRITE "${VOID_GLFW_EGL_SOURCE}" "${VOID_GLFW_EGL_CONTENT}")
 message(STATUS "VOID: GLFW selects LTW's translated GLES 3 renderable marker")
+
+# GLFW normally omits desktop OpenGL context flags for an ES client. LTW's
+# context bridge checks the forward-compatible bit before accepting GL 3.0.
+# Emit that bit only when the Android backend explicitly marks a forced GLES
+# context as forward-compatible; GLES 2 / GL4ES remains unchanged.
+set(VOID_GLFW_EGL_CONTEXT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
+file(READ "${VOID_GLFW_EGL_CONTEXT_SOURCE}" VOID_GLFW_EGL_CONTEXT_CONTENT)
+if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_LTW_GLES_FC_CONTEXT")
+    string(REPLACE
+        "        if (ctxconfig->client == GLFW_OPENGL_API)"
+        "        /* VOID_LTW_GLES_FC_CONTEXT: LTW requires FC for GL 3.0. */\n        if (ctxconfig->client == GLFW_OPENGL_API ||\n            (ctxconfig->client == GLFW_OPENGL_ES_API && ctxconfig->forward))"
+        VOID_GLFW_EGL_CONTEXT_CONTENT
+        "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+endif()
+if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_LTW_GLES_FC_CONTEXT")
+    message(FATAL_ERROR "VOID EGL fix: failed to emit forward-compatible attributes for LTW GLES")
+endif()
+file(WRITE "${VOID_GLFW_EGL_CONTEXT_SOURCE}" "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+message(STATUS "VOID: GLFW passes LTW's GLES 3 forward-compatible context flag")
 
 # Keep the forced GLES context request reliable even if MojoExec and GLFW resolve
 # their shared state through different Android linker namespaces. The process
@@ -80,7 +100,7 @@ string(REPLACE
     "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 string(REPLACE
     "        target->major = mojoexec_renderspec.override_major_version;"
-    "        target->major = void_gles_version > 0 ? void_gles_version : 3;\n        LOGI(\"VOID forced GLES context: client=%d version=%d.%d\", target->client, target->major, target->minor);"
+    "        target->major = void_gles_version > 0 ? void_gles_version : 3;\n        if (target->major >= 3) {\n            target->forward = GLFW_TRUE;\n            target->profile = GLFW_OPENGL_ANY_PROFILE;\n        }\n        LOGI(\"VOID forced GLES context: client=%d version=%d.%d forward=%d profile=%d\", target->client, target->major, target->minor, target->forward, target->profile);"
     VOID_GLFW_ANDROID_WINDOW_CONTENT
     "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "void_gles_version > 0")
