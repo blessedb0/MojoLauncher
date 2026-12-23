@@ -81,6 +81,9 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Run VOID utility unit tests
+        run: gradle :app_void:testFullDebugUnitTest
+
       - name: Setup CCache
         uses: jianmingyong/ccache-action@v1
         with:
