@@ -48,6 +48,7 @@ configurations {
 }
 
 android {
+    // Transitional resource namespace; migrate after legacy Java/R references are moved.
     namespace 'git.artdeell.mojo'
 
     compileSdk = 36
