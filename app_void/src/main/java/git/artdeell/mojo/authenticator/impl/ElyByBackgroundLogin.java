@@ -25,9 +25,11 @@ import java.util.concurrent.Callable;
 
 public class ElyByBackgroundLogin implements BackgroundLogin {
     public static final BackgroundLogin.Creator CREATOR = ElyByBackgroundLogin::new;
-
     private static final String authTokenUrl = "https://account.ely.by/api/oauth2/v1/token";
     private static final String accountInfoUrl = "https://account.ely.by/api/account/v1/info";
+    private static final String CLIENT_ID = "void-laucher";
+    private static final String REDIRECT_URI = "internalredirect://complete";
+    private static final String SCOPES = "account_info offline_access minecraft_server_session";
 
     private OAuthTokenResponse mOAuthData;
     private ElyAccountInfo mAccountInfo;
@@ -35,10 +37,8 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
 
     private ElyByBackgroundLogin() {}
 
-    private void acquireAccountDetails(
-            @NonNull LoginListener loginListener, Callable<Void> continuation,
-            String code, boolean isRefresh
-    ) {
+    private void acquireAccountDetails(@NonNull LoginListener loginListener, Callable<Void> continuation,
+                                       String code, boolean isRefresh) {
         ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, 0);
         sExecutorService.execute(() -> {
             loginListener.setMaxLoginProgress(2);
@@ -48,11 +48,12 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
                 notifyProgress(loginListener, 2);
                 mAccountInfo = acquireAccountData(mOAuthData.accessToken);
                 continuation.call();
-            }catch (Exception e){
-                Log.e("MicroAuth", "Exception thrown during authentication", e);
-                Tools.runOnUiThread(()->loginListener.onLoginError(e));
+            } catch (Exception e) {
+                Log.e("ElyByAuth", "Exception thrown during authentication", e);
+                Tools.runOnUiThread(() -> loginListener.onLoginError(e));
+            } finally {
+                ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
             }
-            ProgressLayout.clearProgress(ProgressLayout.AUTHENTICATE);
         });
     }
 
@@ -60,7 +61,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
         acc.expiresAt = mExpiresAt;
         acc.authType = AuthType.ELY_BY;
         acc.accessToken = mOAuthData.accessToken;
-        acc.refreshToken = mOAuthData.refreshToken;
+        if(mOAuthData.refreshToken != null) acc.refreshToken = mOAuthData.refreshToken;
         acc.username = mAccountInfo.username;
         acc.profileId = mAccountInfo.uuid;
         acc.xuid = null;
@@ -68,17 +69,17 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
     }
 
     @Override
-    public void createAccount(@NonNull LoginListener loginListener, String code) {
-        acquireAccountDetails(loginListener, ()->{
+    public void createAccount(@NonNull LoginListener loginListener, String authorizationResult) {
+        acquireAccountDetails(loginListener, () -> {
             Account account = Accounts.create(this::fillAccount);
             Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
-        }, code, false);
+        }, authorizationResult, false);
     }
 
     @Override
     public void refreshAccount(@NonNull LoginListener loginListener, Account account) {
-        acquireAccountDetails(loginListener, ()->{
+        acquireAccountDetails(loginListener, () -> {
             fillAccount(account);
             account.save();
             Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
@@ -86,24 +87,36 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
         }, account.refreshToken, true);
     }
 
-    private void acquireTokens(boolean isRefresh, String code) throws IOException, PresentableException {
+    private void acquireTokens(boolean isRefresh, String authorizationData) throws IOException, PresentableException {
         URL url = new URL(authTokenUrl);
-        Log.i("MicrosoftLogin", "isRefresh=" + isRefresh + ", authCode= "+code);
-
-        String formData = CommonLoginUtils.convertToFormData(
-                "client_id", "mojolauncher2",
-                "client_secret", "o14Zb2Zzj0_k6o4kN0t1mIEhoQxeayn8hYi5VSX2q3NXrdQm5T2Q6wqsCfpv1vhu",
-                "redirect_uri", "internalredirect://complete",
-                isRefresh ? "refresh_token" : "code", code,
-                "grant_type", isRefresh ? "refresh_token" : "authorization_code"
-        );
+        String formData;
+        if(isRefresh) {
+            formData = CommonLoginUtils.convertToFormData(
+                    "client_id", CLIENT_ID,
+                    "scope", SCOPES,
+                    "refresh_token", authorizationData,
+                    "grant_type", "refresh_token"
+            );
+        } else {
+            String[] values = authorizationData.split("\\n", 2);
+            if(values.length != 2 || values[0].isEmpty() || values[1].isEmpty()) {
+                throw new IllegalArgumentException("Missing Ely.by PKCE authorization data");
+            }
+            formData = CommonLoginUtils.convertToFormData(
+                    "client_id", CLIENT_ID,
+                    "redirect_uri", REDIRECT_URI,
+                    "grant_type", "authorization_code",
+                    "code", values[0],
+                    "code_verifier", values[1]
+            );
+        }
         mOAuthData = CommonLoginUtils.exchangeAuthCode(url, formData);
-        mExpiresAt = mOAuthData.expiresIn*1000 + System.currentTimeMillis();
+        mExpiresAt = mOAuthData.expiresIn * 1000L + System.currentTimeMillis();
     }
 
     private ElyAccountInfo acquireAccountData(String accessToken) throws IOException, PresentableException {
         URL url = new URL(accountInfoUrl);
-        HttpURLConnection conn = (HttpURLConnection)url.openConnection();
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestProperty("Authorization", "Bearer " + accessToken);
         conn.setUseCaches(false);
         conn.connect();
@@ -113,14 +126,13 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
             } finally {
                 conn.disconnect();
             }
-        }else{
-            throw CommonLoginUtils.getResponseThrowable(conn);
         }
+        throw CommonLoginUtils.getResponseThrowable(conn);
     }
 
     private void notifyProgress(LoginListener listener, int step) {
         Tools.runOnUiThread(() -> listener.onLoginProgress(step));
-        ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, step*50);
+        ProgressLayout.setProgress(ProgressLayout.AUTHENTICATE, step * 50);
     }
 
     private static class ElyAccountInfo {
