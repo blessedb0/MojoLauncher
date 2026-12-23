@@ -6,7 +6,6 @@
     android:layout_height="wrap_content"
     android:background="@drawable/void_menu_card"
     android:paddingHorizontal="@dimen/padding_heavy"
-    android:paddingBottom="@dimen/padding_large"
     android:paddingTop="@dimen/padding_heavy"
     android:paddingBottom="@dimen/padding_heavy"
     >
