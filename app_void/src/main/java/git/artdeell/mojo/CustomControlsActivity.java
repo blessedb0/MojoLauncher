@@ -68,7 +68,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
                 TextView row = (TextView) super.getView(position, convertView, parent);
                 row.setTextColor(Color.WHITE);
                 row.setTextSize(14);
-                row.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+                row.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(14), dp(10), dp(14), dp(10));
                 row.setMinHeight(dp(48));
