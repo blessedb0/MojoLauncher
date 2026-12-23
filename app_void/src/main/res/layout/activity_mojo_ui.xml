@@ -10,7 +10,7 @@
         android:id="@+id/void_top_bar"
         android:layout_width="0dp"
         android:layout_height="54dp"
-        android:background="@color/background_bottom_bar"
+        android:background="@color/background_app"
         android:paddingStart="16dp"
         android:paddingEnd="10dp"
         app:layout_constraintTop_toTopOf="parent"
