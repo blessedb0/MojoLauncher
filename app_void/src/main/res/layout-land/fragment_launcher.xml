@@ -5,7 +5,7 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#080808">
+    android:background="@color/background_app">
 
     <ScrollView
         android:layout_width="0dp"
@@ -89,14 +89,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="Acesso rápido"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/primary_text"
                     android:textSize="17sp"
                     android:textStyle="bold" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="INÍCIO"
-                    android:textColor="#777777"
+                    android:textColor="@color/secondary_text"
                     android:textSize="10sp"
                     android:letterSpacing="0.18" />
             </LinearLayout>
@@ -136,7 +136,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Versões e perfis do jogo"
-                        android:textColor="#999999"
+                        android:textColor="@color/secondary_text"
                         android:textSize="11sp" />
                 </LinearLayout>
 
