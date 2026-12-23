@@ -30,7 +30,8 @@ import git.artdeell.mojo.utils.CropperUtils;
 import java.io.IOException;
 
 
-public class CustomControlsActivity extends BaseActivity implements EditorExitable, CropperUtils.CropperReceiver {\n\tprivate int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
+public class CustomControlsActivity extends BaseActivity implements EditorExitable, CropperUtils.CropperReceiver {
+    private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
 	private DrawerLayout mDrawerLayout;
 	private ListView mDrawerNavigationView;
 	private ControlLayout mControlLayout;
