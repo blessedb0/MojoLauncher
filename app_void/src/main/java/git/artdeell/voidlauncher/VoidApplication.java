@@ -1,4 +1,4 @@
-package git.artdeell.mojo;
+package git.artdeell.voidlauncher;
 
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 
@@ -13,6 +13,11 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
+import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.Architecture;
+import git.artdeell.mojo.FatalErrorActivity;
+import git.artdeell.mojo.BuildConfig;
+import git.artdeell.mojo.R;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.tasks.AsyncAssetManager;

@@ -1,10 +1,9 @@
 package git.artdeell.mojo;
 
 /**
- * Temporary binary/source compatibility bridge.
- * The application entry point is VoidApplication; this class preserves
- * existing internal references while the package migration is completed.
+ * Temporary source-compatibility bridge for legacy internal references.
+ * The application entry point now lives in the VOID-owned package.
  */
 @Deprecated
-public class MojoApplication extends VoidApplication {
+public class MojoApplication extends git.artdeell.voidlauncher.VoidApplication {
 }
