@@ -43,6 +43,24 @@ endif()
 file(WRITE "${VOID_MOJOEXEC_SOURCE}" "${VOID_MOJOEXEC_CONTENT}")
 message(STATUS "VOID: MojoExec exports GLES settings to the process environment")
 
+# Give Minecraft's F3 display entry the actual VOID monitor identity.
+# The Android backend exposes one synthetic monitor; its name is read by
+# GLFW's glfwGetMonitorName(), which Minecraft displays beside the resolution.
+set(VOID_GLFW_ANDROID_MONITOR_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_monitor.c")
+file(READ "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" VOID_GLFW_ANDROID_MONITOR_CONTENT)
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_ANDROID_MONITOR_NAME")
+    string(REPLACE
+        "\"Android SuperNoop 0\""
+        "\"Void Laucher\" /* VOID_ANDROID_MONITOR_NAME */"
+        VOID_GLFW_ANDROID_MONITOR_CONTENT
+        "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+endif()
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_ANDROID_MONITOR_NAME")
+    message(FATAL_ERROR "VOID F3 identity fix: failed to set the Android monitor name")
+endif()
+file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+message(STATUS "VOID: GLFW Android monitor name set to Void Laucher")
+
 # ------   GLFW   ------
 
 # LTW uses a translated EGL renderable marker for GLES 3. Keep this rewrite
