@@ -12,13 +12,13 @@ import android.system.Os;
 import android.view.View;
 import android.view.ViewGroup;
 import android.graphics.Typeface;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -33,9 +33,6 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.MainMenuFragment;
-import git.artdeell.mojo.VoidSettingsFragment;
-import git.artdeell.mojo.VoidCustomizationFragment;
-import git.artdeell.mojo.VoidThemeManager;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
@@ -58,6 +55,7 @@ public class LauncherActivity extends BaseActivity {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
+    private ImageButton mSettingsButton;
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
@@ -67,14 +65,12 @@ public class LauncherActivity extends BaseActivity {
     /* Allows to switch from one button "type" to another */
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
-        public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull Fragment f, @NonNull View view, @Nullable Bundle savedInstanceState) {
-            VoidThemeManager.apply(view, LauncherActivity.this);
-        }
-        @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+            if (mSettingsButton != null) {
+                mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
+                        ? R.drawable.void_ic_settings : R.drawable.void_ic_display));
+            }
             updateVoidNavigationSelection(f);
-            VoidThemeManager.apply(LauncherActivity.this);
-            if(f.getView()!=null) VoidThemeManager.apply(f.getView(), LauncherActivity.this);
         }
     };
 
@@ -95,6 +91,19 @@ public class LauncherActivity extends BaseActivity {
 
         Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
         return false;
+    };
+
+    /* Listener for the settings fragment */
+    private final View.OnClickListener mSettingButtonListener = v -> {
+        FragmentManager manager = getSupportFragmentManager();
+        if(manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if(fragment instanceof MainMenuFragment){
+            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+        } else{
+            // The setting button doubles as a home button now
+            Tools.backToMainMenu(this);
+        }
     };
 
     private final ExtraListener<Boolean> mLaunchGameListener = (key, value) -> {
@@ -182,6 +191,7 @@ public class LauncherActivity extends BaseActivity {
         ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
         ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
+        mSettingsButton.setOnClickListener(mSettingButtonListener);
         bindVoidNavigation();
         ProgressKeeper.addTaskCountListener(mProgressLayout);
         ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
@@ -338,8 +348,7 @@ public class LauncherActivity extends BaseActivity {
         selectVoidNavigationItem(R.id.void_nav_store, fragment instanceof git.artdeell.mojo.fragments.SearchModFragment);
         selectVoidNavigationItem(R.id.void_nav_instances, false);
         selectVoidNavigationItem(R.id.void_nav_controls, false);
-        selectVoidNavigationItem(R.id.void_nav_customization, fragment instanceof VoidCustomizationFragment);
-        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof VoidSettingsFragment || fragment instanceof LauncherPreferenceFragment);
+        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof LauncherPreferenceFragment);
     }
 
     private void selectVoidNavigationItem(int viewId, boolean selected) {
@@ -370,7 +379,7 @@ public class LauncherActivity extends BaseActivity {
 
         if (home != null) home.setOnClickListener(v -> {
             Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-            if (!(current instanceof MainMenuFragment)) Tools.backToMainMenu(this);
+            if (!(current instanceof MainMenuFragment)) mSettingsButton.performClick();
         });
         if (instances != null) instances.setOnClickListener(v -> {
             Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
@@ -385,29 +394,12 @@ public class LauncherActivity extends BaseActivity {
                         git.artdeell.mojo.fragments.SearchModFragment.TAG, null));
         if (controls != null) controls.setOnClickListener(v ->
                 startActivity(new Intent(this, CustomControlsActivity.class)));
-        View customization = findViewById(R.id.void_nav_customization);
-        if (customization != null) customization.setOnClickListener(v -> {
-            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-            if (!(current instanceof VoidCustomizationFragment)) {
-                Tools.swapFragment(this, VoidCustomizationFragment.class, VoidCustomizationFragment.TAG, null);
-            }
-        });
-        if (settings != null) settings.setOnClickListener(v -> {
-            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-            if (current instanceof VoidSettingsFragment) return;
-            if (current instanceof LauncherPreferenceFragment) getSupportFragmentManager().popBackStack();
-            else Tools.swapFragment(this, VoidSettingsFragment.class, VoidSettingsFragment.TAG, null);
-        });
-    }
-
-    @Override
-    protected void onPostResume() {
-        super.onPostResume();
-        VoidThemeManager.apply(this);
+        if (settings != null) settings.setOnClickListener(v -> mSettingsButton.performClick());
     }
 
     private void bindViews(){
         mFragmentView = findViewById(R.id.container_fragment);
+        mSettingsButton = findViewById(R.id.setting_button);
         mProgressLayout = findViewById(R.id.progress_layout);
     }
 }

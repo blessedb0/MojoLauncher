@@ -14,7 +14,6 @@ import androidx.preference.PreferenceFragmentCompat;
 
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.VoidThemeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
 /**
@@ -26,8 +25,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        view.setBackgroundColor(getResources().getColor(R.color.background_app));
         super.onViewCreated(view, savedInstanceState);
-        VoidThemeManager.apply(view, requireContext());
     }
 
     @Override

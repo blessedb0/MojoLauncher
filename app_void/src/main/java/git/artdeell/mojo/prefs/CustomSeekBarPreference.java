@@ -14,7 +14,6 @@ import androidx.preference.PreferenceViewHolder;
 import androidx.preference.SeekBarPreference;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.VoidThemeManager;
 
 public class CustomSeekBarPreference extends SeekBarPreference {
 
@@ -62,17 +61,11 @@ public class CustomSeekBarPreference extends SeekBarPreference {
     public void onBindViewHolder(@NonNull PreferenceViewHolder view) {
         super.onBindViewHolder(view);
         TextView titleTextView = (TextView) view.findViewById(android.R.id.title);
-        VoidThemeManager.Palette palette = VoidThemeManager.load(getContext());
-        titleTextView.setTextColor(palette.text);
+        titleTextView.setTextColor(Color.WHITE);
 
         mTextView = (TextView) view.findViewById(R.id.seekbar_value);
         mTextView.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
-        mTextView.setTextColor(VoidThemeManager.secondaryTextColor(palette));
         SeekBar seekBar = (SeekBar) view.findViewById(R.id.seekbar);
-        if (android.os.Build.VERSION.SDK_INT >= 21) {
-            seekBar.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
-            seekBar.setThumbTintList(android.content.res.ColorStateList.valueOf(palette.accent));
-        }
 
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
 

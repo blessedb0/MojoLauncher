@@ -5,7 +5,7 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background_app">
+    android:background="#080808">
 
     <ScrollView
         android:layout_width="0dp"
@@ -34,7 +34,6 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/void_menu_card"
-                    android:tag="void_surface"
                 android:paddingStart="20dp"
                 android:paddingEnd="16dp">
 
@@ -116,8 +115,7 @@
                     android:orientation="vertical"
                     android:gravity="center_vertical"
                     android:padding="14dp"
-                    android:background="@drawable/void_menu_card"
-                    android:tag="void_surface">
+                    android:background="@drawable/void_menu_card">
                     <ImageView
                         android:layout_width="26dp"
                         android:layout_height="26dp"
@@ -151,8 +149,7 @@
                     android:orientation="vertical"
                     android:gravity="center_vertical"
                     android:padding="14dp"
-                    android:background="@drawable/void_menu_card"
-                    android:tag="void_surface">
+                    android:background="@drawable/void_menu_card">
                     <ImageView
                         android:layout_width="26dp"
                         android:layout_height="26dp"
@@ -186,8 +183,7 @@
                     android:orientation="vertical"
                     android:gravity="center_vertical"
                     android:padding="14dp"
-                    android:background="@drawable/void_menu_card"
-                    android:tag="void_surface">
+                    android:background="@drawable/void_menu_card">
                     <ImageView
                         android:layout_width="26dp"
                         android:layout_height="26dp"
@@ -220,8 +216,7 @@
                     android:orientation="vertical"
                     android:gravity="center_vertical"
                     android:padding="14dp"
-                    android:background="@drawable/void_menu_card"
-                    android:tag="void_surface">
+                    android:background="@drawable/void_menu_card">
                     <ImageView
                         android:layout_width="26dp"
                         android:layout_height="26dp"
@@ -263,7 +258,6 @@
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:background="@drawable/void_menu_card"
-                    android:tag="void_surface"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp">
                 <ImageView
@@ -283,14 +277,11 @@
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp" android:text="@string/void_news_120_summary"
-                        android:textColor="#A5A5A5" android:textSize="11sp" />
                 </LinearLayout>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="v1.2.0"
+                    android:text="v1.0.0"
                     android:textColor="#777777"
                     android:textSize="11sp" />
             </LinearLayout>

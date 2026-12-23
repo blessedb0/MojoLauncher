@@ -8,7 +8,7 @@
 
 An open-source Android launcher with a minimalist monochrome interface and a focus on customization.
 
-[Português](README.md) · [Download APK](https://github.com/blessedb0/VoidLauncher/releases/latest) · [Installation](#installation) · [Building](#building)
+[Português](README.md) · [Downloads](#downloads) · [Installation](#installation) · [Building](#building) · [License](#license)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](LICENSE)
@@ -35,11 +35,16 @@ Compatibility and performance depend on the device, GPU, driver and Minecraft ve
 
 ## Downloads
 
-**Latest APK:** [open Releases and download VOID Launcher](https://github.com/blessedb0/VoidLauncher/releases/latest).
+**Testing APK builds:**
 
-Testing builds are also available in [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher). Open a successful run and download `app-debug` under **Artifacts**. The `app-debug-noruntime` package does not include the runtime.
+1. Open [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
+2. Select the latest run marked **Success**.
+3. Under **Artifacts**, download `app-debug` for the full APK.
+4. Extract the ZIP and install the APK on Android.
 
-APK files belong in Releases/Artifacts rather than the source tree, keeping large binaries out of Git history.
+The `app-debug-noruntime` artifact is a build without the runtime included and is not recommended for most users.
+
+> Actions artifacts are test builds and may expire. Stable versions, when available, will be published under [Releases](https://github.com/blessedb0/VoidLauncher/releases).
 
 ## Installation
 
@@ -79,7 +84,7 @@ git submodule update --init --recursive
 Linux or macOS:
 
 ```bash
-./gradlew :app_void:assembleFullDebug
+./gradlew :app_mojo:assembleFullDebug
 ```
 
 Windows:
@@ -91,7 +96,7 @@ Windows:
 Output:
 
 ```
-app_void/build/outputs/apk/full/debug/app_void-full-debug.apk
+app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
 ```
 
 To build the variant without the bundled runtime:
@@ -109,14 +114,11 @@ Debug builds use the included development signing configuration. Publishing buil
 | Path | Contents |
 | --- | --- |
 | `.github/workflows/` | Build automation and continuous integration |
-| `app_void/` | Android application, UI, launcher logic and native integration |
-| `forge_installer/` | Supporting Forge installer module |
-| `assets/` | VOID visual identity |
-| `.github/workflows/` | Builds, checks and APK publishing |
-| `gradle/` | Gradle Wrapper |
-| `docs/` | Technical project documentation |
-
-Derived native components retain their directories and license notices for compatibility.
+| `app_mojo/` | Android application and main source code |
+| `assets/` | Project visual identity and assets |
+| `glfw/`, `sdl/`, `mojoexec/` | Native submodules |
+| `forge_installer/` | Forge installation components |
+| `gradle/` | Gradle wrapper and build configuration |
 
 ## Contributing
 

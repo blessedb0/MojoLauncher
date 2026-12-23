@@ -7,20 +7,20 @@
 /.idea/
 /.vs/
 local.properties
-/app_void/.cxx/
+/app_mojo/.cxx/
 
 # Downloaded runtime components and generated assets
-/app_void/src/main/assets/components/jre/
-/app_void/src/main/assets/components/jre-new/
-/app_void/src/main/assets/components/jre-21/
+/app_mojo/src/main/assets/components/jre
+/app_mojo/src/main/assets/components/jre-new/
+/app_mojo/src/main/assets/components/jre-21/
 
 # Local dependencies
-/app_void/libs/ltw-release.aar
+/app_mojo/libs/ltw-release.aar
 
 # Local credentials and signing material — never commit private keys
 /curseforge_key.txt
 /keystore.properties
-/app_void/*.jks
-/app_void/*.keystore
+/app_mojo/*.jks
+/app_mojo/*.keystore
 *.jks
 *.keystore
