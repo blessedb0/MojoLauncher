@@ -9,13 +9,14 @@
     android:orientation="vertical"
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
-    android:background="@drawable/background_control_editor">
+    android:background="@drawable/void_menu_card">
     <TextView
         android:id="@+id/side_dialog_title_textview"
         style="@style/TextAppearance.AppCompat.Large"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="@dimen/padding_moderate"
+        android:textColor="@color/primary_text"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
 
@@ -46,7 +47,9 @@
         android:orientation="horizontal">
         <Button
             android:id="@+id/side_dialog_start_button"
-            style="@style/Widget.AppCompat.Button.Borderless"
+            style="@style/VoidLauncher.Button.Toggle"
+            android:background="@drawable/void_menu_card"
+            android:textColor="@color/primary_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"

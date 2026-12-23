@@ -5,7 +5,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/edit_layout"
-    android:background="@color/background_app"
+    android:background="@drawable/void_menu_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingHorizontal="14dp"
@@ -21,7 +21,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/global_name"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -33,7 +33,8 @@
         android:hint="Button Name"
         android:imeOptions="flagNoExtractUi"
         android:maxLines="1"
-
+        android:textColor="@color/primary_text"
+        android:textColorHint="@color/secondary_text"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editName_textView" />
@@ -46,7 +47,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/customctrl_size"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/editName_editText"
         tools:visibility="visible" />
@@ -58,7 +59,8 @@
         android:gravity="center"
         android:imeOptions="flagNoExtractUi"
         android:inputType="numberDecimal"
-
+        android:textColor="@color/primary_text"
+        android:textColorHint="@color/secondary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editSize_textView" />
 
@@ -69,7 +71,8 @@
         android:gravity="center"
         android:imeOptions="flagNoExtractUi"
         android:inputType="numberDecimal"
-
+        android:textColor="@color/primary_text"
+        android:textColorHint="@color/secondary_text"
         app:layout_constraintBottom_toBottomOf="@+id/editSize_editTextX"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/editSize_editTextX"
@@ -81,7 +84,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="x"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@+id/editSize_editTextX"
         app:layout_constraintEnd_toStartOf="@id/editSize_editTextY"
         app:layout_constraintStart_toEndOf="@id/editSize_editTextX"
@@ -95,7 +98,7 @@
 
         android:paddingEnd="5dp"
         android:text="@string/customctrl_mapping"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editSize_editTextX" />
 
@@ -189,7 +192,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="+"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@+id/mapping_1_textview"
         app:layout_constraintEnd_toEndOf="@+id/mapping_1_textview"
         app:layout_constraintStart_toEndOf="@id/mapping_1_textview"
@@ -233,8 +236,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="+"
-
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@+id/mapping_3_textview"
         app:layout_constraintEnd_toEndOf="@+id/mapping_3_textview"
         app:layout_constraintStart_toEndOf="@id/mapping_3_textview"
@@ -266,7 +268,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/customctrl_orientation"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/mapping_3_textview" />
 
@@ -391,8 +393,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/customctrl_stroke_width"
-
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/editStrokeColor_textView" />
 
@@ -412,7 +413,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="100%"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@id/editStrokeWidth_textView"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/editStrokeWidth_textView" />
@@ -443,8 +444,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/customctrl_corner_radius"
-
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/editStrokeWidth_seekbar" />
 
@@ -464,7 +464,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="100%"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@id/editCornerRadius_textView"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/editCornerRadius_textView" />
@@ -477,8 +477,7 @@
         android:gravity="center"
         android:paddingEnd="5dp"
         android:text="@string/customctrl_button_opacity"
-
-
+        android:textColor="@color/primary_text"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editCornerRadius_seekbar" />
 
@@ -497,7 +496,7 @@
         android:layout_height="0dp"
         android:gravity="center"
         android:text="100%"
-
+        android:textColor="@color/primary_text"
         app:layout_constraintBottom_toBottomOf="@id/editButtonOpacity_textView"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/editButtonOpacity_textView" />
@@ -508,6 +507,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/customctrl_visibility_title"
+        android:textColor="@color/primary_text"
         app:layout_constraintTop_toBottomOf="@+id/editButtonOpacity_seekbar"
         tools:layout_editor_absoluteX="6dp" />
 
