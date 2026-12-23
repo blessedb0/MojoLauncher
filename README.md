@@ -8,7 +8,7 @@
 
 Um launcher Android de código aberto, com interface minimalista em preto e branco e foco em personalização.
 
-[English](README_EN.md) · [Baixar](#downloads) · [Instalar](#instalação) · [Compilar](#compilação) · [Licença](#licença)
+[English](README_EN.md) · [Baixar APK](https://github.com/blessedb0/VoidLauncher/releases/latest) · [Instalar](#instalação) · [Compilar](#compilação)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Branch](https://img.shields.io/badge/branch-void--launcher-white?logo=git)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
@@ -36,16 +36,11 @@ A compatibilidade e o desempenho variam conforme o dispositivo, a GPU, o driver 
 
 ## Downloads
 
-**Builds de teste (APK):**
+**APK mais recente:** [abrir Releases e baixar o VOID Launcher](https://github.com/blessedb0/VoidLauncher/releases/latest).
 
-1. Abra [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
-2. Selecione a execução mais recente com o status **Success**.
-3. Na seção **Artifacts**, baixe `app-debug` para o APK completo.
-4. Extraia o ZIP e instale o APK no Android.
+Builds de teste também ficam em [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher). Abra uma execução concluída com sucesso e baixe `app-debug` em **Artifacts**. O pacote `app-debug-noruntime` não inclui o runtime.
 
-O artefato `app-debug-noruntime` é uma variante sem runtime incluído e não é a opção indicada para a maioria dos usuários.
-
-> Os artefatos do Actions são builds de teste e podem expirar. Quando houver uma versão estável, ela será publicada na página [Releases](https://github.com/blessedb0/VoidLauncher/releases).
+Os APKs ficam em Releases/Artifacts, fora do histórico do código-fonte, para evitar que binários grandes aumentem o repositório.
 
 ## Instalação
 
@@ -87,7 +82,7 @@ git submodule update --init --recursive
 Linux ou macOS:
 
 ```bash
-./gradlew :app_mojo:assembleFullDebug
+./gradlew :app_void:assembleFullDebug
 ```
 
 Windows:
@@ -99,7 +94,7 @@ Windows:
 O APK completo será gerado em:
 
 ```
-app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
+app_void/build/outputs/apk/full/debug/app_void-full-debug.apk
 ```
 
 Para compilar a variante sem runtime:
@@ -117,11 +112,14 @@ A compilação de depuração usa a configuração de desenvolvimento incluída.
 | Caminho | Conteúdo |
 | --- | --- |
 | `.github/workflows/` | Automação de build e integração contínua |
-| `app_mojo/` | Aplicativo Android e código principal |
-| `assets/` | Identidade visual e recursos do projeto |
-| `glfw/`, `sdl/`, `mojoexec/` | Submódulos nativos |
-| `forge_installer/` | Componentes relacionados à instalação do Forge |
-| `gradle/` | Wrapper e configuração de build |
+| `app_void/` | Aplicativo Android, interface, lógica e integração nativa |
+| `forge_installer/` | Módulo auxiliar de instalação do Forge |
+| `assets/` | Identidade visual do VOID |
+| `.github/workflows/` | Compilação, verificações e publicação dos APKs |
+| `gradle/` | Gradle Wrapper |
+| `docs/` | Documentação técnica do projeto |
+
+Os componentes nativos derivados mantêm seus diretórios e avisos de licença para preservar a compatibilidade.
 
 ## Contribuições
 

@@ -7,7 +7,7 @@
 /.idea/
 /.vs/
 local.properties
-/app_mojo/.cxx/
+/app_void/.cxx/
 
 # Downloaded runtime components and generated assets
 /app_mojo/src/main/assets/components/jre
