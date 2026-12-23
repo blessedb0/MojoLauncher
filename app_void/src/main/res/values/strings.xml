@@ -576,4 +576,9 @@
     <string name="void_manage_instances">Manage instances</string>
     <string name="void_nav_home">Home</string>
     <string name="void_return_home_for_instances">Return to Home to manage instances.</string>
+    <string name="void_local_account_title">CONTA LOCAL</string>
+    <string name="void_local_account_label">NOME DO JOGADOR</string>
+    <string name="void_local_account_example">Digite seu nome no Minecraft</string>
+    <string name="void_controls_title">CONTROLES</string>
+    <string name="void_controls_hint">Toque no botão de menu para adicionar, editar, salvar ou carregar controles.</string>
 </resources>
