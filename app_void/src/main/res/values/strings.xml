@@ -603,4 +603,6 @@
     <string name="void_settings_customization_title">Personalização</string>
     <string name="void_settings_customization_description">Cores, aparência e identidade visual do VOID.</string>
     <string name="void_settings_categories">CONFIGURAÇÕES DO LAUNCHER</string>
+    <string name="void_news_120_title">VOID Launcher 1.2.0</string>
+    <string name="void_news_120_summary">Identidade visual renovada, telas corrigidas e personalização ampliada.</string>
 </resources>

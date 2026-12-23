@@ -5,7 +5,7 @@
     android:id="@+id/fragment_menu_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#080808">
+    android:background="@color/background_app">
 
     <ScrollView
         android:layout_width="0dp"
@@ -283,11 +283,14 @@
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp" android:text="@string/void_news_120_summary"
+                        android:textColor="#A5A5A5" android:textSize="11sp" />
                 </LinearLayout>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="v1.0.0"
+                    android:text="v1.2.0"
                     android:textColor="#777777"
                     android:textSize="11sp" />
             </LinearLayout>

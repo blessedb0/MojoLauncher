@@ -13,6 +13,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.CheckBox;
+import android.widget.Spinner;
+import androidx.appcompat.app.AlertDialog;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -61,13 +65,45 @@ public final class VoidThemeManager {
         View root=activity.findViewById(android.R.id.content);
         if(root==null) return;
         Palette p=load(activity);
-        applyView(root,p,activity);
+        applyView(root,p,activity,true);
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.LOLLIPOP) {
             activity.getWindow().setStatusBarColor(p.background);
             activity.getWindow().setNavigationBarColor(p.background);
         }
     }
 
+    public static void apply(View root,Context context) {
+        if(root!=null&&context!=null) applyView(root,load(context),context,true);
+    }
+    public static void styleDialog(AlertDialog dialog,Context context) {
+        if(dialog==null||context==null) return;
+        Palette p=load(context);
+        dialog.setOnShowListener(ignored -> {
+            if(dialog.getWindow()!=null) {
+                GradientDrawable surface=new GradientDrawable();
+                surface.setColor(surfaceColor(p));
+                surface.setCornerRadius(dp(context,16));
+                surface.setStroke(dp(context,1),blend(p.background,p.text,0.15f));
+                dialog.getWindow().setBackgroundDrawable(surface);
+            }
+            TextView title=dialog.findViewById(androidx.appcompat.R.id.alertTitle);
+            if(title!=null) title.setTextColor(p.text);
+            TextView message=dialog.findViewById(android.R.id.message);
+            if(message!=null) message.setTextColor(secondaryTextColor(p));
+            int[] ids={android.R.id.button1,android.R.id.button2,android.R.id.button3};
+            for(int id:ids) {
+                Button button=dialog.findViewById(id);
+                if(button==null) continue;
+                GradientDrawable bg=new GradientDrawable();
+                bg.setColor(Color.WHITE);
+                bg.setCornerRadius(dp(context,10));
+                bg.setStroke(dp(context,1),0xFFE2E2E2);
+                button.setBackground(bg);
+                button.setTextColor(Color.BLACK);
+                button.setAllCaps(false);
+            }
+        });
+    }
     public static Drawable createButtonDrawable(Context c,int color,int accent,float radiusDp) {
         GradientDrawable shape=new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE); shape.setColor(color);
@@ -95,18 +131,19 @@ public final class VoidThemeManager {
     private static int withAlpha(int color,int alpha) { return (color&0x00FFFFFF)|((alpha&255)<<24); }
     private static int dp(Context c,float v) { return Math.round(v*c.getResources().getDisplayMetrics().density); }
 
-    private static void applyView(View v,Palette p,Context c) {
+    private static void applyView(View v,Palette p,Context c,boolean root) {
         int id=v.getId();
-        if(id==android.R.id.content||id==R.id.container_fragment||id==R.id.fragment_menu_main
+        if(root||id==android.R.id.content||id==R.id.container_fragment||id==R.id.fragment_menu_main
                 ||id==R.id.fragment_void_settings||id==R.id.fragment_void_customization) {
             v.setBackgroundColor(p.background);
-        } else if(id==R.id.void_sidebar) {
+        } else if(id==R.id.void_sidebar||id==R.id.void_top_bar||id==R.id._background_display_view) {
             v.setBackgroundColor(surfaceColor(p));
-        } else if(id==R.id.void_top_bar||id==R.id._background_display_view) {
-            v.setBackgroundColor(surfaceColor(p));
+        } else if("void_surface".equals(v.getTag())) {
+            v.setBackground(createSurfaceDrawable(c,p));
+        } else if(v.getBackground() instanceof ColorDrawable) {
+            int bg=((ColorDrawable)v.getBackground()).getColor();
+            if(Color.red(bg)<45&&Color.green(bg)<45&&Color.blue(bg)<45) v.setBackgroundColor(surfaceColor(p));
         }
-
-        if("void_surface".equals(v.getTag())) v.setBackground(createSurfaceDrawable(c,p));
 
         if(isNav(id)) {
             if(v.isSelected()) {
@@ -128,9 +165,12 @@ public final class VoidThemeManager {
             if(isNavChild(v)) {
                 View parent=(View)v.getParent();
                 t.setTextColor(parent.isSelected()?p.accent:secondaryTextColor(p));
-            } else if(isSecondaryColor(t.getCurrentTextColor())) {
-                t.setTextColor(secondaryTextColor(p));
-            } else t.setTextColor(p.text);
+            } else {
+                int old=t.getCurrentTextColor();
+                if(Color.red(old)<45&&Color.green(old)<45&&Color.blue(old)<45) t.setTextColor(p.text);
+                else if(isSecondaryColor(old)) t.setTextColor(secondaryTextColor(p));
+                else t.setTextColor(p.text);
+            }
         }
 
         if(v instanceof ImageButton&&id==R.id.setting_button)
@@ -139,6 +179,18 @@ public final class VoidThemeManager {
             View parent=(View)v.getParent();
             ((ImageView)v).setColorFilter(parent.isSelected()?p.accent:secondaryTextColor(p));
         }
+        if(v instanceof EditText) {
+            EditText e=(EditText)v;
+            e.setTextColor(p.text);
+            e.setHintTextColor(secondaryTextColor(p));
+            if(Build.VERSION.SDK_INT>=21) e.setBackgroundTintList(ColorStateList.valueOf(p.accent));
+        }
+        if(v instanceof CheckBox) {
+            CheckBox box=(CheckBox)v;
+            box.setTextColor(p.text);
+            if(Build.VERSION.SDK_INT>=21) box.setButtonTintList(ColorStateList.valueOf(p.accent));
+        }
+        if(v instanceof Spinner && Build.VERSION.SDK_INT>=21) v.setBackgroundTintList(ColorStateList.valueOf(p.accent));
         if(v instanceof SwitchCompat) {
             SwitchCompat sw=(SwitchCompat)v;
             sw.setThumbTintList(ColorStateList.valueOf(p.accent));
@@ -155,7 +207,7 @@ public final class VoidThemeManager {
         }
         if(v instanceof ViewGroup) {
             ViewGroup g=(ViewGroup)v;
-            for(int i=0;i<g.getChildCount();i++) applyView(g.getChildAt(i),p,c);
+            for(int i=0;i<g.getChildCount();i++) applyView(g.getChildAt(i),p,c,false);
         }
     }
 

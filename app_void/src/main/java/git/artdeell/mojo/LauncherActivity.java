@@ -68,6 +68,10 @@ public class LauncherActivity extends BaseActivity {
     /* Allows to switch from one button "type" to another */
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
+        public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull Fragment f, @NonNull View view, @Nullable Bundle savedInstanceState) {
+            VoidThemeManager.apply(view, LauncherActivity.this);
+        }
+        @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
             if (mSettingsButton != null) {
                 mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
@@ -75,6 +79,7 @@ public class LauncherActivity extends BaseActivity {
             }
             updateVoidNavigationSelection(f);
             VoidThemeManager.apply(LauncherActivity.this);
+            if(f.getView()!=null) VoidThemeManager.apply(f.getView(), LauncherActivity.this);
         }
     };
 
