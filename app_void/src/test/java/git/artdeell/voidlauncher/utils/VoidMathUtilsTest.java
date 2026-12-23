@@ -36,6 +36,21 @@ public class VoidMathUtilsTest {
     }
 
     @Test
+    public void findNearestPositiveReturnsSmallestPositiveOffset() {
+        VoidMathUtils.RankedValue<Integer> result = VoidMathUtils.findNearestPositive(
+                10, Arrays.asList(17, 4, 13, 22),
+                new VoidMathUtils.ValueProvider<Integer>() {
+                    @Override
+                    public int getValue(Integer value) {
+                        return value;
+                    }
+                });
+
+        assertEquals(Integer.valueOf(13), result.value);
+        assertEquals(3, result.rank);
+    }
+
+    @Test
     public void findNearestPositiveReturnsNullWhenNoCandidateExists() {
         VoidMathUtils.RankedValue<Integer> result = VoidMathUtils.findNearestPositive(
                 20, Arrays.asList(4, 13, 19),
