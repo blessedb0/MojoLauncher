@@ -3,10 +3,14 @@ package git.artdeell.mojo.colorselector;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.Button;
+import android.widget.TextView;
 import android.widget.EditText;
 
 import androidx.annotation.Nullable;
@@ -14,6 +18,7 @@ import androidx.annotation.Nullable;
 import com.kdt.SideDialogView;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.VoidThemeManager;
 
 public class ColorSelector extends SideDialogView implements HueSelectionListener, RectangleSelectionListener, AlphaSelectionListener, TextWatcher{
     private static final int ALPHA_MASK = ~(0xFF << 24);
@@ -41,6 +46,7 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
     @Override
     protected void onInflate() {
         super.onInflate();
+        applyVoidDialogStyle();
         // Initialize the view contents
         mHueView = mDialogContent.findViewById(R.id.color_selector_hue_view);
         mLuminosityIntensityView = mDialogContent.findViewById(R.id.color_selector_rectangle_view);
@@ -65,6 +71,44 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
         }
     }
 
+    /** Applies the VOID palette to the complete side dialog, including its action buttons. */
+    private void applyVoidDialogStyle() {
+        if (mDialogContent == null || mDialogContent.getParent() == null) return;
+        ViewParent scrollParent = mDialogContent.getParent();
+        if (!(scrollParent instanceof View)) return;
+        ViewParent dialogParent = ((View) scrollParent).getParent();
+        if (!(dialogParent instanceof ViewGroup)) return;
+        ViewGroup dialog = (ViewGroup) dialogParent;
+        VoidThemeManager.Palette palette = VoidThemeManager.load(getContext());
+        dialog.setBackground(VoidThemeManager.createSurfaceDrawable(getContext(), palette));
+        mDialogContent.setBackgroundColor(Color.TRANSPARENT);
+        TextView title = dialog.findViewById(R.id.side_dialog_title_textview);
+        if (title != null) { title.setTextColor(palette.text); title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD); }
+        View divider = dialog.findViewById(R.id.side_dialog_title_divider);
+        if (divider != null) divider.setBackgroundColor(VoidThemeManager.blend(palette.background, palette.text, 0.18f));
+        styleActionButton(dialog.findViewById(R.id.side_dialog_start_button));
+        styleActionButton(dialog.findViewById(R.id.side_dialog_end_button));
+        if (mTextView != null) {
+            mTextView.setTextColor(palette.text);
+            mTextView.setHintTextColor(VoidThemeManager.secondaryTextColor(palette));
+            if (android.os.Build.VERSION.SDK_INT >= 21) mTextView.setBackgroundTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+        }
+    }
+
+    private void styleActionButton(Button button) {
+        if (button == null) return;
+        float density = getContext().getResources().getDisplayMetrics().density;
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setColor(Color.WHITE);
+        background.setCornerRadius(10f * density);
+        background.setStroke(Math.max(1, Math.round(density)), 0xFFE2E2E2);
+        button.setBackground(background);
+        button.setTextColor(Color.BLACK);
+        button.setAllCaps(false);
+        button.setMinHeight(Math.round(40 * density));
+        button.setPadding(Math.round(16 * density), 0, Math.round(16 * density), 0);
+    }
     /**
      * Shows the color selector with the default (red) color selected.
      */
