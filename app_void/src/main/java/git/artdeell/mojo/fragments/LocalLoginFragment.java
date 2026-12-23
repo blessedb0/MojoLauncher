@@ -2,8 +2,13 @@ package git.artdeell.mojo.fragments;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -14,48 +19,69 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class LocalLoginFragment extends Fragment {
     public static final String TAG = "LOCAL_LOGIN_FRAGMENT";
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[a-zA-Z0-9_]{3,16}$");
 
-    private final Pattern mUsernameValidationPattern;
-    private EditText mUsernameEditText;
+    private EditText usernameInput;
+    private Button enterButton;
 
-    public LocalLoginFragment(){
+    public LocalLoginFragment() {
         super(R.layout.fragment_local_login);
-        mUsernameValidationPattern = Pattern.compile("^[a-zA-Z0-9_]*$");
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        mUsernameEditText = view.findViewById(R.id.login_edit_email);
-        view.findViewById(R.id.login_button).setOnClickListener(v -> {
-            if(!checkEditText()) {
-                Context context = v.getContext();
-                Tools.dialog(context, context.getString(R.string.local_login_bad_username_title), context.getString(R.string.local_login_bad_username_text));
-                return;
+        usernameInput = view.findViewById(R.id.login_edit_email);
+        enterButton = view.findViewById(R.id.login_button);
+
+        enterButton.setEnabled(false);
+        enterButton.setAlpha(0.48f);
+
+        usernameInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateEnterButton(s);
             }
-
-            ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{
-                    mUsernameEditText.getText().toString(), "" });
-
-            Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
+            @Override public void afterTextChanged(android.text.Editable s) { }
         });
+
+        usernameInput.setOnEditorActionListener((TextView textView, int actionId, KeyEvent event) -> {
+            boolean submit = actionId == EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_UP);
+            if (submit && enterButton.isEnabled()) {
+                submitLocalAccount();
+                return true;
+            }
+            return false;
+        });
+
+        enterButton.setOnClickListener(v -> submitLocalAccount());
+        usernameInput.requestFocus();
     }
 
+    private void updateEnterButton(CharSequence value) {
+        boolean valid = USERNAME_PATTERN.matcher(value.toString().trim()).matches();
+        enterButton.setEnabled(valid);
+        enterButton.setAlpha(valid ? 1.0f : 0.48f);
+    }
 
-    /** @return Whether the mail (and password) text are eligible to make an auth request  */
-    private boolean checkEditText(){
+    private void submitLocalAccount() {
+        String username = usernameInput.getText().toString().trim();
+        if (!USERNAME_PATTERN.matcher(username).matches()) {
+            usernameInput.setError(getString(R.string.local_login_bad_username_text));
+            usernameInput.requestFocus();
+            return;
+        }
 
-        String text = mUsernameEditText.getText().toString();
+        Context context = requireContext();
+        InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(usernameInput.getWindowToken(), 0);
 
-        Matcher matcher = mUsernameValidationPattern.matcher(text);
-        return !(text.isEmpty()
-                || text.length() < 3
-                || text.length() > 16
-                || !matcher.find()
-        );
+        ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{username, ""});
+        Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
     }
 }
