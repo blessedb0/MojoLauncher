@@ -87,9 +87,9 @@ public class VoidApplication extends Application {
 				// and not explode.
 				Tools.initEarlyConstants(this);
 			}
-			Tools.DEVICE_ARCHITECTURE = VoidArchitecture.getDeviceArchitecture();
+			Tools.DEVICE_ARCHITECTURE = VoidVoidArchitecture.getDeviceArchitecture();
 			//Force x86 lib directory for Asus x86 based zenfones
-			if(Architecture.isx86Device() && Architecture.is32BitsDevice()) {
+			if(VoidArchitecture.isx86Device() && VoidArchitecture.is32BitsDevice()) {
 				String originalJNIDirectory = getApplicationInfo().nativeLibraryDir;
 				getApplicationInfo().nativeLibraryDir = originalJNIDirectory.substring(0,
 								originalJNIDirectory.lastIndexOf("/"))
