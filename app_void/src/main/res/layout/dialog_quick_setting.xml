@@ -5,9 +5,9 @@
     android:id="@+id/edit_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="12dp"
-    android:background="@color/background_app"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="18dp"
+    android:background="@drawable/void_quick_settings_panel"
     app:layout_optimizationLevel="standard|dimensions|chains">
 
     <!-- Resolution settings -->
@@ -15,6 +15,7 @@
         android:id="@+id/editResolution_textView"
         android:textColor="@color/primary_text"
         android:fontFamily="sans-serif-medium"
+        android:textSize="13sp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/_5sdp"
@@ -28,7 +29,7 @@
     <com.kdt.CustomSeekbar
         android:id="@+id/editResolution_seekbar"
         android:layout_width="0dp"
-        android:layout_height="@dimen/_36sdp"
+        android:layout_height="@dimen/_38sdp"
         android:min="@integer/resolution_seekbar_min"
         app:seekBarIncrement="@integer/resolution_seekbar_increment"
 
@@ -41,9 +42,10 @@
         android:id="@+id/editResolution_textView_percent"
         android:textColor="@color/primary_text"
         android:fontFamily="sans-serif-medium"
-        android:layout_width="150dp"
+        android:layout_width="76dp"
         android:layout_height="0dp"
-        android:gravity="end"
+        android:gravity="end|center_vertical"
+        android:textSize="12sp"
         tools:text="50%"
 
         app:layout_constraintBottom_toBottomOf="@id/editResolution_textView"
