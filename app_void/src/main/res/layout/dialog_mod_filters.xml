@@ -3,10 +3,12 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/void_menu_card"
     android:paddingHorizontal="@dimen/padding_heavy"
     android:paddingBottom="@dimen/padding_large"
     android:paddingTop="@dimen/padding_heavy"
+    android:paddingBottom="@dimen/padding_heavy"
     >
 
     <!-- Version filter -->
@@ -15,6 +17,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/profiles_profile_version"
+        android:textColor="@color/primary_text"
         app:layout_constraintTop_toTopOf="parent"
 
         app:layout_constraintStart_toStartOf="@+id/search_mod_selected_mc_version_textview" />
@@ -27,6 +30,8 @@
         android:layout_marginEnd="@dimen/padding_medium"
 
         android:background="@drawable/background_line"
+        android:textColor="@color/primary_text"
+        android:textColorHint="@color/secondary_text"
         android:hint="@string/version_select_hint"
         android:paddingHorizontal="@dimen/padding_heavy"
         android:textSize="@dimen/_13ssp"
@@ -35,8 +40,9 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/search_mod_mc_version_textview" />
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/search_mod_mc_version_button"
+        style="@style/VoidLauncher.Button"
         android:layout_width="wrap_content"
         android:layout_height="0dp"
         android:paddingHorizontal="@dimen/padding_large"
@@ -50,6 +56,9 @@
     <!-- Apply -->
     <com.kdt.mcgui.MineButton
         android:id="@+id/search_mod_apply_filters"
+        android:background="@drawable/void_play_button"
+        android:textColor="#080808"
+        android:textAllCaps="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/generic_apply"

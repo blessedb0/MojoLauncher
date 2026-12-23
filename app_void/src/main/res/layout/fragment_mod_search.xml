@@ -18,7 +18,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:translationZ="10dp"
-        android:background="@drawable/background_overlay"
+        android:background="@drawable/void_store_panel"
         android:paddingHorizontal="@dimen/padding_medium"
         android:paddingVertical="@dimen/padding_medium"
         android:layout_marginTop="@dimen/fragment_padding_medium"
@@ -34,6 +34,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:background="@drawable/background_line"
+            android:textColor="@color/primary_text"
+            android:textColorHint="@color/secondary_text"
             android:textSize="@dimen/_13ssp"
             android:translationZ="2dp"
 
@@ -50,7 +52,8 @@
             android:id="@+id/search_mod_filter"
             android:layout_width="wrap_content"
             android:layout_height="0dp"
-            android:background="?android:attr/selectableItemBackground"
+            android:background="@drawable/void_icon_button"
+            android:tint="@color/primary_text"
             android:minWidth="@dimen/_38sdp"
             android:src="@drawable/ic_filter"
 

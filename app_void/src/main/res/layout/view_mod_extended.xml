@@ -13,10 +13,12 @@
         android:text="@string/search_modpack_download_error"
         android:textColor="#FFFF0000"
         android:visibility="gone"
+        android:textSize="12sp"
         app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.appcompat.widget.AppCompatSpinner
         android:id="@+id/mod_extended_version_spinner"
+        android:background="@drawable/background_line"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/_30sdp"
