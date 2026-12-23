@@ -49,6 +49,22 @@ public class GameOptionsUtils {
         else if(fullscreen.equals("1")) MCOptionUtils.set("fullscreen","0");
     }
 
+    /**
+     * Keep Minecraft smooth lighting enabled without assuming one file format:
+     * older versions store AO as 0/1, while newer versions use true/false.
+     */
+    private static void enableSmoothLighting() {
+        String ambientOcclusion = MCOptionUtils.get("ao");
+        if (ambientOcclusion == null) return;
+
+        String normalized = ambientOcclusion.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("0".equals(normalized)) {
+            MCOptionUtils.set("ao", "1");
+        } else if ("false".equals(normalized)) {
+            MCOptionUtils.set("ao", "true");
+        }
+    }
+
     public static void fixOptions(boolean isLtw) {
         try {
             MCOptionUtils.load();
@@ -59,6 +75,7 @@ public class GameOptionsUtils {
         if(isLtw) fixDeathCloud();
         disableFullscreen();
         disableNarrator();
+        enableSmoothLighting();
 
         try {
             MCOptionUtils.save();
