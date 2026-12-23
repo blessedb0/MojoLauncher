@@ -136,18 +136,16 @@ message(STATUS "VOID: GLFW passes LTW's GLES 3 forward-compatible context flag")
 # environment is shared across those namespaces.
 set(VOID_GLFW_ANDROID_WINDOW_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_window.c")
 file(READ "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" VOID_GLFW_ANDROID_WINDOW_CONTENT)
-string(REPLACE
-    "    if(mojoexec_renderspec.force_gles_context) {"
-    "    const char *void_force_gles_env = getenv(\"VOID_FORCE_GLES_CONTEXT\");
-    const char *void_gles_version_env = getenv(\"VOID_GLES_VERSION\");
-    const int void_force_gles = mojoexec_renderspec.force_gles_context ||
-            (void_force_gles_env && strcmp(void_force_gles_env, \"1\") == 0);
-    int void_gles_version = mojoexec_renderspec.override_major_version;
-    if (void_gles_version <= 0 && void_gles_version_env)
-        void_gles_version = atoi(void_gles_version_env);
-    if (void_force_gles) {"
-    VOID_GLFW_ANDROID_WINDOW_CONTENT
-    "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT_ENV")
+    string(REPLACE
+        "    if(mojoexec_renderspec.force_gles_context) {"
+        "    /* VOID_FORCE_GLES_CONTEXT_ENV: shared process fallback across linker namespaces. */\\n    const char *void_force_gles_env = getenv(\\"VOID_FORCE_GLES_CONTEXT\\");\\n    const char *void_gles_version_env = getenv(\\"VOID_GLES_VERSION\\");\\n    const int void_force_gles = mojoexec_renderspec.force_gles_context ||\\n            (void_force_gles_env && strcmp(void_force_gles_env, \\"1\\") == 0);\\n    int void_gles_version = mojoexec_renderspec.override_major_version;\\n    if (void_gles_version <= 0 && void_gles_version_env)\\n        void_gles_version = atoi(void_gles_version_env);\\n    if (void_force_gles) {"
+        VOID_GLFW_ANDROID_WINDOW_CONTENT
+        "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+endif()
+if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT_ENV")
+    message(FATAL_ERROR "VOID GLES fix: failed to add the process-level environment fallback")
+endif()
 if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_GLES_VERSION_FALLBACK")
     string(REPLACE
         "        target->major = mojoexec_renderspec.override_major_version;"
