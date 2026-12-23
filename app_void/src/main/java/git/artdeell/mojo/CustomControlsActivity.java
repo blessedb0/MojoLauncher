@@ -81,7 +81,11 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
             }
         });
 		mDrawerNavigationView.setOnItemClickListener((parent, view, position, id) -> {
-			switch(position) {
+            // ListView positions include the non-clickable header added above.
+            // Convert the adapter position to the actual menu item index.
+            int menuPosition = position - mDrawerNavigationView.getHeaderViewsCount();
+            if (menuPosition < 0) return;
+			switch(menuPosition) {
 				case 0: mControlLayout.addControlButton(new ControlData("New")); break;
 				case 1: mControlLayout.addDrawer(new ControlDrawerData()); break;
 				case 2: mControlLayout.addJoystickButton(new ControlJoystickData()); break;
