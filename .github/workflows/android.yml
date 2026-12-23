@@ -87,6 +87,18 @@ jobs:
           ccache-key-prefix: ccache_cache_1
           max-size: 1G
 
+      - name: Set VOID release version
+        id: void-version
+        shell: bash
+        run: |
+          VERSION="$(grep '^voidVersion=' gradle.properties | cut -d= -f2)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid voidVersion in gradle.properties: $VERSION" >&2
+            exit 1
+          fi
+          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VOID release version: $VERSION"
+
       - name: Create out directory
         run: mkdir out
       - name: Build Publishing .aab
@@ -99,12 +111,12 @@ jobs:
         run: |
           # Build the launcher
           gradle :app_void:assembleFullDebug
-          mv app_void/build/outputs/apk/full/debug/app_void-full-debug.apk out/app-debug-full.apk
+          mv app_void/build/outputs/apk/full/debug/app_void-full-debug.apk "out/void-laucher${{ steps.void-version.outputs.name }}.apk"
 
       - name: Build Debug .apk (No runtime)
         run: |
           gradle :app_void:assembleNoruntimeDebug
-          mv app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk out/app-debug-noruntime.apk
+          mv app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk "out/void-laucher${{ steps.void-version.outputs.name }}-noruntime.apk"
       - name: Build Nightly Release .apk
         if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
         run: |
@@ -112,40 +124,41 @@ jobs:
           mv app_void/build/outputs/apk/full/pubRelease/app_void-full-pubRelease.apk out/MojoLauncher-release.apk
       - name: Gen md5sums
         run: |
-          md5sum out/app-debug-full.apk > out/app-debug-full.md5
-          md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
+          md5sum "out/void-laucher${{ steps.void-version.outputs.name }}.apk" > "out/void-laucher${{ steps.void-version.outputs.name }}.md5"
+          md5sum "out/void-laucher${{ steps.void-version.outputs.name }}-noruntime.apk" > "out/void-laucher${{ steps.void-version.outputs.name }}-noruntime.md5"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: out/app-debug-full.apk
+          name: void-laucher-${{ steps.void-version.outputs.name }}
+          path: out/void-laucher${{ steps.void-version.outputs.name }}.apk
           retention-days: 30
 
       - name: Upload Debug APK (No runtime)
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-noruntime
-          path: out/app-debug-noruntime.apk
+          name: void-laucher-${{ steps.void-version.outputs.name }}-noruntime
+          path: out/void-laucher${{ steps.void-version.outputs.name }}-noruntime.apk
           retention-days: 30
 
       - name: Publish VOID Launcher APK release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
         uses: softprops/action-gh-release@v3
         with:
-          name: VOID Launcher Build #${{ github.run_number }}
+          name: Void Laucher ${{ steps.void-version.outputs.name }}
           tag_name: void-build-${{ github.run_number }}-${{ github.run_attempt }}
           prerelease: true
           generate_release_notes: false
           fail_on_unmatched_files: true
-          files: out/app-debug-full.apk
+          files: out/void-laucher${{ steps.void-version.outputs.name }}.apk
 
       - name: Add APK download link to job summary
         if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
         shell: bash
         run: |
-          echo "## VOID Launcher Build #${{ github.run_number }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Void Laucher ${{ steps.void-version.outputs.name }}" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK: void-laucher${{ steps.void-version.outputs.name }}.apk" >> "$GITHUB_STEP_SUMMARY"
           echo "APK publicado em Releases: https://github.com/${{ github.repository }}/releases/tag/void-build-${{ github.run_number }}-${{ github.run_attempt }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Release Nightly APK
