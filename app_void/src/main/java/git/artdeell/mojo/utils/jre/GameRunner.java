@@ -46,38 +46,40 @@ import git.artdeell.mojo.R;
 
 public class GameRunner {
     /**
-     * Optimization mods based on Sodium can mitigate the render distance issue. Check if Sodium
-     * or its derivative is currently installed to skip the render distance check.
-     * @param gameDir current game directory
-     * @return whether sodium or a sodium-based mod is installed
+     * Detect renderer-relevant mods in one directory pass. This avoids repeatedly
+     * listing the same mods folder during renderer selection and startup checks.
      */
-    private static boolean hasSodium(File gameDir) {
-        File modsDir = new File(gameDir, "mods");
-        File[] mods = modsDir.listFiles(file -> file.isFile() && file.getName().endsWith(".jar"));
-        if(mods == null) return false;
-        for(File file : mods) {
-            String name = file.getName();
-            if(name.contains("sodium") ||
-                    name.contains("embeddium") ||
-                    name.contains("rubidium")) return true;
+    private static final class ModCapabilities {
+        final boolean hasSodium;
+        final boolean hasAngelica;
+
+        ModCapabilities(boolean hasSodium, boolean hasAngelica) {
+            this.hasSodium = hasSodium;
+            this.hasAngelica = hasAngelica;
         }
-        return false;
     }
 
-    /**
-     * Check if Angelica is currently installed to allow usage of LTW
-     * @param gameDir current game directory
-     * @return whether Angelica is installed
-     */
-    private static boolean hasAngelica(File gameDir) {
+    private static ModCapabilities detectModCapabilities(File gameDir) {
         File modsDir = new File(gameDir, "mods");
-        File[] mods = modsDir.listFiles(file -> file.isFile() && file.getName().endsWith(".jar"));
-        if(mods == null) return false;
-        for(File file : mods) {
-            String name = file.getName();
-            if(name.contains("angelica")) return true;
+        File[] mods = modsDir.listFiles();
+        boolean hasSodium = false;
+        boolean hasAngelica = false;
+        if (mods != null) {
+            for (File file : mods) {
+                if (!file.isFile()) continue;
+                String name = file.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!name.endsWith(".jar")) continue;
+                if (!hasSodium && (name.contains("sodium") ||
+                        name.contains("embeddium") || name.contains("rubidium"))) {
+                    hasSodium = true;
+                }
+                if (!hasAngelica && name.contains("angelica")) {
+                    hasAngelica = true;
+                }
+                if (hasSodium && hasAngelica) break;
+            }
         }
-        return false;
+        return new ModCapabilities(hasSodium, hasAngelica);
     }
 
     /**
@@ -101,9 +103,9 @@ public class GameRunner {
                 DateUtils.dateBefore(DateUtils.getOriginalReleaseDate(version), 2025, 2, 25);
     }
 
-    private static boolean checkRenderDistance(JVersionList.Version version, File gamedir) throws ParseException {
+    private static boolean checkRenderDistance(JVersionList.Version version, boolean hasSodium) throws ParseException {
         if(!affectedByRenderDistanceIssue(version)) return false;
-        if(hasSodium(gamedir)) return false;
+        if(hasSodium) return false;
         try {
             MCOptionUtils.load();
         }catch (Exception e) {
@@ -188,6 +190,7 @@ public class GameRunner {
                 }
             }
         File gamedir = instance.getGameDirectory();
+        ModCapabilities modCapabilities = detectModCapabilities(gamedir);
         JVersionList.Version versionInfo = Tools.getVersionInfo(versionId);
         // We don't need the library list, the asset index, client download info for the code below
         versionInfo.libraries = null;
@@ -197,7 +200,7 @@ public class GameRunner {
 
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
-            if(isCompatContext(versionInfo) && !hasAngelica(gamedir) && renderer instanceof GLESRenderSpec.LTWRenderSpec) {
+            if(isCompatContext(versionInfo) && !modCapabilities.hasAngelica && renderer instanceof GLESRenderSpec.LTWRenderSpec) {
                 switchRendererIfSupported(true, GameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0);
             }
 
@@ -205,7 +208,7 @@ public class GameRunner {
             RenderSpec ltw = GameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
-            if(!isCompatContext(versionInfo) && isGl4es && hasSodium(gamedir)) {
+            if(!isCompatContext(versionInfo) && isGl4es && modCapabilities.hasSodium) {
                 switchRendererIfSupported(ltwSupported, ltw, gameRenderer, instance, activity, R.string.compat_sodium_not_supported);
                 renderer = gameRenderer.getCurrentRenderer();
             }
@@ -219,10 +222,10 @@ public class GameRunner {
         // Renderer switches above update GameRenderer; refresh the local reference before
         // applying renderer-specific options and initialization.
         renderer = gameRenderer.getCurrentRenderer();
-        boolean hasSodiumMods = hasSodium(gamedir);
+        boolean hasSodiumMods = modCapabilities.hasSodium;
         boolean isLtw = renderer instanceof GLESRenderSpec.LTWRenderSpec;
 
-        if(isLtw && checkRenderDistance(versionInfo, gamedir)) {
+        if(isLtw && checkRenderDistance(versionInfo, modCapabilities.hasSodium)) {
             if(showDialog(activity, R.string.ltw_render_distance_warning_msg)) return;
             // If the code goes here, it means that the user clicked "OK". Fix the render distance.
             try {
