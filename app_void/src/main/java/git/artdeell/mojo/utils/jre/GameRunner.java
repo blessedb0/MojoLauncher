@@ -319,6 +319,11 @@ public class GameRunner {
 
         javaArgList.addAll(JREUtils.parseJavaArguments(instance.getLaunchArgs()));
 
+        // Publish the VOID identity through the standard Minecraft launcher properties.
+        // These are read by Minecraft's debug/system information instead of the legacy launcher name.
+        javaArgList.add("-Dminecraft.launcher.brand=Void Laucher");
+        javaArgList.add("-Dminecraft.launcher.version=" + git.artdeell.mojo.BuildConfig.VERSION_NAME);
+
         Map<String, String> versionEnvMap = versionInfo.environment;
 
         // TODO: this should be decoupled from GameRunner completely
