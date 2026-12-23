@@ -12,6 +12,7 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -127,7 +128,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         setOnItemSelectedListener(this);
         reload();
 
-        setBackgroundColor(getResources().getColor(R.color.background_status_bar));
+        setBackgroundColor(Color.TRANSPARENT);
         mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
         mLoginBarPaint.setStrokeWidth(getResources().getDimensionPixelOffset(R.dimen._2sdp));
         mLoginStepAnimator.addUpdateListener(this);
@@ -336,7 +337,8 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
             }
 
             textview.setText(account.username);
-            textview.setCompoundDrawablesRelative(accountHead, null, authType, null);
+            textview.setGravity(isDropDown ? Gravity.CENTER_VERTICAL : Gravity.END | Gravity.CENTER_VERTICAL);
+            textview.setCompoundDrawablesRelative(isDropDown ? accountHead : null, null, isDropDown ? authType : null, null);
         }
 
         private void showDeleteDialog(Context context, int position) {
