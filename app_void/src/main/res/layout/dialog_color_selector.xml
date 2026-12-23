@@ -4,13 +4,13 @@
 
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="@dimen/_280sdp"
-    android:layout_height="match_parent"
-    android:background="@drawable/background_control_editor"
+    android:layout_height="wrap_content"
+    android:background="@drawable/void_menu_card"
     android:paddingHorizontal="@dimen/padding_moderate"
     android:paddingVertical="@dimen/padding_moderate"
     android:id="@+id/color_picker_layout"
     android:layout_marginVertical="@dimen/padding_heavy"
-    android:layout_gravity="center_vertical"
+    android:layout_gravity="center"
     >
 
     <git.artdeell.mojo.colorselector.SVRectangleView
@@ -43,6 +43,10 @@
         android:inputType="text"
         android:minHeight="@dimen/_48sdp"
         android:typeface="monospace"
+        android:background="@drawable/void_store_panel"
+        android:textColor="@color/primary_text"
+        android:textColorHint="@color/secondary_text"
+        android:paddingHorizontal="12dp"
         app:layout_constraintEnd_toEndOf="@+id/color_selector_color_view"
         app:layout_constraintStart_toStartOf="@+id/color_selector_color_view"
         app:layout_constraintTop_toBottomOf="@+id/color_selector_color_view" />

@@ -10,18 +10,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@drawable/background_card"
+        android:background="@drawable/void_menu_card"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingVertical="@dimen/padding_extra_extra_large">
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="24dp">
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_microsoft_authentication"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:text="@string/auth_select_microsoft"
-            android:textSize="@dimen/_12ssp"
-            android:layout_marginHorizontal="@dimen/_25sdp"
+            android:textSize="14sp"
+            android:textColor="@color/primary_text"
+            android:textAllCaps="false"
+            android:background="@drawable/void_menu_card"
+            android:backgroundTint="@null"
+            android:layout_marginHorizontal="0dp"
             android:layout_marginBottom="@dimen/_20sdp"
             app:layout_constraintTop_toTopOf="parent"
             />
@@ -29,20 +34,28 @@
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_elyby_authentication"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:text="@string/auth_select_elyby"
-            android:textSize="@dimen/_12ssp"
-            android:layout_marginHorizontal="@dimen/_25sdp"
+            android:textSize="14sp"
+            android:textColor="@color/primary_text"
+            android:textAllCaps="false"
+            android:background="@drawable/void_menu_card"
+            android:backgroundTint="@null"
+            android:layout_marginHorizontal="0dp"
             android:layout_marginTop="@dimen/_20sdp"
             app:layout_constraintTop_toBottomOf="@+id/button_microsoft_authentication" />
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_local_authentication"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:text="@string/auth_select_local"
-            android:textSize="@dimen/_12ssp"
-            android:layout_marginHorizontal="@dimen/_25sdp"
+            android:textSize="14sp"
+            android:textColor="@color/primary_text"
+            android:textAllCaps="false"
+            android:background="@drawable/void_menu_card"
+            android:backgroundTint="@null"
+            android:layout_marginHorizontal="0dp"
             android:layout_marginTop="@dimen/_20sdp"
             app:layout_constraintTop_toBottomOf="@+id/button_elyby_authentication" />
 
