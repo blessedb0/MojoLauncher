@@ -82,7 +82,7 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
         if (!(dialogParent instanceof ViewGroup)) return;
         ViewGroup dialog = (ViewGroup) dialogParent;
         VoidThemeManager.Palette palette = VoidThemeManager.load(mContext);
-        dialog.setBackground(VoidThemeManager.createSurfaceDrawable(getContext(), palette));
+        dialog.setBackground(VoidThemeManager.createSurfaceDrawable(mContext, palette));
         mDialogContent.setBackgroundColor(Color.TRANSPARENT);
         TextView title = dialog.findViewById(R.id.side_dialog_title_textview);
         if (title != null) { title.setTextColor(palette.text); title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD); }
@@ -99,7 +99,7 @@ public class ColorSelector extends SideDialogView implements HueSelectionListene
 
     private void styleActionButton(Button button) {
         if (button == null) return;
-        float density = getContext().getResources().getDisplayMetrics().density;
+        float density = mContext.getResources().getDisplayMetrics().density;
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
         background.setColor(Color.WHITE);
