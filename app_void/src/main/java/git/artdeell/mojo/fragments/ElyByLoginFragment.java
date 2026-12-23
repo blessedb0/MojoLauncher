@@ -10,7 +10,8 @@ public class ElyByLoginFragment extends OAuthFragment {
                         "?client_id=mojolauncher2" +
                         "&redirect_uri=internalredirect%3A%2F%2Fcomplete" +
                         "&response_type=code" +
-                        "&scope=account_info%20offline_access%20minecraft_server_session",
+                        "&scope=account_info%20offline_access%20minecraft_server_session" +
+                        "&description=Void%20Laucher",
                 ExtraConstants.ELYBY_LOGIN_TODO);
     }
 }
