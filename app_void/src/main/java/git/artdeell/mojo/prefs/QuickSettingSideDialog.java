@@ -128,6 +128,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         });
 
         mGyroSensitivityBar.setOnSeekBarChangeListener((SimpleSeekBarListener) (seekBar, progress, fromUser) -> {
+            if (!fromUser) return;
             PREF_GYRO_SENSITIVITY = progress / 100f;
             mEditor.putInt("gyroSensitivity", progress);
             setSeekTextPercent(mGyroSensitivityText, progress);
@@ -136,6 +137,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         setSeekTextPercent(mGyroSensitivityText, mGyroSensitivityBar.getProgress());
 
         mMouseSpeedBar.setOnSeekBarChangeListener((SimpleSeekBarListener) (seekBar, progress, fromUser) -> {
+            if (!fromUser) return;
             PREF_MOUSESPEED = progress / 100f;
             mEditor.putInt("mousespeed", progress);
             setSeekTextPercent(mMouseSpeedText, progress);
@@ -144,6 +146,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         setSeekTextPercent(mMouseSpeedText, mMouseSpeedBar.getProgress());
 
         mGestureDelayBar.setOnSeekBarChangeListener((SimpleSeekBarListener) (seekBar, progress, fromUser) -> {
+            if (!fromUser) return;
             PREF_LONGPRESS_TRIGGER = progress;
             mEditor.putInt("timeLongPressTrigger", progress);
             setSeekTextMillisecond(mGestureDelayText, progress);
@@ -152,6 +155,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         setSeekTextMillisecond(mGestureDelayText, mGestureDelayBar.getProgress());
 
         mResolutionBar.setOnSeekBarChangeListener((SimpleSeekBarListener) (seekBar, progress, fromUser) -> {
+            if (!fromUser) return;
             PREF_SCALE_FACTOR = progress/100f;
             mEditor.putInt("resolutionRatio", progress);
             setSeekTextPercent(mResolutionText, progress);
@@ -163,6 +167,7 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
         mTransparencyBar.setProgress(PREF_BUTTON_TRANSPARENCY);
         setSeekTextPercent(mTransparencyText, mTransparencyBar.getProgress());
         mTransparencyBar.setOnSeekBarChangeListener((SimpleSeekBarListener) (seekBar, progress, fromUser) -> {
+            if (!fromUser) return;
             PREF_BUTTON_TRANSPARENCY = (short) progress;
             mEditor.putInt("buttonTransparency", progress);
             setSeekTextPercent(mTransparencyText, progress);
