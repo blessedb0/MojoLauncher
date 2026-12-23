@@ -33,6 +33,9 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.MainMenuFragment;
+import git.artdeell.mojo.VoidSettingsFragment;
+import git.artdeell.mojo.VoidCustomizationFragment;
+import git.artdeell.mojo.VoidThemeManager;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
@@ -71,6 +74,7 @@ public class LauncherActivity extends BaseActivity {
                         ? R.drawable.void_ic_settings : R.drawable.void_ic_display));
             }
             updateVoidNavigationSelection(f);
+            VoidThemeManager.apply(LauncherActivity.this);
         }
     };
 
@@ -99,7 +103,7 @@ public class LauncherActivity extends BaseActivity {
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if(fragment instanceof MainMenuFragment){
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+            Tools.swapFragment(this, VoidSettingsFragment.class, VoidSettingsFragment.TAG, null);
         } else{
             // The setting button doubles as a home button now
             Tools.backToMainMenu(this);
@@ -348,7 +352,8 @@ public class LauncherActivity extends BaseActivity {
         selectVoidNavigationItem(R.id.void_nav_store, fragment instanceof git.artdeell.mojo.fragments.SearchModFragment);
         selectVoidNavigationItem(R.id.void_nav_instances, false);
         selectVoidNavigationItem(R.id.void_nav_controls, false);
-        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof LauncherPreferenceFragment);
+        selectVoidNavigationItem(R.id.void_nav_customization, fragment instanceof VoidCustomizationFragment);
+        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof VoidSettingsFragment || fragment instanceof LauncherPreferenceFragment);
     }
 
     private void selectVoidNavigationItem(int viewId, boolean selected) {
@@ -394,7 +399,25 @@ public class LauncherActivity extends BaseActivity {
                         git.artdeell.mojo.fragments.SearchModFragment.TAG, null));
         if (controls != null) controls.setOnClickListener(v ->
                 startActivity(new Intent(this, CustomControlsActivity.class)));
-        if (settings != null) settings.setOnClickListener(v -> mSettingsButton.performClick());
+        View customization = findViewById(R.id.void_nav_customization);
+        if (customization != null) customization.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if (!(current instanceof VoidCustomizationFragment)) {
+                Tools.swapFragment(this, VoidCustomizationFragment.class, VoidCustomizationFragment.TAG, null);
+            }
+        });
+        if (settings != null) settings.setOnClickListener(v -> {
+            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+            if (current instanceof VoidSettingsFragment) return;
+            if (current instanceof LauncherPreferenceFragment) getSupportFragmentManager().popBackStack();
+            else Tools.swapFragment(this, VoidSettingsFragment.class, VoidSettingsFragment.TAG, null);
+        });
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        VoidThemeManager.apply(this);
     }
 
     private void bindViews(){

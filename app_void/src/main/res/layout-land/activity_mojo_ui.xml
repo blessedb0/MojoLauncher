@@ -140,6 +140,19 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/mcl_option_customcontrol" android:textColor="#BDBDBD" android:textSize="14sp" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/void_nav_customization"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="7dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="14dp"
+            android:background="@android:color/transparent">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/void_ic_tune" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/void_nav_customization" android:textColor="#BDBDBD" android:textSize="14sp" />
+        </LinearLayout>
+
 <LinearLayout
             android:id="@+id/void_nav_settings"
             android:layout_width="match_parent"
@@ -174,7 +187,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="v1.0.0"
+            android:text="v1.1.0"
             android:textColor="#777777"
             android:textSize="11sp"
             android:layout_marginTop="3dp" />
