@@ -14,7 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.Architecture;
+
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
@@ -87,7 +87,7 @@ public class VoidApplication extends Application {
 				// and not explode.
 				Tools.initEarlyConstants(this);
 			}
-			Tools.DEVICE_ARCHITECTURE = Architecture.getDeviceArchitecture();
+			Tools.DEVICE_ARCHITECTURE = VoidArchitecture.getDeviceArchitecture();
 			//Force x86 lib directory for Asus x86 based zenfones
 			if(Architecture.isx86Device() && Architecture.is32BitsDevice()) {
 				String originalJNIDirectory = getApplicationInfo().nativeLibraryDir;
