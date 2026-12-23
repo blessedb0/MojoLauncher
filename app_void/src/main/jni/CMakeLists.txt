@@ -1,6 +1,10 @@
 
 cmake_minimum_required(VERSION 3.22.1)
 
+# Optimize native hot paths in debug APKs without removing debug symbols.
+# This covers GLFW/EGL, SDL and JNI bridge code used while Minecraft is running.
+add_compile_options("$<$<CONFIG:Debug>:-O2>") # VOID_DEBUG_NATIVE_OPTIMIZATION
+
 # Will be useful to speedup builds on Github Actions
 find_program(CCACHE_PROGRAM ccache NO_CACHE)
 if(CCACHE_PROGRAM)
