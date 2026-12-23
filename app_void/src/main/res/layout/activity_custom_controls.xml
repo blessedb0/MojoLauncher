@@ -15,7 +15,7 @@
             android:padding="7dp" android:elevation="10dp" app:layout_constraintTop_toBottomOf="@id/void_controls_header"
             app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent"/>
         <git.artdeell.mojo.input.ControlLayout android:id="@+id/customctrl_controllayout" android:layout_width="0dp" android:layout_height="0dp"
-            android:background="@color/background_app" app:layout_constraintTop_toBottomOf="@id/drawer_button" app:layout_constraintBottom_toBottomOf="parent"
+            android:background="@color/background_app" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
     <ListView android:id="@+id/customctrl_navigation_view" android:layout_width="260dp" android:layout_height="match_parent"
