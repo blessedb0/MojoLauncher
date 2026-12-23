@@ -87,25 +87,25 @@ git submodule update --init --recursive
 Linux ou macOS:
 
 ```bash
-./gradlew :app_mojo:assembleFullDebug
+./gradlew :app_void:assembleFullDebug
 ```
 
 Windows:
 
 ```powershell
-.\gradlew.bat :app_mojo:assembleFullDebug
+.\gradlew.bat :app_void:assembleFullDebug
 ```
 
 O APK completo será gerado em:
 
 ```
-app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
+app_void/build/outputs/apk/full/debug/app_void-full-debug.apk
 ```
 
 Para compilar a variante sem runtime:
 
 ```bash
-./gradlew :app_mojo:assembleNoruntimeDebug
+./gradlew :app_void:assembleNoruntimeDebug
 ```
 
 ### Builds assinados
@@ -117,7 +117,7 @@ A compilação de depuração usa a configuração de desenvolvimento incluída.
 | Caminho | Conteúdo |
 | --- | --- |
 | `.github/workflows/` | Automação de build e integração contínua |
-| `app_mojo/` | Aplicativo Android e código principal |
+| `app_void/` | Aplicativo Android e código principal |
 | `assets/` | Identidade visual e recursos do projeto |
 | `glfw/`, `sdl/`, `mojoexec/` | Submódulos nativos |
 | `forge_installer/` | Componentes relacionados à instalação do Forge |
