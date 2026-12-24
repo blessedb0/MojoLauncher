@@ -293,15 +293,19 @@ public class GameRunner {
         versionInfo.logging = null;
 
         File versionSpecificNativesDir = new File(Tools.DIR_CACHE, "natives/"+versionId);
+        // Prefer the launcher's bundled native libraries (especially its patched GLFW)
+        // before version-specific natives. Older cached GLFW copies can otherwise win
+        // the lookup and keep the inherited Mojo monitor name in Minecraft's F3 display.
+        String lwjglLibraryPath = Tools.NATIVE_LIB_DIR;
         if(versionSpecificNativesDir.exists()) {
             String dirPath = versionSpecificNativesDir.getAbsolutePath();
             javaArgList.add("-Djava.library.path="+dirPath+":"+Tools.NATIVE_LIB_DIR+additionalNativesDir);
             javaArgList.add("-Djna.boot.library.path="+dirPath);
-            // Sometimes, the game can extract natives itself onto this path
-            javaArgList.add("-Dorg.lwjgl.librarypath="+dirPath);
+            lwjglLibraryPath += File.pathSeparator + dirPath;
         } else {
             javaArgList.add("-Djava.library.path="+Tools.NATIVE_LIB_DIR+additionalNativesDir);
         }
+        javaArgList.add("-Dorg.lwjgl.librarypath="+lwjglLibraryPath);
 
         File lwjglExtractDir = new File(Tools.DIR_CACHE, "lwjgl_native/"+versionId);
         FileUtils.ensureDirectory(lwjglExtractDir);
