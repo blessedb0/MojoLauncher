@@ -36,6 +36,48 @@ jobs:
           name: output-aar
           path: app_void/libs
 
+      - name: Apply VOID identity to LTW native library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import os
+
+          aar = Path("app_void/libs/ltw-release.aar")
+          if not aar.is_file():
+              candidates = list(Path("app_void/libs").glob("*ltw*.aar"))
+              if len(candidates) != 1:
+                  raise SystemExit(f"Expected one LTW AAR, found: {[str(p) for p in candidates]}")
+              aar = candidates[0]
+
+          old = b"MojoLauncher"
+          new = b"Void Laucher"
+          if len(old) != len(new):
+              raise SystemExit("Brand replacement must preserve the native string length")
+
+          temp = aar.with_suffix(".patched.aar")
+          patched = []
+          with ZipFile(aar, "r") as src, ZipFile(temp, "w") as dst:
+              for item in src.infolist():
+                  data = src.read(item.filename)
+                  if item.filename.endswith(".so") and old in data:
+                      count = data.count(old)
+                      data = data.replace(old, new)
+                      patched.append((item.filename, count))
+                  dst.writestr(item, data)
+
+          if not patched:
+              temp.unlink(missing_ok=True)
+              raise SystemExit("LTW AAR contains no native .so with the expected MojoLauncher GL_VENDOR string")
+
+          os.replace(temp, aar)
+          print("Patched LTW native branding:")
+          for name, count in patched:
+              print(f"  {name}: {count} replacement(s)")
+          PY
+
       - name: Get Mesa
         uses: dawidd6/action-download-artifact@v6  
         continue-on-error: true
