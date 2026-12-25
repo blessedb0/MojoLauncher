@@ -19,6 +19,7 @@ import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.modding.optifine.OFDownloadPageScraper;
 import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
+import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.JSONUtils;
 import git.artdeell.mojo.utils.NotificationUtils;
@@ -76,7 +77,7 @@ public class InstanceInstaller implements ContextExecutorTask {
                     R.string.mcl_launch_downloading_progress, ProgressLayout.INSTANCE_INSTALL
             );
             wrapper.extraString = installerJar().getName();
-            DownloadUtils.ensureSha1(installerJar(), installerSha1, ()->{
+            VoidFileIntegrity.ensureSha1(installerJar(), installerSha1, ()->{
                 DownloadUtils.downloadFileMonitored(installerDownloadUrl(), installerJar(), buffer, wrapper);
             });
             ContextExecutor.execute(this);

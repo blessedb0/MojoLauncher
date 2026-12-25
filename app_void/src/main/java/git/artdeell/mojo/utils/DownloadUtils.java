@@ -11,6 +11,8 @@ import java.nio.charset.*;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.net.VoidHttpDownloader;
+import git.artdeell.voidlauncher.net.VoidFileIntegrity;
+import git.artdeell.voidlauncher.net.VoidVerificationException;
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.mojo.downloader.VerificationException;
 
@@ -83,29 +85,15 @@ public class DownloadUtils {
         return parseResult;
     }
 
-    private static boolean verifyFile(File file, String sha1) throws IOException {
-        return file.exists() && HashUtils.compareSHA1(file, sha1);
-    }
-
-    public static void ensureSha1(File outputFile, @Nullable String sha1, DownloadFunction downloadFunction) throws IOException {
-        // Skip if needed
-        if(sha1 == null) {
-            // If the file exists and we don't know it's SHA1, don't try to redownload it.
-            if(outputFile.exists()) return;
-            else {
-                downloadFunction.download();
-                return;
-            }
+    /** @deprecated New callers should use VoidFileIntegrity directly. */
+    @Deprecated
+    public static void ensureSha1(File outputFile, @Nullable String sha1,
+                                 DownloadFunction downloadFunction) throws IOException {
+        try {
+            VoidFileIntegrity.ensureSha1(outputFile, sha1, downloadFunction::download);
+        } catch (VoidVerificationException e) {
+            throw new VerificationException(e.getMessage());
         }
-
-        int attempts = 0;
-        boolean fileOkay = verifyFile(outputFile, sha1);
-        while (attempts < 5 && !fileOkay){
-            attempts++;
-            downloadFunction.download();
-            fileOkay = verifyFile(outputFile, sha1);
-        }
-        if(!fileOkay) throw new VerificationException("SHA1 verifcation failed after 5 download attempts");
     }
 
     /**

@@ -16,6 +16,8 @@ import git.artdeell.mojo.JAssetInfo;
 import git.artdeell.mojo.JAssets;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
+import git.artdeell.voidlauncher.net.VoidFileIntegrity;
+import git.artdeell.voidlauncher.net.VoidVerificationException;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
@@ -253,12 +255,12 @@ public class MoJsonDownloader extends Downloader {
             return targetFile;
         checkedCreateParentDirectory(targetFile);
         try {
-            DownloadUtils.ensureSha1(targetFile, LauncherPreferences.PREF_VERIFY_MANIFEST ? verInfo.sha1 : null, () -> {
+            VoidFileIntegrity.ensureSha1(targetFile, LauncherPreferences.PREF_VERIFY_MANIFEST ? verInfo.sha1 : null, () -> {
                 ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0,
                         R.string.newdl_downloading_metadata, targetFile.getName());
                 DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, verInfo.url, targetFile);
             });
-        }catch (VerificationException e) {
+        }catch (VoidVerificationException e) {
             if(DownloadMirror.isMirrored()) throw new MirrorTamperedException();
             else throw e;
         }
@@ -270,7 +272,7 @@ public class MoJsonDownloader extends Downloader {
         if(assetIndex == null || verInfo.assets == null) return null;
         File targetFile = new File(Tools.ASSETS_PATH, "indexes"+ File.separator + verInfo.assets + ".json");
         checkedCreateParentDirectory(targetFile);
-        DownloadUtils.ensureSha1(targetFile, assetIndex.sha1, ()-> {
+        VoidFileIntegrity.ensureSha1(targetFile, assetIndex.sha1, ()-> {
             ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_GAME, 0,
                     R.string.newdl_downloading_metadata, targetFile.getName());
             DownloadMirror.downloadFileMirrored(DownloadMirror.DOWNLOAD_CLASS_METADATA, assetIndex.url, targetFile);

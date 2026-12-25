@@ -15,6 +15,7 @@ import git.artdeell.mojo.modding.modpacks.api.modloader.LoaderInstaller;
 import git.artdeell.mojo.modding.modpacks.imagecache.ModIconCache;
 import git.artdeell.mojo.modding.modpacks.models.ModDetail;
 import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
+import git.artdeell.voidlauncher.net.VoidFileIntegrity;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.FileUtils;
 
@@ -81,7 +82,7 @@ public class ModpackInstaller {
 
         byte[] downloadBuffer = new byte[8192];
         try {
-            DownloadUtils.ensureSha1(modpackFile, versionHash, () -> {
+            VoidFileIntegrity.ensureSha1(modpackFile, versionHash, () -> {
                 DownloadUtils.downloadFileMonitored(versionUrl, modpackFile, downloadBuffer,
                         new VoidDownloaderProgressWrapper(R.string.modpack_download_downloading_metadata,
                                 ProgressLayout.INSTALL_MODPACK
