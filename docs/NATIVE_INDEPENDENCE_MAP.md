@@ -12,6 +12,7 @@ That file currently:
 
 - Adds the `mojoexec` source directory as the runtime bridge.
 - Reads and rewrites `mojoexec/mojoexec.c` to export VOID GLES environment variables.
+- Redirects GLFW's big-core affinity hook to the VOID-owned `void_runtime_make_big_core_affine()` implementation in `libvoidruntime.so`.
 - Reads and rewrites GLFW Android sources to apply the F3 monitor label, LTW EGL configuration, forward-compatible GLES context handling and a process-environment fallback.
 - Adds an EGL swap counter that reports submitted buffer swaps per second.
 - Applies these changes during CMake configuration, directly inside checked-out submodule working trees.
@@ -37,7 +38,9 @@ The preferred long-term outcome is a reproducible patch series with documented u
 
 ### 2. Replace the MojoExec runtime bridge
 
-Before replacement, map all uses of:
+The optional big-core affinity hook has now moved to `voidruntime/void_runtime_affinity.c`; GLFW no longer calls `mojoexec_make_bigcore_affine()` in the patched build. The remaining MojoExec uses still include EGL/Vulkan loader and render-spec behavior.
+
+Before full replacement, map all remaining uses of:
 
 - `mojoexec_renderspec`
 - `force_gles_context`
@@ -84,3 +87,8 @@ No runtime code or renderer behavior was changed in this documentation step. The
 ## Performance instrumentation update (2026-12-25)
 
 The native EGL swap-rate counter is now opt-in. CMake defines `VOID_ENABLE_FPS_COUNTER` with a default of `OFF`; the GLFW target receives the compile definition only when explicitly enabled. The injected `clock_gettime`, counter arithmetic and log call are wrapped in `#if defined(VOID_ENABLE_FPS_COUNTER)`. Normal builds therefore do not execute the timing code on every buffer swap. This removes measurement overhead; it does not itself increase the Minecraft renderer's intrinsic FPS.
+
+
+## Current code migration: CPU affinity (source-level, not yet build-validated)
+
+The application preference `PREF_BIG_CORE_AFFINITY` now calls `VoidRuntimeBridge.setBigCoreAffinityEnabled()`. The new `libvoidruntime.so` implements the native hook used by GLFW. It caches CPU frequency discovery once per process and attempts pinning only on the EGL context thread. The preference is not forced on, and the old MojoExec affinity source remains in the submodule but is no longer called by the app's GLFW integration. The migration must pass the full ABI build and device test before it is considered complete.

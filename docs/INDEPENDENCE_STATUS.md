@@ -39,6 +39,7 @@ The overall estimate is rounded to **22%** because the largest technical areas (
 - Added provenance, Android identity, package visibility and dependency migration audits.
 - Removed the non-essential NoBlocklist submodule and all known Gradle/settings/CMake references; normal Minecraft server blocklist behavior is restored.
 - Made the native EGL swap-rate counter opt-in (`VOID_ENABLE_FPS_COUNTER=OFF` by default), avoiding its per-frame timing overhead in normal builds.
+- Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
 
 ## Definition of 100%
 
