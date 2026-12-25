@@ -13,7 +13,7 @@ if(CCACHE_PROGRAM)
 	message(STATUS "Using ccache: ${CCACHE_PROGRAM}")
 endif()
 
-# ------ MojoExec ------
+# ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
 add_subdirectory(mojoexec)
 
@@ -30,9 +30,9 @@ if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
         [=[    mojoexec_renderspec.override_major_version = gles_version;
     if (setenv("VOID_FORCE_GLES_CONTEXT", use_gles ? "1" : "0", 1) != 0 ||
         setenv("VOID_GLES_VERSION", gles_version >= 3 ? "3" : "2", 1) != 0) {
-        printf("MojoExec: failed to export VOID GLES context settings\\n");
+        printf("VOID Runtime Bridge: failed to export GLES context settings\\n");
     } else {
-        printf("MojoExec: exported GLES context settings (enabled=%d, version %d)\\n", use_gles, gles_version);
+        printf("VOID Runtime Bridge: exported GLES context settings (enabled=%d, version %d)\\n", use_gles, gles_version);
     }]=]
         VOID_MOJOEXEC_CONTENT
         "${VOID_MOJOEXEC_CONTENT}")
@@ -41,7 +41,7 @@ if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
     message(FATAL_ERROR "VOID GLES fix: failed to export native renderer settings from MojoExec")
 endif()
 file(WRITE "${VOID_MOJOEXEC_SOURCE}" "${VOID_MOJOEXEC_CONTENT}")
-message(STATUS "VOID: MojoExec exports GLES settings to the process environment")
+message(STATUS "VOID: runtime bridge exports GLES settings to the process environment")
 
 # Give Minecraft's F3 display entry the actual VOID monitor identity.
 # The Android backend exposes one synthetic monitor; its name is read by
