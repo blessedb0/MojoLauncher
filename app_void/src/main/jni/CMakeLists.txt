@@ -300,14 +300,14 @@ message(STATUS "VOID: GLFW GLES context selection uses VOID process configuratio
 # System ANGLE keeps the MojoExec namespace path until the namespace backend is replaced.
 set(VOID_GLFW_GLES_CLIENT_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/glfw-void-gles-client-loader.patch")
 execute_process(
-    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --reverse --check "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --reverse --check "${VOID_GLFW_GLES_CLIENT_PATCH_FILE}"
     RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_ALREADY_APPLIED
     OUTPUT_QUIET
     ERROR_QUIET
 )
 if(NOT VOID_GLFW_EGL_LOADER_PATCH_ALREADY_APPLIED EQUAL 0)
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --check "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --check "${VOID_GLFW_GLES_CLIENT_PATCH_FILE}"
         RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_CHECK
         OUTPUT_QUIET
         ERROR_QUIET
@@ -316,11 +316,11 @@ if(NOT VOID_GLFW_EGL_LOADER_PATCH_ALREADY_APPLIED EQUAL 0)
         message(FATAL_ERROR "VOID GLES client patch does not apply to the pinned GLFW revision")
     endif()
     execute_process(
-        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply "${VOID_GLFW_GLES_CLIENT_PATCH_FILE}"
         RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_RESULT
     )
     if(NOT VOID_GLFW_EGL_LOADER_PATCH_RESULT EQUAL 0)
-        message(FATAL_ERROR "Failed to apply VOID EGL loader patch")
+        message(FATAL_ERROR "Failed to apply VOID GLES client patch")
     endif()
 endif()
 message(STATUS "VOID: GLFW can acquire the GLES client through the VOID runtime bridge")
