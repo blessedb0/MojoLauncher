@@ -189,7 +189,7 @@ public final class InstanceContentManager {
                     if (query.isEmpty()) return;
                     String url = "https://api.modrinth.com/v2/search?query="
                             + java.net.URLEncoder.encode(query, "UTF-8")
-                            + "&facets=" + java.net.URLEncoder.encode("[[\\"project_type:" + type + "\\"]]", "UTF-8")
+                            + "&facets=" + java.net.URLEncoder.encode("[[\"project_type:" + type + "\"]]", "UTF-8")
                             + "&limit=5";
                     connection = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
                     connection.setConnectTimeout(8000);
