@@ -145,10 +145,10 @@ diff --git a/mojoexec.c b/mojoexec.c
 +    egl_use_bypass = use_bypass;
 +    void* preload_handle = mojoexec_acq_egl_handle();
 +    if(!preload_handle) {
-+        printf("MojoExec: Failed to load EGL: %s\n", dlerror());
++        printf("VOID Runtime: Failed to load EGL: %s\n", dlerror());
 +        return false;
 +    }
-+    printf("MojoExec: Loaded EGL %s (mojoexec namespace: %b)\n", native_egl_path, egl_use_bypass);
++    printf("VOID Runtime: Loaded EGL %s (VOID linker namespace: %b)\n", native_egl_path, egl_use_bypass);
 +    return true;
 +}
 +
