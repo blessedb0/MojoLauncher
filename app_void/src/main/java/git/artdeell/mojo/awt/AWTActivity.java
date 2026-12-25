@@ -21,7 +21,7 @@ import com.kdt.LoggerView;
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.mojo.Logger;
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.SingleTapConfirm;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.keyboard.TouchCharInput;
@@ -180,7 +180,7 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
                 File jarFile = new File(jarPath);
                 startModInstaller(jarFile, javaArgs);
             }else {
-                MojoApplication.sExecutorService.execute(()->startModInstallerWithUri(resourceUri, javaArgs));
+                VoidApplication.sExecutorService.execute(()->startModInstallerWithUri(resourceUri, javaArgs));
             }
             if(extras.getBoolean("openLogOutput", false)) openLogOutput(null);
         } catch (Throwable th) {
