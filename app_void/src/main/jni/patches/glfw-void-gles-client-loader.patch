@@ -26,7 +26,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -28,6 +28,7 @@
+@@ -28,8 +28,9 @@
  #include "internal.h"
  
  #include <stdlib.h>
@@ -36,7 +36,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  
  
  //////////////////////////////////////////////////////////////////////////
-@@ -134,3 +135,5 @@
+@@ -134,4 +135,6 @@
  void* _glfwLoadEglAndroid(void) {
 -
 -    return mojoexec_acq_egl_handle();
