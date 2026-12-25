@@ -10,7 +10,7 @@ import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.awt.AWTActivity;
 import git.artdeell.mojo.LauncherActivity;
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -114,7 +114,7 @@ public class InstanceInstaller implements ContextExecutorTask {
 
     public void start() {
         ProgressLayout.setProgress(ProgressLayout.INSTANCE_INSTALL, 0);
-        MojoApplication.sExecutorService.execute(()->{
+        VoidApplication.sExecutorService.execute(()->{
             try {
                 threadedStart();
             }catch (Exception e) {
