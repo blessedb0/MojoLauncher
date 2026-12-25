@@ -1,0 +1,103 @@
+# VOID Native Runtime Bridge — replacement specification
+
+Updated: 2026-12-25
+
+## Purpose
+
+Define the smallest stable VOID-owned JNI/C interface that can replace the current MojoExec bridge without changing renderer behavior. This document is a design and call-site inventory, not an implementation claim.
+
+## Current Java contract
+
+The app imports `git.artdeell.mojoexec.MojoExec` from the MojoExec submodule through its JNI bindings. The currently declared native methods are:
+
+| Java method | Current role | Migration requirement |
+|---|---|---|
+| `prepareEgl(String eglPath, boolean useBypass, boolean useGles, int glesVersion)` | Stores EGL library path, optionally obtains Android primary linker namespace, preloads EGL, and sets GLES flags | Preserve exact boolean/error behavior, namespace handling, and EGL preload ordering |
+| `setDisplayParams(int width, int height, float hz)` | Stores display dimensions and refresh rate | Preserve values and units; do not derive or modify screen resolution |
+| `configureCustomVulkanDriver(String libraryName, String librarySearchPath)` | Configures custom Vulkan driver | Trace callers and loader behavior before replacement |
+| `setQglConfigPath(String configPath)` | Sets QGL config path | Trace callers and path lifetime |
+| `preloadVulkan()` | Preloads Vulkan | Preserve loader namespace and error semantics |
+| `setNativeLibraryDir(String dir)` | Stores native library directory | Preserve path lifetime and ownership |
+| `setUseBigCoreAffinity(boolean enable)` | Controls big-core CPU affinity | Preserve optional behavior; verify device policy and permissions |
+
+## Native render-spec contract
+
+The current C header exposes a process-global structure:
+
+```c
+typedef struct {
+    int force_gles_context;
+    int override_major_version;
+    int disp_width;
+    int disp_height;
+    float disp_hz;
+} mojoexec_renderspec_t;
+```
+
+Current observed consumers:
+- GLFW Android window creation reads `force_gles_context` and `override_major_version`.
+- VOID's CMake integration exports GLES settings to process environment variables to handle Android linker namespace separation.
+- Display dimensions and refresh rate are populated by `setDisplayParams`; all consumers must be traced before deciding whether the fields can be removed.
+- SDL is linked against the MojoExec target in the current native CMake graph.
+
+## Important behavior in the current implementation
+
+- `prepareEgl` copies the Java EGL path into native-owned storage.
+- With namespace bypass enabled, it requires a primary Android linker namespace before continuing.
+- It opens the EGL library with `RTLD_LOCAL | RTLD_NOW`.
+- It sets the GLES force/version fields only after EGL preload succeeds.
+- `setDisplayParams` writes width, height and refresh rate directly; it currently has no validation.
+- The current source logs the upstream component name. VOID may replace product-facing logs only after the new implementation is integrated and diagnostics remain useful.
+
+## Proposed VOID-owned API
+
+Use a new package and symbol namespace; do not create a second class with the old fully-qualified name.
+
+Java API candidate:
+- `git.artdeell.voidruntime.VoidRuntimeBridge`
+
+C API candidate:
+- `void_runtime_bridge.h`
+- `void_runtime_bridge.c`
+- `void_runtime_renderspec_t`
+
+Initial migration should use a compatibility adapter so existing renderer classes can be moved one call site at a time. Keep the old JNI library loaded until every caller and native dependency has moved. Do not change the renderer selection flow during this migration.
+
+## Required call-site audit before implementation
+
+Search the complete app and native source for every invocation/declaration of:
+- `MojoExec.`
+- `mojoexec_renderspec`
+- `mojoexec_acq_egl_handle`
+- `mojoexec_acq_vulkan_handle`
+- `mojoexec_native_dir`
+- `make_bigcore_affine`
+- `configureCustomVulkanDriver`
+- `setQglConfigPath`
+- `preloadVulkan`
+- `setUseBigCoreAffinity`
+
+For each call, record caller, thread, initialization order, native library load order, and failure handling. Search must include Java/Kotlin, C/C++, CMake, Gradle, JNI registration and dynamically loaded libraries.
+
+## Migration sequence
+
+1. Finish the call-site and symbol audit; record every native symbol exported/consumed by the submodule.
+2. Identify which functions are generic Android loader functionality and which depend on Mojo-specific code or patches.
+3. Implement VOID-owned C interface and Java wrapper without changing existing call sites.
+4. Add a temporary adapter that forwards to the existing MojoExec implementation, allowing side-by-side comparison.
+5. Move one function at a time, starting with display parameter storage and native library directory storage; move EGL/Vulkan namespace handling only after ABI and loader behavior are fully understood.
+6. Build all supported ABIs and test LTW, GL4ES, Vulkan/Zink where supported, login-to-world startup, window resize, display metrics, and F3.
+7. Remove the MojoExec submodule only after no app/native references or unresolved dynamic symbols remain and the new bridge passes device tests.
+
+## Non-goals and safety rails
+
+- Do not replace EGL or Vulkan loading with a simplistic `dlopen` wrapper.
+- Do not remove Android linker namespace handling without proving it is unnecessary on supported Android versions.
+- Do not change display width/height or refresh rate as part of this migration.
+- Do not rename the app's Java package or Android application ID in this workstream.
+- Do not remove upstream notices or copy code without confirming license and redistribution permissions.
+- Do not claim independence based only on a new package name or a successful compile.
+
+## Current conclusion
+
+MojoExec is not a disposable label or unused library. It provides real JNI and native loader behavior. A VOID-owned replacement is feasible as a staged migration, but a safe replacement requires the complete caller/symbol map and ABI tests. No runtime source was changed as part of this specification.
