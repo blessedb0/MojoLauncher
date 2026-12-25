@@ -1,60 +1,55 @@
 <div align="center">
 
-<img src="assets/void-mark.svg" width="104" alt="VOID Launcher">
+<img src="assets/void-mark.svg" width="88" alt="VOID Launcher">
 
-# VOID Launcher
+# Void Laucher
 
-**Minecraft: Java Edition on Android.**
+**Minecraft: Java Edition • Android**
 
-An open-source Android launcher focused on a distinctive monochrome interface, instance management and an integrated content experience.
+An Android launcher for Minecraft Java, with its own visual identity, instance management and a mobile-focused experience.
 
-[Português](README.md) · [Downloads](#downloads) · [Installation](#installation) · [Building](#building) · [License](#license)
+[Português](README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
-[![License](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](LICENSE)
+[![Main branch](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-lightgrey.svg)](LICENSE)
 
 </div>
 
 ---
 
-## About
+## Overview
 
-**VOID Launcher** is an Android application for running Minecraft: Java Edition. Its current implementation combines original VOID features with adapted and third-party components. The project is progressively replacing inherited implementation details with maintained VOID modules.
+**Void Laucher** is an Android project for installing, organizing and running Minecraft: Java Edition on mobile devices. Its interface uses a monochrome visual language focused on clarity, quick navigation and customization.
+
+The codebase combines original VOID implementations, adapted code from earlier projects and third-party libraries. Technical independence is ongoing; each component retains its applicable credits and license obligations.
 
 ## Features
 
-- VOID monochrome interface.
 - Minecraft instance and version management.
-- Integrated catalog for mods, shaders, resource packs and modpacks.
-- Mod-loader installation flows where supported by the selected Minecraft version.
+- Compatible loader installation, including Fabric, Quilt and Forge.
+- Integrated catalog for mods, modpacks, shaders and resource packs.
+- Per-instance installed-content management.
 - Customizable touch controls.
-- Android rendering and runtime integration.
+- Android renderer and runtime integration.
 
-Compatibility and performance depend on the device, GPU, driver and Minecraft version.
+Compatibility depends on Minecraft version, device, GPU, drivers and selected components. Not every combination is supported.
 
 ## Downloads
 
-**Testing APK builds:**
+**Published versions:** visit [Releases](https://github.com/blessedb0/VoidLauncher/releases) and choose the APK for the version you want.
 
+**Testing builds:**
 1. Open [GitHub Actions](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml?query=branch%3Avoid-launcher).
-2. Select the latest run marked **Success** on `void-launcher`.
+2. Select the latest run with **Success** on the `void-launcher` branch.
 3. Under **Artifacts**, download `app-debug` for the full APK.
 4. Extract the ZIP and install the APK on Android.
 
-The `app-debug-noruntime` artifact does not include the bundled runtime and is not recommended for most users.
+The `app-debug-noruntime` variant does not include the Java runtime and is not recommended for most installations. Actions artifacts are temporary and may expire.
 
-> Actions artifacts are test builds and may expire. Stable versions are published under [Releases](https://github.com/blessedb0/VoidLauncher/releases).
+Only install APKs published by this repository. Test builds may contain bugs and should not be considered stable releases.
 
-## Installation
-
-1. Download the `app-debug` artifact or a release APK.
-2. Extract the artifact ZIP if necessary.
-3. Open the APK on Android and allow installation when prompted.
-4. Launch VOID and follow the in-app instructions.
-
-Only install APKs obtained from this official repository. Test builds may contain bugs.
-
-## Building
+## Development
 
 ### Requirements
 
@@ -62,7 +57,7 @@ Only install APKs obtained from this official repository. Test builds may contai
 - JDK 17.
 - Android SDK (compile SDK 36).
 - Android NDK 29.0.14206865.
-- The Gradle Wrapper included in this repository.
+- The included Gradle Wrapper.
 
 ### Clone
 
@@ -70,17 +65,12 @@ Only install APKs obtained from this official repository. Test builds may contai
 git clone --recurse-submodules https://github.com/blessedb0/VoidLauncher.git
 cd VoidLauncher
 git checkout void-launcher
-```
-
-Initialize or update submodules:
-
-```bash
 git submodule update --init --recursive
 ```
 
-### Build the full debug APK
+### Build the development APK
 
-Linux or macOS:
+Linux/macOS:
 
 ```bash
 ./gradlew :app_void:assembleFullDebug
@@ -89,7 +79,7 @@ Linux or macOS:
 Windows:
 
 ```powershell
-.\\gradlew.bat :app_void:assembleFullDebug
+.\gradlew.bat :app_void:assembleFullDebug
 ```
 
 Output:
@@ -106,31 +96,27 @@ Build without the bundled runtime:
 
 ## Repository layout
 
-| Path | Purpose |
+| Directory | Responsibility |
 | --- | --- |
-| `.github/workflows/` | Build automation and CI |
-| `app_void/` | Android application |
-| `assets/` | VOID visual assets |
-| `glfw/`, `sdl/`, `mojoexec/`, `NoBlocklist/` | Native and compatibility components currently used by the build |
-| `forge_installer/` | Forge installation component |
-| `gradle/` | Gradle wrapper and build configuration |
-
-Some components are external or derived and retain their own upstream licenses and notices. See [third-party notices](app_void/src/main/assets/licenses) and [LICENSE](LICENSE).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Before changing runtime, rendering, native integration or dependency code, document the affected call paths and verify both build and launch behavior.
+| `app_void/` | Android application and primary integration |
+| `assets/` | Visual identity and resources |
+| `.github/workflows/` | CI and build automation |
+| `glfw/`, `sdl/`, `mojoexec/` | Native and platform components |
+| `forge_installer/`, `NoBlocklist/` | Supporting components |
+| `gradle/` | Wrapper and build configuration |
 
 ## Bug reports
 
-Use [Issues](https://github.com/blessedb0/VoidLauncher/issues). Include the device model, Android version, VOID build, Minecraft version and loader, and reproducible steps. Remove personal information, tokens and account details from logs.
+Open an [Issue](https://github.com/blessedb0/VoidLauncher/issues) and include the device model, Android version, VOID build, Minecraft version, loader and reproducible steps. Remove tokens, passwords, email addresses and personal data from logs.
 
-## Credits and licensing
+## Licensing and credits
 
-VOID is being developed as an independent project while it still contains adapted code and third-party components from earlier open-source projects. Required copyright notices, attribution and license texts must remain with the relevant code.
+This project still contains adapted components and external dependencies. Applicable copyright notices, license texts and attributions must remain with their respective components.
 
-- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) — upstream source for components still being replaced or maintained.
-- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) — upstream ancestry of certain components.
-- [GNU LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html) — see [LICENSE](LICENSE) and the notices shipped with each component.
+See [LICENSE](LICENSE), notices in `app_void/src/main/assets/licenses` and the [independence audit](docs/INDEPENDENCE_AUDIT.md).
 
-Minecraft is a trademark of Mojang Studios. VOID is not affiliated with or endorsed by Mojang Studios or Microsoft.
+Upstream projects and references:
+- [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
+- [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)
+
+Minecraft is a trademark of Mojang Studios. Void Laucher is not affiliated with, associated with or endorsed by Mojang Studios or Microsoft.
