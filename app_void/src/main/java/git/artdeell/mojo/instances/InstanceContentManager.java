@@ -169,8 +169,83 @@ public final class InstanceContentManager {
                     : git.artdeell.mojo.R.drawable.void_content_shader;
             view.setImageResource(fallback);
             String iconUrl = readIconUrl(file);
-            view.setTag(iconUrl);
-            if (iconUrl == null || iconUrl.isEmpty()) return;
+            // Use the file path as the recycled-view token. Existing installations often
+            // predate VOID metadata, so resolve their project icon from Modrinth in background.
+            view.setTag(file.getAbsolutePath());
+            if (iconUrl == null || iconUrl.isEmpty()) {
+                resolveLegacyIcon(file, category, view);
+                return;
+            }
+            loadIcon(iconUrl, view);
+        }
+
+        private void resolveLegacyIcon(File file, int category, android.widget.ImageView view) {
+            final String fileToken = file.getAbsolutePath();
+            new Thread(() -> {
+                java.net.HttpURLConnection connection = null;
+                try {
+                    String type = category == 0 ? "mod" : category == 1 ? "resourcepack" : "shader";
+                    String query = searchName(file.getName());
+                    if (query.isEmpty()) return;
+                    String url = "https://api.modrinth.com/v2/search?query="
+                            + java.net.URLEncoder.encode(query, "UTF-8")
+                            + "&facets=" + java.net.URLEncoder.encode("[[\\"project_type:" + type + "\\"]]", "UTF-8")
+                            + "&limit=5";
+                    connection = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(10000);
+                    connection.setRequestProperty("User-Agent", "VoidLauncher/1.0 (instance content icons)");
+                    try (java.io.InputStream input = connection.getInputStream();
+                         java.io.InputStreamReader reader = new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8)) {
+                        com.google.gson.JsonObject result = new com.google.gson.JsonParser().parse(reader).getAsJsonObject();
+                        com.google.gson.JsonArray hits = result.getAsJsonArray("hits");
+                        if (hits == null || hits.size() == 0) return;
+                        String iconUrl = null;
+                        String title = null;
+                        String projectId = null;
+                        for (int i = 0; i < hits.size(); i++) {
+                            com.google.gson.JsonObject hit = hits.get(i).getAsJsonObject();
+                            if (!hit.has("icon_url") || hit.get("icon_url").isJsonNull()) continue;
+                            iconUrl = hit.get("icon_url").getAsString();
+                            title = hit.has("title") ? hit.get("title").getAsString() : null;
+                            projectId = hit.has("project_id") ? hit.get("project_id").getAsString() : null;
+                            break;
+                        }
+                        if (iconUrl == null) return;
+                        String baseName = file.getName().endsWith(".disabled")
+                                ? file.getName().substring(0, file.getName().length() - ".disabled".length())
+                                : file.getName();
+                        File metadata = new File(file.getParentFile(), baseName + ".void-meta.json");
+                        com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+                        if (projectId != null) json.addProperty("projectId", projectId);
+                        if (title != null) json.addProperty("title", title);
+                        json.addProperty("projectType", type);
+                        json.addProperty("iconUrl", iconUrl);
+                        try (java.io.FileOutputStream output = new java.io.FileOutputStream(metadata)) {
+                            output.write(json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                        String resolved = iconUrl;
+                        main.post(() -> {
+                            if (fileToken.equals(view.getTag())) loadIcon(resolved, view);
+                        });
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+            }).start();
+        }
+
+        private String searchName(String fileName) {
+            String name = fileName;
+            if (name.endsWith(".jar.disabled")) name = name.substring(0, name.length() - ".jar.disabled".length());
+            else if (name.endsWith(".jar") || name.endsWith(".zip")) name = name.substring(0, name.lastIndexOf('.'));
+            name = name.replace('_', ' ').replace('-', ' ').replace('.', ' ');
+            name = name.replaceAll("(?i)\\b(fabric|forge|neoforge|quilt|mc)\\b.*$", "").trim();
+            return name;
+        }
+
+        private void loadIcon(String iconUrl, android.widget.ImageView view) {
             File cacheDir = new File(context.getCacheDir(), "void-content-icons");
             if (!cacheDir.exists()) cacheDir.mkdirs();
             String key = Integer.toHexString(iconUrl.hashCode()) + ".img";
@@ -179,6 +254,7 @@ public final class InstanceContentManager {
                 android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(cached.getAbsolutePath());
                 if (bitmap != null) { view.setImageBitmap(bitmap); return; }
             }
+            final String iconToken = (String) view.getTag();
             new Thread(() -> {
                 java.io.InputStream input = null;
                 try {
@@ -194,7 +270,7 @@ public final class InstanceContentManager {
                         bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output);
                     }
                     main.post(() -> {
-                        if (iconUrl.equals(view.getTag())) view.setImageBitmap(bitmap);
+                        if (iconToken.equals(view.getTag()) || iconUrl.equals(view.getTag())) view.setImageBitmap(bitmap);
                     });
                 } catch (Exception ignored) {
                 } finally {
