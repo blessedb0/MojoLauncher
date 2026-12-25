@@ -27,7 +27,7 @@ import androidx.core.content.res.ResourcesCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.authenticator.AuthType;
 import git.artdeell.mojo.authenticator.BackgroundLogin;
@@ -140,7 +140,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     }
 
     private void reload() {
-        MojoApplication.sExecutorService.execute(()->{
+        VoidApplication.sExecutorService.execute(()->{
             try {
                 Accounts accounts = Accounts.load();
                 Tools.runOnUiThread(()->refresh(accounts));
