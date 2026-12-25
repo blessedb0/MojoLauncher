@@ -18,7 +18,7 @@ import git.artdeell.mojo.instances.profcompat.ProfileWatcher;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.modding.optifine.OFDownloadPageScraper;
-import git.artdeell.mojo.progresskeeper.DownloaderProgressWrapper;
+import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.JSONUtils;
 import git.artdeell.mojo.utils.NotificationUtils;
@@ -72,7 +72,7 @@ public class InstanceInstaller implements ContextExecutorTask {
     public void threadedStart() throws IOException {
         try {
             final byte[] buffer = new byte[8192];
-            final DownloaderProgressWrapper wrapper = new DownloaderProgressWrapper(
+            final DownloaderProgressWrapper wrapper = new VoidDownloaderProgressWrapper(
                     R.string.mcl_launch_downloading_progress, ProgressLayout.INSTANCE_INSTALL
             );
             wrapper.extraString = installerJar().getName();
