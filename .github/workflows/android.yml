@@ -25,6 +25,7 @@ jobs:
           submodules: true
 
       - name: Refresh existing release descriptions
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 .github/scripts/update_release_notes.py
