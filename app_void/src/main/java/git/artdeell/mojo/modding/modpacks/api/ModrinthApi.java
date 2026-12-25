@@ -230,6 +230,20 @@ public class ModrinthApi implements ModpackApi{
         File destinationDirectory = new File(instance.getGameDirectory(), folder);
         git.artdeell.mojo.utils.FileUtils.ensureDirectory(destinationDirectory);
         File destination = new File(destinationDirectory, fileName);
+        // Keep Modrinth identity beside the installed file so the instance manager can show its real icon.
+        com.google.gson.JsonObject voidMetadata = new com.google.gson.JsonObject();
+        voidMetadata.addProperty("projectId", detail.id);
+        voidMetadata.addProperty("title", detail.title);
+        voidMetadata.addProperty("projectType", projectType);
+        if (detail.imageUrl != null && !detail.imageUrl.isEmpty())
+            voidMetadata.addProperty("iconUrl", detail.imageUrl);
+        File metadataFile = new File(destinationDirectory, fileName + ".void-meta.json");
+        try (java.io.FileOutputStream metadataOutput = new java.io.FileOutputStream(metadataFile)) {
+            metadataOutput.write(voidMetadata.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            metadataOutput.getFD().sync();
+        } catch (IOException metadataError) {
+            android.util.Log.w("VoidStore", "Could not save content metadata", metadataError);
+        }
         File temporary = new File(destinationDirectory, fileName + ".download");
         java.net.URLConnection connection = fileUrl.openConnection();
         connection.setConnectTimeout(15000);
