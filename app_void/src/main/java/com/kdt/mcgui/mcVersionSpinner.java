@@ -22,7 +22,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import git.artdeell.mojo.R;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -99,7 +99,7 @@ public class mcVersionSpinner extends ExtendedTextView {
 
     /** Reload profiles from the file, forcing the spinner to consider the new data */
     public void reloadProfiles() {
-        MojoApplication.sExecutorService.execute(()->{
+        VoidApplication.sExecutorService.execute(()->{
             try {
                 final Instances instances = Instances.loadDisplay();
                 Tools.runOnUiThread(()->applyInstances(instances));
