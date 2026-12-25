@@ -57,3 +57,10 @@ void_runtime_vulkan_config_t void_runtime_get_vulkan_config(void)
     pthread_mutex_unlock(&g_vulkan_config_mutex);
     return config;
 }
+
+
+int void_runtime_has_custom_vulkan_driver(void)
+{
+    const void_runtime_vulkan_config_t config = void_runtime_get_vulkan_config();
+    return config.driver_library != NULL && config.driver_library[0] != '\0';
+}

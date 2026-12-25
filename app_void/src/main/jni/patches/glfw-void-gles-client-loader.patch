@@ -45,3 +45,24 @@ diff --git a/src/android_init.c b/src/android_init.c
 +        return handle;
 +    return mojoexec_acq_egl_handle();
  }
+diff --git a/src/android_init.c b/src/android_init.c
+--- a/src/android_init.c
++++ b/src/android_init.c
+@@ -28,8 +28,9 @@
+ #include "internal.h"
+ 
+ #include <stdlib.h>
+ #include <string.h>
+ #include <mojoexec.h>
+ #include "void_runtime_gles_client.h"
++#include "void_runtime_vulkan_config.h"
+ 
+ 
+ //////////////////////////////////////////////////////////////////////////
+@@ -128,7 +129,9 @@
+ void* _glfwLoadVulkanDriverAndroid(void) {
+-
++    if (!void_runtime_has_custom_vulkan_driver())
++        return NULL; /* Let GLFW load Android's system Vulkan loader. */
+     return mojoexec_acq_vulkan_handle();
+ }
