@@ -10,7 +10,7 @@ import androidx.activity.result.contract.ActivityResultContract;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -28,7 +28,7 @@ public class OpenDocumentWithExtension extends ActivityResultContract<Object, Ur
      */
     public OpenDocumentWithExtension(String extension) {
         // Who would have thought that loading the MIME map takes a significant amount of time?
-        extensionMimeTypeFuture = MojoApplication.sExecutorService.submit(()->{
+        extensionMimeTypeFuture = VoidApplication.sExecutorService.submit(()->{
             String extensionMimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
             if(extensionMimeType == null) extensionMimeType = "*/*";
             return extensionMimeType;
