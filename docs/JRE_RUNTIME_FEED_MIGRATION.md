@@ -80,3 +80,42 @@ Do not point production clients at a guessed VOID URL, remove the old trust key,
 - Signing private key ownership and build reproducibility: not established.
 - Android build and device tests: not run.
 - Independence estimate: unchanged at 23%.
+
+## Java 8 packaged runtime — separate provenance audit
+
+The Java 8 payload used by the **full** Gradle flavor is independent of the Java 17/21/25 in-app updater above.
+
+### Exact artifact currently consumed
+
+- Repository: `MojoLauncher/android-openjdk-build-multiarch`, a public fork of `PojavLauncherTeam/android-openjdk-build-multiarch`; GitHub metadata identifies the upstream parent as `BoardwalkApp/boardwalk2-openjdk-build`.
+- Build branch: `buildjre8`.
+- Release: mutable tag `rolling`, asset `jre8-pojav.zip`.
+- Current observed release asset SHA-256: `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`.
+- Asset size at audit time: 29,105,721 bytes.
+- The SHA-256 matches the value already pinned in `app_void/build.gradle`. This is an important integrity check: the build fails if the downloaded ZIP does not match that digest. The digest does not prove that the runtime is VOID-built or that the upstream build is reproducible.
+
+### What the upstream workflow actually does
+
+The upstream workflow builds four Android architectures (`aarch64`, `aarch32`, `x86_64`, `x86`) in separate matrix jobs, then combines their JRE archives into `jre8-pojav.zip`.
+
+The build scripts show that:
+- `clonejdk.sh` clones `openjdk/jdk8u` for 64-bit and x86 builds, and `openjdk/aarch32-port-jdk8u` for 32-bit ARM. These are shallow clones without an explicit commit SHA, so the source revision can move between workflow runs.
+- Android-specific patches are stored in the fork's `patches/` directory. The build applies the general Android patch, branding patch and architecture-specific patch.
+- The Android CI workflow runs on Ubuntu 24.04 and builds each architecture separately before repacking.
+- `repackjre.sh` constructs a universal archive and four architecture-specific `bin-*.tar.xz` archives; it writes the GitHub workflow commit SHA into the resulting `version` file.
+- The release job uploads the archive to the mutable `rolling` release only when the workflow runs in the MojoLauncher repository on branch `buildjre8`.
+- The upstream workflow uses GitHub-hosted Actions and third-party actions. Its build scripts and patches are public and can be reviewed, but the current Gradle consumer downloads only the final ZIP.
+
+### Important reproducibility and trust gaps
+
+1. The consumer checksum pins one known ZIP, but the upstream build does not pin the OpenJDK source commit in `clonejdk.sh`. A future upstream workflow run can therefore build a different source revision.
+2. The Gradle URL points to a mutable `rolling` release. The checksum protects this app build from silently accepting a changed asset, but an update requires a deliberate checksum review.
+3. `buildjdk.sh` runs `git apply --reject ... || echo` for its patch series. Patch failures may be logged and the build continues; a reproducible VOID pipeline should fail immediately if a required patch does not apply cleanly.
+4. The fork repository metadata reports no declared repository license. OpenJDK and every included/modified component retain their own licensing obligations; review the exact upstream files and notices before reusing scripts or patches.
+5. The release ZIP's digest and filename do not provide a source-to-binary attestation. A VOID pipeline should publish the source commit, patch hashes, toolchain/NDK revisions, build options, archive manifest and final SHA-256 together.
+
+### Recommended migration design
+
+Do not copy the Mojo/Pojav repository wholesale into VOID. Instead, use the official OpenJDK source repositories and the existing Android build patches as an audit reference. Reconstruct the build pipeline in a VOID-owned repository or CI workflow, pin every OpenJDK commit and toolchain input, make patch application strict, and produce the same runtime directory layout expected by `components/jre`. Keep the existing known-good ZIP/checksum as the compatibility baseline until a VOID-built replacement has passed archive comparison, Java startup, Minecraft launch and all four ABI packaging checks.
+
+This Java 8 build is a substantial independent deliverable. It is not safe to replace the existing Gradle URL with a new URL until the VOID build and migration checks pass.
