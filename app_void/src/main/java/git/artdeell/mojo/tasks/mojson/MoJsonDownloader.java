@@ -305,7 +305,7 @@ public class MoJsonDownloader extends Downloader {
 
         try {
             if (assetManager != null)
-                VoidRuntimeUpdateCoordinator.installNewJreIfNeeded(assetManager, verInfo);
+                VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded(assetManager, verInfo);
         }catch (IOException e) {
             throw new PresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_2);
         }

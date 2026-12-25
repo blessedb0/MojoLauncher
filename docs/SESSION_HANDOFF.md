@@ -340,3 +340,17 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - CI workflow path filters now include app resources, manifest, Gradle and app license notices, in addition to Java files.
 - CI passed: GitHub Actions run `51859529480`, commit `00342578464868e64fc7d767ed76f036712f292b`; `gradle :app_void:testFullDebugUnitTest` reported `BUILD SUCCESSFUL` in 37 seconds. This covers Java compilation and app resource processing used by the unit-test task. No APK assembly, CMake/NDK build or Android device test was performed.
 - Independence estimate held at **29% overall**, **45% Java layer** until CI confirms the resource merge/compilation.
+
+
+## Current continuation point — 2026-12-25, removal of unused runtime/progress facades
+
+- Code commit: `36862e68d94fbe9a0ff2d2fdc9f1aed64e7b2c0f`.
+- GitHub Actions run `51862322298` passed; `gradle :app_void:testFullDebugUnitTest` completed with `BUILD SUCCESSFUL`. No APK assembly, CMake/NDK build or Android device test was performed.
+- Migrated the last active legacy progress consumer in `AccountSpinner` to `VoidProgressManager.waitUntilDone`.
+- Removed unreferenced compatibility facades `ProgressKeeper`, `ProgressListener`, `TaskCountListener`, `DownloaderProgressWrapper`, `NewJREUtil`, `SignatureCheckUtil`, `MultiRTUtils` and `multirt.Runtime`.
+- Removed the unused nested `Tools.DownloaderFeedback` API and old monitored-download overload from `DownloadUtils`. Active call sites already implement/use `VoidDownloadFeedback`.
+- Preserved the active runtime-management UI classes `MultiRTConfigDialog`, `RTRecyclerViewAdapter` and `RTSpinnerAdapter`; they use VOID runtime manager/descriptor APIs directly.
+- Renamed the runtime updater entry point to `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded`; `MoJsonDownloader` calls it directly. No `NewJREUtil` class remains.
+- The compatibility cleanup does not affect the runtime distribution feed/certificate, which remain MojoLauncher-hosted; Java 8 APK runtime packaging is also still external.
+- Independence estimate held at **29% overall**, **45% Java application layer** pending the next validated batch.
+- Next: continue the source-level audit of legacy download/cache/integrity helpers. Retain `DownloadUtils` methods still used by active install/store/game-download paths; avoid replacing a facade that still backs functional consumers without a tested alternative.

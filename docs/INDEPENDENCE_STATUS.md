@@ -28,7 +28,7 @@ The overall estimate is rounded to **29%** because the largest technical areas (
 - Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure. The two PojavLauncherTeam portrait SDP/SSP resource artifacts no longer resolve through Gradle; their landscape fallback dimensions are now local resources with the Intuit MIT notice preserved.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
-- Runtime distribution: the deprecated `NewJREUtil` facade now delegates to `VoidRuntimeUpdateCoordinator`, but that coordinator intentionally still points at the MojoLauncher JRE feed and verifies artifacts using the MojoLauncher certificate.
+- Runtime distribution implementation is owned by `VoidRuntimeUpdateCoordinator`, `VoidRuntimeDownloader` and `VoidRuntimeSignatureVerifier`; the old `NewJREUtil` and `SignatureCheckUtil` entry points were removed after the caller audit. The feed and signing certificate remain MojoLauncher-hosted.
 
 ## Completed separation work (not yet equivalent to full independence)
 
@@ -40,7 +40,7 @@ The overall estimate is rounded to **29%** because the largest technical areas (
 - Removed the non-essential NoBlocklist submodule and all known Gradle/settings/CMake references; normal Minecraft server blocklist behavior is restored.
 - Made the native EGL swap-rate counter opt-in (`VOID_ENABLE_FPS_COUNTER=OFF` by default), avoiding its per-frame timing overhead in normal builds.
 - Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
-- Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper` now acts only as a deprecated compatibility facade, and its obsolete `ProgressState` implementation was removed.
+- Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper`, listener and downloader-wrapper compatibility classes were removed after migrating their final active consumer.
 - Replaced stale `MojoApplication.sExecutorService` references across 24 Java source files with the existing `VoidApplication.sExecutorService`, restoring the executor call sites to the VOID application owner.
 
 ## Definition of 100%
@@ -132,7 +132,7 @@ Two additional source-level loader separations are now present but unvalidated: 
 A concrete Java ownership migration was completed on `void-launcher`:
 
 - Added `VoidProgressManager`, `VoidProgressListener` and `VoidTaskCountListener` under `git.artdeell.voidlauncher.progress`. Active task state, progress snapshots, listener dispatch, task counts and wait-until-idle behavior now live in VOID-owned code.
-- Converted the legacy `ProgressKeeper` into a deprecated compatibility facade. Existing callers retain their API while all operations delegate to the VOID manager. The old `ProgressState` class was removed; legacy listener interfaces now extend the VOID contracts.
+- Replaced the final `ProgressKeeper` call in `AccountSpinner` with `VoidProgressManager.waitUntilDone`; removed `ProgressKeeper`, `ProgressListener`, `TaskCountListener` and the unused legacy `DownloaderProgressWrapper` after a full app source/test caller audit.
 - Updated 24 Java source files to use `VoidApplication.sExecutorService` rather than the removed `MojoApplication` class. This fixes the compile break left by the incomplete application-class migration without reintroducing a Mojo compatibility class.
 - Added four focused `VoidProgressManagerTest` cases covering task lifecycle, late listener snapshots, task-count listener removal and wait-until-idle behavior.
 - GitHub Actions run `51842956660` completed successfully on commit `9e267975c394f3cf9482f98d7ebd53de434aa06d`: `gradle :app_void:testFullDebugUnitTest` passed, including compilation of the app Java sources and unit-test sources.
@@ -144,11 +144,11 @@ The Java application layer estimate increases from 25% to 28%; the overall engin
 
 The runtime-management core has been migrated from the legacy package into git.artdeell.voidlauncher.runtime:
 
-- VoidRuntimeManager now owns runtime discovery, metadata parsing, Java-version selection, cache invalidation, install/removal, Java 8 pack conversion and archive extraction. MultiRTUtils remains a deprecated compatibility facade.
+- VoidRuntimeManager owns runtime discovery, metadata parsing, Java-version selection, cache invalidation, install/removal, Java 8 pack conversion and archive extraction. `MultiRTUtils` and the unused `multirt.Runtime` adapter were removed after confirming no external source callers.
 - VoidArchivePathPolicy validates runtime names, tar entry paths and symbolic-link targets against the canonical staging root. Paths that traverse outside the install directory are rejected.
 - Runtime replacement now uses a sibling staging directory and backup. Extraction, Java 8 pack conversion, release metadata validation and final AWT compatibility preparation happen before activation. If preparation or activation fails, the previous runtime is preserved/restored rather than being replaced by a partially prepared directory.
-- VoidRuntimeUpdateCoordinator owns the Java 17/21/25 runtime selection and update lifecycle. NewJREUtil is now a deprecated adapter.
-- VoidRuntimeSignatureVerifier owns the existing RSA/SHA-256 signature bundle decoding and verification. SignatureCheckUtil is now a deprecated adapter.
+- VoidRuntimeUpdateCoordinator owns the Java 17/21/25 runtime selection and update lifecycle; its public entry point is `updateRuntimeIfNeeded`, called directly by `MoJsonDownloader`. `NewJREUtil` was removed.
+- VoidRuntimeSignatureVerifier owns the existing RSA/SHA-256 signature bundle decoding and verification. `SignatureCheckUtil` was removed after confirming there were no active callers.
 - VoidRuntimeDownloader owns HTTPS runtime metadata/archive transport, timeout handling, bounded metadata responses, cancellation and progress reporting. The runtime coordinator no longer uses the old general-purpose DownloadUtils transport.
 - Added unit tests for archive path traversal and symlink rejection, runtime metadata/selection/cache behavior, signed archive verification, malformed signature bundles, and rejection of insecure/non-HTTP runtime feed schemes.
 
@@ -173,7 +173,7 @@ The VOID-owned Java runtime and progress subsystems are now used directly by the
 - Tools uses VOID APIs for selected-runtime validation and imported runtime installation/preparation.
 - The runtime list, instance editor and runtime spinner now use VoidRuntimeDescriptor and VoidRuntimeManager directly.
 - The mod-store task UI, launcher progress layout and download progress wrapper now subscribe to or submit progress through VoidProgressManager and its VOID listener contracts.
-- Legacy MultiRTUtils and ProgressKeeper remain as compatibility facades for any not-yet-migrated call sites; they have not been deleted.
+- Legacy `MultiRTUtils`, `Runtime`, `NewJREUtil`, `SignatureCheckUtil`, `ProgressKeeper`, progress listener interfaces and `DownloaderProgressWrapper` were removed on 2026-12-25 after repository-wide Java/test call-site audits. The active runtime-management UI classes remain under their existing `multirt` package and use VOID runtime descriptors directly.
 - Changed 13 Java consumers/adapters across runtime execution, runtime management UI, and task progress. The migration preserves existing runtime directory names and the <Default> selection behavior.
 
 Validation:
@@ -190,7 +190,7 @@ The launcher now has a shared VOID-owned network layer in `git.artdeell.voidlaun
 
 - `VoidHttpDownloader` owns generic HTTP/HTTPS transfers, monitored downloads, cancellation, parent-directory creation, content-length queries, HTTP metadata reads and injector availability pings.
 - Runtime-specific downloads delegate to this common layer through `VoidRuntimeDownloader`. Runtime metadata requires HTTPS, is bounded to 1 MiB, and runtime archives use the HTTPS-only monitored transfer path, including a final redirect-scheme check.
-- `VoidDownloadFeedback` is the VOID-owned transfer progress callback. `Tools.DownloaderFeedback` and the old `DownloaderProgressWrapper` remain deprecated compatibility adapters; VOID-owned progress code no longer implements an interface nested in legacy `Tools`.
+- `VoidDownloadFeedback` is now the only download progress callback contract. The nested `Tools.DownloaderFeedback` interface and old `DownloaderProgressWrapper` adapter were removed after all call sites migrated.
 - `DownloadUtils` remains as a source-compatible facade for other legacy callers, but its core HTTP transport delegates to `VoidHttpDownloader`.
 - `VoidFileIntegrity` now owns SHA-1 file verification and the existing five-attempt download/recheck policy. Its implementation uses Java security APIs directly and does not rely on the legacy `HashUtils` implementation.
 - Runtime installer, modpack installer and Minecraft version/asset metadata download paths now call `VoidFileIntegrity` directly. `DownloadUtils.ensureSha1` remains as a deprecated compatibility facade that converts the VOID verification exception to the existing `VerificationException` type.
@@ -215,3 +215,19 @@ The Java application-layer estimate increases from 42% to **45%**. The overall e
 - Expanded the Java unit-test workflow path filters to include app Gradle changes, resources, manifest and license notices, so this type of change is validated by CI.
 - Validation: GitHub Actions run **51859529480**, on commit `00342578464868e64fc7d767ed76f036712f292b`, completed successfully; `gradle :app_void:testFullDebugUnitTest` reported `BUILD SUCCESSFUL`. This validates Java compilation and Android resource processing used by the unit-test task. No APK assembly, CMake/NDK build or Android device test was performed.
 - Overall independence estimate remains **29%**, Java application layer **45%** until the resource merge and Java compile validation complete; the larger inherited native/runtime/build dependencies dominate the remaining score.
+
+
+## Legacy compatibility adapter removal — 2026-12-25
+
+The final active progress consumer, `AccountSpinner`, now waits through `VoidProgressManager.waitUntilDone`. A full audit of the 351 application Java sources and 9 Java test sources found no remaining direct callers of the deprecated runtime/progress entry points.
+
+Removed from the active source tree:
+- `NewJREUtil`, `SignatureCheckUtil`, `MultiRTUtils` and its unused `multirt.Runtime` adapter.
+- `ProgressKeeper`, `ProgressListener`, `TaskCountListener` and the unused `DownloaderProgressWrapper`.
+- The deprecated nested `Tools.DownloaderFeedback` contract and the corresponding old `DownloadUtils.downloadFileMonitored` overload.
+
+The active runtime UI classes (`MultiRTConfigDialog`, `RTRecyclerViewAdapter`, `RTSpinnerAdapter`) remain intact and use `VoidRuntimeDescriptor` / `VoidRuntimeManager` directly. The existing `DownloadUtils` class remains as a compatibility facade for unrelated cache/network call sites; the unused SHA-1 wrapper is still present pending a separate full audit of the legacy download pipeline.
+
+The runtime updater's public entry point is now `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded`, called directly by `MoJsonDownloader`.
+
+The overall estimate remains **29%**, and the Java application-layer estimate remains **45%** pending the next validated batch. Removing adapters reduces legacy API surface but does not replace the still-inherited native, application and distribution systems.

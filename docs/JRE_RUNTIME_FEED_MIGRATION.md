@@ -10,12 +10,12 @@ This document maps the app-managed Java 17/21/25 runtime update path. It is sepa
 
 ## Runtime updater call chain
 
-- `git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator` owns runtime selection, update orchestration and the current feed endpoint. The deprecated `NewJREUtil` class delegates to it.
+- `git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator` owns runtime selection, update orchestration and the current feed endpoint. Its `updateRuntimeIfNeeded` method is called directly by `MoJsonDownloader`; the old `NewJREUtil` class was removed after a caller audit.
 - `git.artdeell.voidlauncher.runtime.VoidRuntimeDownloader` is the runtime-specific HTTPS facade; it delegates byte transport to `git.artdeell.voidlauncher.net.VoidHttpDownloader`.
 - `git.artdeell.voidlauncher.runtime.VoidRuntimeSignatureVerifier` parses the signature bundle and verifies archive bytes.
-- `git.artdeell.voidlauncher.runtime.VoidRuntimeManager` extracts, prepares, installs and removes runtimes. The deprecated `MultiRTUtils` facade delegates to this manager.
+- `git.artdeell.voidlauncher.runtime.VoidRuntimeManager` extracts, prepares, installs and removes runtimes. The old `MultiRTUtils` facade and unused `multirt.Runtime` adapter were removed after a caller audit.
 - `git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor` represents installed runtime metadata.
-- `app_void/src/main/assets/cert.pem` still contains the X.509 certificate whose public key is used for archive verification. The deprecated `SignatureCheckUtil` delegates to the VOID verifier.
+- `app_void/src/main/assets/cert.pem` still contains the X.509 certificate whose public key is used for archive verification. The old `SignatureCheckUtil` facade was removed; the coordinator calls `VoidRuntimeSignatureVerifier` directly.
 
 ## Current feed protocol
 
@@ -43,7 +43,7 @@ The decoder accepts only Base64-decoded signatures of 512 bytes (RSA-4096). The 
 
 The two archive files are downloaded separately and verified using `SHA256withRSA` against the public key loaded from the bundled `cert.pem`. The signature is checked over the archive bytes before extraction. The response string itself is used as the installed runtime's `pojav_version` marker.
 
-After verification, `MultiRTUtils.installRuntimeNamedBinpack` extracts the universal and architecture-specific tar.xz archives, unpacks Java 8 `.pack` files where present, writes the marker, and refreshes runtime metadata. `postPrepare` performs additional runtime preparation.
+After verification, `VoidRuntimeManager.installRuntimeNamedBinpack` extracts the universal and architecture-specific tar.xz archives, unpacks Java 8 `.pack` files where present, writes the marker, and refreshes runtime metadata. `postPrepare` performs additional runtime preparation.
 
 ## Update and failure behavior
 
@@ -56,7 +56,7 @@ After verification, `MultiRTUtils.installRuntimeNamedBinpack` extracts the unive
 
 ## Signing-key ownership finding
 
-The bundled `cert.pem` identifies its organization as **MojoLauncher**. `SignatureCheckUtil.create()` extracts its public key and uses it directly for RSA signature verification; the current code does not perform certificate-chain or certificate-validity-period validation. The key is therefore part of the trust root for every runtime archive accepted by this updater.
+The bundled `cert.pem` identifies its organization as **MojoLauncher**. `VoidRuntimeSignatureVerifier.readPublicKey()` extracts its public key and uses it directly for RSA signature verification; the current code does not perform certificate-chain or certificate-validity-period validation. The key is therefore part of the trust root for every runtime archive accepted by this updater.
 
 Changing only `DOWNLOAD_URL` would not create an independent VOID runtime supply chain: VOID would still trust archives signed by the MojoLauncher key. Replacing the certificate without a corresponding VOID-controlled signing and release pipeline would break verification of the existing feed. Do not replace, regenerate, or remove this certificate as a cosmetic cleanup.
 
@@ -129,10 +129,19 @@ The Java runtime updater's implementation has been separated from the old packag
 - Runtime transport: `VoidRuntimeDownloader`, backed by the shared `VoidHttpDownloader`.
 - Signature bundle decoding and RSA verification: `VoidRuntimeSignatureVerifier`.
 - Archive extraction, staged installation and runtime metadata: `VoidRuntimeManager` and `VoidRuntimeDescriptor`.
-- Old `NewJREUtil`, `SignatureCheckUtil` and `MultiRTUtils` classes remain compatibility facades and should not be removed until a full caller audit is complete.
+- Old `NewJREUtil`, `SignatureCheckUtil` and `MultiRTUtils` entry points were removed on 2026-12-25 after auditing the full Java application and test source trees. `MoJsonDownloader` now calls `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded` directly, while the coordinator uses `VoidRuntimeManager` and `VoidRuntimeSignatureVerifier` directly.
 
 The common transport has HTTPS-only methods for runtime metadata and archives. Metadata is capped at 1 MiB, HTTPS redirects are checked, and archives are still signature-verified before extraction. Runtime installation occurs through the VOID manager's staging and rollback flow.
 
 **The distribution trust boundary has not moved:** the feed URL remains `https://mojolauncher.github.io/jre-download/`; `cert.pem` remains the MojoLauncher certificate; Java 8's separately packaged artifact remains sourced from the MojoLauncher OpenJDK build release. Do not change the feed, embed a guessed key, or remove backward compatibility until VOID controls reproducible builds, signing-key custody, architecture packaging and a tested migration path.
 
 Validation for the latest Java transport/integrity ownership work: GitHub Actions run `51857080829` passed `gradle :app_void:testFullDebugUnitTest` on commit `4fc4c15826d7bf3a15445548d35d0d67513c8e30`. No APK build, NDK/CMake build or Android device runtime test was performed.
+
+
+## Legacy runtime facade removal — 2026-12-25
+
+The deprecated `NewJREUtil`, `MultiRTUtils`, `multirt.Runtime` and `SignatureCheckUtil` classes have been deleted after an audit of all application Java source and test files found no external callers. `MoJsonDownloader` now calls `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded` directly. The coordinator already uses `VoidRuntimeManager` and `VoidRuntimeSignatureVerifier` without the old entry points.
+
+This removes the source-level Mojo compatibility APIs; it does **not** migrate the external runtime trust boundary. The Java 17/21/25 feed still points to `https://mojolauncher.github.io/jre-download/`, its RSA public key still comes from the bundled MojoLauncher certificate, and Java 8 in the full APK still comes from the MojoLauncher OpenJDK-build artifact. No feed, key or APK packaging changes were made.
+
+Validation of the runtime/progress facade removal batch: GitHub Actions run `51862322298` passed `gradle :app_void:testFullDebugUnitTest` on commit `36862e68d94fbe9a0ff2d2fdc9f1aed64e7b2c0f`. This was not an APK or Android device test.

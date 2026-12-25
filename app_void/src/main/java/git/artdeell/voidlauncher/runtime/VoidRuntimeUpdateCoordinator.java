@@ -34,7 +34,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
     private VoidRuntimeUpdateCoordinator() { }
 
-    public static void installNewJreIfNeeded(AssetManager assets, JVersionList.Version versionInfo)
+    public static void updateRuntimeIfNeeded(AssetManager assets, JVersionList.Version versionInfo)
             throws IOException, RuntimeSelectionException {
         if (versionInfo == null || versionInfo.javaVersion == null
                 || "jre-legacy".equalsIgnoreCase(versionInfo.javaVersion.component)) return;
