@@ -63,3 +63,16 @@ Do not rename hundreds of Java files yet. First create a complete dependency map
 The SDL submodule now resolves to official `libsdl-org/SDL` at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`, not the MojoLauncher downstream. A small, reviewable VOID patch preserves Android physical-gamepad activation without disabling emulated touch controls during subsystem initialization. The SDL target no longer links directly to MojoExec.
 
 The optional CPU-affinity control was also moved into the VOID-owned `libvoidruntime.so`; the existing preference is preserved and is not forced on. These source changes have not yet passed a full APK build or device regression test, so the percentage increase is modest and provisional.
+
+
+## Detailed native dependency audit (2026-12-25)
+
+The exact MojoExec API and GLFW fork history are now documented in:
+- [MojoExec API map](MOJOEXEC_API_MAP.md)
+- [GLFW migration analysis](GLFW_MIGRATION_ANALYSIS.md)
+
+The pinned MojoExec Java binding declares seven native methods. Only the affinity control has been moved to VOID-owned code. Six JNI methods and the C ABI remain active: EGL preparation, display parameters, native library path, custom Vulkan driver configuration, QGL config path and Vulkan preload. The native library also provides Android linker namespace handling and custom Vulkan loader/driver isolation. It is therefore a functional runtime dependency, not just a branding artifact.
+
+The GLFW submodule is a heavily adapted Android fork, not stock GLFW with a small Mojo patch. Its history includes Android surface/window lifecycle, input, gamepad, keyboard/IME, clipboard, Vulkan and EGL behavior. The current final commit adds the MojoExec affinity hook, but earlier commits carry required platform integration. A direct switch to upstream GLFW is unsafe until these changes are reconstructed and tested as a VOID-maintained patch series.
+
+No additional code migration was made during this pass; changing the submodule or deleting MojoExec without a replacement would risk breaking game startup and renderers. The independence estimate remains 23% pending functional implementation and validation.
