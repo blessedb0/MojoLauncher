@@ -3,6 +3,13 @@ name: Void Laucher • Android
 # Builds are started manually during the independence refactor.
 # Run this workflow after the code changes are ready for integrated validation.
 on:
+  # Run one integrated validation when this release-safety workflow is changed.
+  # Ordinary source commits do not trigger repeated builds.
+  push:
+    branches:
+      - void-launcher
+    paths:
+      - ".github/workflows/android.yml"
   workflow_dispatch:
     inputs:
       publish_release:
