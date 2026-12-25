@@ -1,7 +1,8 @@
 package git.artdeell.mojo.progresskeeper;
 
-public interface ProgressListener {
-    void onProgressStarted();
-    void onProgressUpdated(int progress, int resid, Object... va);
-    void onProgressEnded();
+import git.artdeell.voidlauncher.progress.VoidProgressListener;
+
+/** @deprecated Implement VoidProgressListener for new VOID-owned code. */
+@Deprecated
+public interface ProgressListener extends VoidProgressListener {
 }
