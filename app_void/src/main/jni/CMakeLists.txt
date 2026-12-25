@@ -53,6 +53,7 @@ add_subdirectory(mojoexec)
 add_library(voidruntime SHARED
         voidruntime/void_runtime_affinity.c
         voidruntime/void_runtime_display.c
+        voidruntime/void_runtime_display_jni.c
 )
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log)
