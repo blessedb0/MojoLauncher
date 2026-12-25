@@ -20,7 +20,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.imgcropper.BitmapCropBehaviour;
@@ -71,7 +71,7 @@ public class CropperUtils {
             dialog.dismiss();
             cropperReceiver.onCropped(cropImageView.crop(cropperReceiver.getTargetMaxSide()));
         });
-        MojoApplication.sExecutorService.execute(()->{
+        VoidApplication.sExecutorService.execute(()->{
             CropperBehaviour cropperBehaviour = null;
             try {
                  cropperBehaviour = createBehaviour(cropImageView, contentResolver, selectedUri);
