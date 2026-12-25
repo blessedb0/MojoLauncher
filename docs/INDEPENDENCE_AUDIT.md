@@ -10,7 +10,7 @@ This document tracks upstream-derived components that are still present in the r
 |---|---|---|---|---|
 | `mojoexec` | `MojoLauncher/mojoexec` | `9ec4b836e93900135bad823eaac16ebc81cf6b98` | MIT; upstream LICENSE file found | Can be studied and replaced with a clean implementation. If existing source is copied or adapted, retain required MIT notice. |
 | `glfw` | `MojoLauncher/glfw` | `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6` | zlib/libpng; upstream LICENSE.md found | Large window/input platform layer. Prefer upstream GLFW with a VOID-maintained Android patch set, or a separately developed backend. Do not claim authorship of upstream GLFW. |
-| `sdl` | `MojoLauncher/MojoSDL` | `b997051f89c348168788730e732979e1af2aa995` | zlib/libpng project license; additional vendored notices exist | Large third-party platform library. Keep notices for SDL and vendored components. Replace only after a working Android input/video backend exists. |
+| `sdl` | `libsdl-org/SDL` | `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | Zlib | Official upstream SDL with a VOID-maintained Android controller patch in `app_void/src/main/jni/patches/sdl-android-gamepad.patch`. Keep upstream notices and validate the patch during clean CMake configuration. |
 | `NoBlocklist` | `MojoLauncher/NoBlocklist` | `f4209d4755d6af6a19fedbe578313e29ebfc45ff` | No license file or SPDX metadata found in inspected upstream revision | **Do not copy, adapt, redistribute, or rewrite from its source until the owner clarifies licensing/permission.** A clean-room implementation from independently documented behavior may be possible, subject to legal review. |
 
 ## Other known inherited integration
@@ -34,7 +34,7 @@ A component can be removed only after all gates pass:
 
 ## Immediate next steps
 
-1. Resolve the missing license/permission status for NoBlocklist before any source reuse.
+1. Finish migrating the remaining MojoLauncher-hosted native integrations: GLFW and MojoExec.
 2. Map MojoExec's C API and JNI call sites in the main repository; design a VOID-owned runtime bridge with a compatibility layer.
 3. Inventory GLFW/SDL patches relative to their upstream projects so VOID-specific changes are explicit and maintainable.
 4. Audit runtime and Maven/JitPack artifacts, including checksums and licenses.

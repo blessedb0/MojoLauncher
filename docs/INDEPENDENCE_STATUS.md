@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 22%
+## Current estimate: 23%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -20,7 +20,7 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **22%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **23%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -56,3 +56,10 @@ Do not mark the project 100% independent until all of the following are true:
 See [the detailed external dependency inventory](EXTERNAL_DEPENDENCIES.md) for the full source and build supply-chain map.\n\n## Next highest-value engineering step
 
 Do not rename hundreds of Java files yet. First create a complete dependency map for the Java runtime updater and artifact resolver, then design a VOID-controlled, signature-verified runtime manifest and distribution pipeline. Only migrate after the exact archive formats, signatures, architecture matrix, licensing and update semantics are understood.
+
+
+## Update after SDL and affinity migration (2026-12-25)
+
+The SDL submodule now resolves to official `libsdl-org/SDL` at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`, not the MojoLauncher downstream. A small, reviewable VOID patch preserves Android physical-gamepad activation without disabling emulated touch controls during subsystem initialization. The SDL target no longer links directly to MojoExec.
+
+The optional CPU-affinity control was also moved into the VOID-owned `libvoidruntime.so`; the existing preference is preserved and is not forced on. These source changes have not yet passed a full APK build or device regression test, so the percentage increase is modest and provisional.
