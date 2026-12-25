@@ -13,6 +13,35 @@ if(CCACHE_PROGRAM)
 	message(STATUS "Using ccache: ${CCACHE_PROGRAM}")
 endif()
 
+# Verify the exact native dependency revisions before applying VOID's source
+# integrations. This prevents silently patching an unexpected upstream layout.
+function(void_require_submodule_revision submodule_path expected_revision)
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/${submodule_path}" rev-parse HEAD
+        RESULT_VARIABLE revision_result
+        OUTPUT_VARIABLE actual_revision
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if(NOT revision_result EQUAL 0)
+        message(FATAL_ERROR
+            "VOID native dependency check: cannot read git revision for '${submodule_path}'. "
+            "Initialize repository submodules before configuring CMake.")
+    endif()
+    if(NOT actual_revision STREQUAL expected_revision)
+        message(FATAL_ERROR
+            "VOID native dependency check: '${submodule_path}' is at ${actual_revision}, "
+            "but this integration was reviewed for ${expected_revision}. "
+            "Review and update the native integration before changing this pin.")
+    endif()
+    message(STATUS "VOID native dependency verified: ${submodule_path} @ ${actual_revision}")
+endfunction()
+
+void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6")
+void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
+void_require_submodule_revision("sdl" "b997051f89c348168788730e732979e1af2aa995")
+void_require_submodule_revision("NoBlocklist" "f4209d4755d6af6a19fedbe578313e29ebfc45ff")
+
 # ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
 add_subdirectory(mojoexec)
