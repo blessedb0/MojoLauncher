@@ -1,6 +1,9 @@
 
 cmake_minimum_required(VERSION 3.22.1)
 
+# Keep per-frame FPS instrumentation out of normal builds. Enable explicitly for profiling.
+option(VOID_ENABLE_FPS_COUNTER "Enable native EGL swap-rate logging for profiling" OFF)
+
 # Optimize native hot paths in debug APKs without removing debug symbols.
 # This covers GLFW/EGL, SDL and JNI bridge code used while Minecraft is running.
 add_compile_options("$<$<CONFIG:Debug>:-O2>") # VOID_DEBUG_NATIVE_OPTIMIZATION
@@ -120,13 +123,16 @@ if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
     string(REPLACE
         "#include <assert.h>"
         [=[#include <assert.h>
-#include <time.h>]=]
+#if defined(VOID_ENABLE_FPS_COUNTER)
+#include <time.h>
+#endif]=]
         VOID_GLFW_FPS_CONTENT
         "${VOID_GLFW_FPS_CONTENT}")
     string(REPLACE
         "    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);"
         [=[    eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-    /* VOID_NATIVE_FPS_COUNTER: measure native EGL buffer submissions once per second. */
+#if defined(VOID_ENABLE_FPS_COUNTER)
+    /* VOID_NATIVE_FPS_COUNTER: profiling-only; no per-frame clock call in normal builds. */
     {
         static struct timespec void_fps_window_start = {0, 0};
         static unsigned long void_fps_frames = 0;
@@ -149,7 +155,8 @@ if(NOT VOID_GLFW_FPS_CONTENT MATCHES "VOID_NATIVE_FPS_COUNTER")
                 void_fps_window_start = void_fps_now;
             }
         }
-    }]=]
+    }
+#endif]=]
         VOID_GLFW_FPS_CONTENT
         "${VOID_GLFW_FPS_CONTENT}")
 endif()
@@ -225,6 +232,13 @@ set(BUILD_SHARED_LIBS   ON  CACHE BOOL "" FORCE)
 add_subdirectory(glfw)
 
 target_compile_options(glfw PRIVATE -Wno-nullability-completeness)
+
+if(VOID_ENABLE_FPS_COUNTER)
+    target_compile_definitions(glfw PRIVATE VOID_ENABLE_FPS_COUNTER=1)
+    message(STATUS "VOID: native EGL swap-rate profiling enabled (adds per-frame timing overhead)")
+else()
+    message(STATUS "VOID: native EGL swap-rate profiling disabled")
+endif()
 
 # ------   SDL   ------
 
