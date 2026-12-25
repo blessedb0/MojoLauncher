@@ -10,7 +10,7 @@ import git.artdeell.voidlauncher.progress.VoidProgressManager;
  */
 @Deprecated
 public final class ProgressKeeper {
-    private ProgressKeeper() {
+    public ProgressKeeper() {
     }
 
     public static void submitProgress(String progressRecord, int progress, int resid, Object... values) {
