@@ -43,8 +43,7 @@ import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
-import git.artdeell.mojo.progresskeeper.TaskCountListener;
+import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
@@ -143,7 +142,7 @@ public class LauncherActivity extends BaseActivity {
         return false;
     };
 
-    private final TaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
+    private final VoidTaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
         // Hide the notification that starts the game if there are tasks executing.
         // Prevents the user from trying to launch the game with tasks ongoing.
         if(taskCount > 0) {
@@ -189,8 +188,8 @@ public class LauncherActivity extends BaseActivity {
         checkNotificationPermission();
 
         mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        ProgressKeeper.addTaskCountListener(mDoubleLaunchPreventionListener);
-        ProgressKeeper.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
+        VoidProgressManager.addTaskCountListener(mDoubleLaunchPreventionListener);
+        VoidProgressManager.addTaskCountListener((mProgressServiceKeeper = new ProgressServiceKeeper(this)));
 
         mSettingsButton.setOnClickListener(mSettingButtonListener);
         bindVoidNavigation();
@@ -247,7 +246,7 @@ public class LauncherActivity extends BaseActivity {
         super.onDestroy();
         mProgressLayout.cleanUpObservers();
         VoidProgressManager.removeTaskCountListener(mProgressLayout);
-        ProgressKeeper.removeTaskCountListener(mProgressServiceKeeper);
+        VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);

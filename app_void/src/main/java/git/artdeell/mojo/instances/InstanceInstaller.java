@@ -72,7 +72,7 @@ public class InstanceInstaller implements ContextExecutorTask {
     public void threadedStart() throws IOException {
         try {
             final byte[] buffer = new byte[8192];
-            final DownloaderProgressWrapper wrapper = new VoidDownloaderProgressWrapper(
+            final VoidDownloaderProgressWrapper wrapper = new VoidDownloaderProgressWrapper(
                     R.string.mcl_launch_downloading_progress, ProgressLayout.INSTANCE_INSTALL
             );
             wrapper.extraString = installerJar().getName();
