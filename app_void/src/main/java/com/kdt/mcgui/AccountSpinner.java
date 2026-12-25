@@ -37,7 +37,7 @@ import git.artdeell.mojo.authenticator.listener.LoginListener;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -168,7 +168,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
     private void refreshAccount(Account account) {
         // Wait until all tasks (including other possible login tasks) are done before
         // attempting to refresh the account.
-        ProgressKeeper.waitUntilDone(()->{
+        VoidProgressManager.waitUntilDone(()->{
             // Reload the account data before attempting to refresh (what if it was already refreshed in the background?)
             Account refreshAccount = account.reload();
             if(refreshAccount == null) return;

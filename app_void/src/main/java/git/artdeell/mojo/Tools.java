@@ -60,7 +60,6 @@ import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
 import git.artdeell.mojo.utils.memory.SelfMapsParser;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
-import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -676,12 +675,6 @@ public final class Tools {
         if(library.downloads == null || library.downloads.artifact == null)
             library.downloads = new DependentLibrary.LibraryDownloads(new LibraryArtifact());
     }
-
-    /** @deprecated Implement VoidDownloadFeedback in new VOID-owned code. */
-    @Deprecated
-    public interface DownloaderFeedback extends VoidDownloadFeedback {
-    }
-
 
     public static int getTotalDeviceMemory(Context ctx){
         ActivityManager actManager = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);

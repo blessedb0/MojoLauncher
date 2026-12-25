@@ -9,8 +9,7 @@ import java.util.Map;
 /**
  * VOID-owned task progress registry.
  *
- * The public methods preserve the legacy ProgressKeeper lifecycle contract:
- * a task starts on its first non-terminal update and ends when both progress
+ * A task starts on its first non-terminal update and ends when both progress
  * and resource id are -1. Listener callbacks are delivered synchronously on
  * the thread that submits the update.
  */

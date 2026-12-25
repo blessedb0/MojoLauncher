@@ -30,7 +30,7 @@ import java.util.Objects;
 /**
  * VOID-owned runtime inventory, metadata and installation implementation.
  *
- * The legacy MultiRTUtils class is retained as a compatibility adapter for existing callers.
+ * Runtime metadata, extraction and installation are owned by this package.
  * Runtime feed URLs and signing keys are deliberately outside this class: changing the trust
  * root or distribution endpoint requires a separate, coordinated supply-chain migration.
  */

@@ -38,13 +38,6 @@ public class DownloadUtils {
         VoidHttpDownloader.downloadFile(url, out);
     }
 
-    /** @deprecated Use the VOID-owned progress callback overload. */
-    @Deprecated
-    public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
-                                             Tools.DownloaderFeedback monitor) throws IOException {
-        downloadFileMonitored(urlInput, outputFile, buffer, (VoidDownloadFeedback) monitor);
-    }
-
     public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
                                              VoidDownloadFeedback monitor) throws IOException {
         VoidHttpDownloader.downloadFileMonitored(urlInput, outputFile, buffer, monitor);
