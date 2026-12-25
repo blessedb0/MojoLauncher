@@ -250,3 +250,13 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Added the findings and migration gates to `docs/EXTERNAL_DEPENDENCIES.md` in commit `7f46056b76f9fd1cb0dee513d4a1df7bbf10003d`.
 - No app dependency or source code was changed; no build/device test was run. Independence remains 23%.
 - Next: map all Cacio AWT/JNI entry points and native library dependencies, then inspect the OpenAL wrapper build/ABI outputs. Do not swap JAR/AAR artifacts until the replacement is functionally and license-compatible.
+
+## MojoExec pinned-source contract audit — 2026-12-25
+
+- Inspected the exact submodule source at `MojoLauncher/mojoexec@9ec4b836e93900135bad823eaac16ebc81cf6b98`, including CMake, JNI binding, namespace loader, Vulkan loader, affinity code and the VOID bridge patch.
+- Added `docs/MOJOEXEC_PINNED_SOURCE_AUDIT.md` in commit `a1517bb34429666f3a7c1598b269fe03883c550b`.
+- Confirmed the bridge has moved display metadata, native-library path state and affinity preference/state into VOID-owned code, but still retains MojoExec's private linker namespace machinery, EGL fallback, custom Vulkan driver loader/QGL hook and compatibility JNI class. It is therefore a partial boundary migration, not a full MojoExec replacement.
+- GLFW submodule remains pinned to `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`; its repository head has later commits, including asynchronous window visibility and an affinity hook. Do not update the pin blindly: review changes against the VOID CMake source integrations first.
+- The current GLFW fork contains required Android-specific platform behavior and fixes; stock upstream GLFW is not a drop-in replacement. The existing `docs/GLFW_MIGRATION_ANALYSIS.md` captures the source-history and staged rebase strategy.
+- No application/runtime implementation or dependency pin was changed. No Gradle/CMake Android build or device test was run. Independence remains 23%.
+- Next engineering gate: obtain a fresh initialized submodule checkout in CI and verify all CMake patch checks/applications, then run the Android NDK build before making any native migration claim.
