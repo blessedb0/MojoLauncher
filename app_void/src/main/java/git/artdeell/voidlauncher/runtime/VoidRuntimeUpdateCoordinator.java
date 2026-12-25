@@ -11,6 +11,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
+import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
 import java.io.File;
@@ -260,7 +261,7 @@ public final class VoidRuntimeUpdateCoordinator {
         }
     }
 
-    private static final class RuntimeDownloadProgress implements VoidRuntimeDownloader.ProgressListener {
+    private static final class RuntimeDownloadProgress implements VoidDownloadFeedback {
         private final int progressString;
         private final String progressRecord;
 

@@ -66,6 +66,16 @@ public class VoidHttpDownloaderTest {
         }
     }
 
+    @Test
+    public void rejectsHttpForRuntimeMetadataEvenThoughGenericDownloadsAllowIt() throws Exception {
+        try {
+            VoidHttpDownloader.downloadHttpsString("http://127.0.0.1/runtime/version", 1024);
+            fail("Runtime metadata must reject plain HTTP");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("HTTPS"));
+        }
+    }
+
     private static final class LocalHttpServer implements AutoCloseable {
         private final ServerSocket server;
         private final byte[] body;

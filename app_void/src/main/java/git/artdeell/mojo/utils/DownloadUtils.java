@@ -18,7 +18,7 @@ import org.apache.commons.io.*;
 
 @SuppressWarnings("IOStreamConstructor")
 public class DownloadUtils {
-    public static final String USER_AGENT = Tools.APP_NAME;
+    public static final String USER_AGENT = VoidHttpDownloader.USER_AGENT;
 
     public static void download(String url, OutputStream os) throws IOException {
         VoidHttpDownloader.download(url, os);
@@ -129,19 +129,8 @@ public class DownloadUtils {
      */
     public static boolean pingInjectorUrl(String url) {
         try {
-            HttpURLConnection urlConnection = (HttpURLConnection) new URL("https", url, "/").openConnection();
-            urlConnection.setRequestMethod("HEAD");
-            urlConnection.setConnectTimeout(2000);
-            urlConnection.setReadTimeout(500);
-            urlConnection.setDoInput(false);
-            urlConnection.setDoOutput(false);
-            urlConnection.setRequestProperty("User-Agent", "Void Laucher-Ping/1.0");
-            urlConnection.connect();
-            int responseCode = urlConnection.getResponseCode();
-            if(responseCode != 200) return false;
-            if(urlConnection.getHeaderField("x-authlib-injector-api-location") == null) return false;
-            return true;
-        }catch (IOException e) {
+            return VoidHttpDownloader.pingInjectorUrl(url);
+        } catch (IOException e) {
             Log.w("DownloadUtils", "Failed to ping injector url", e);
             return false;
         }

@@ -2,13 +2,11 @@ package git.artdeell.voidlauncher.net;
 
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -18,8 +16,8 @@ import java.nio.charset.StandardCharsets;
 /**
  * VOID-owned HTTP transport for launcher downloads.
  *
- * The API is intentionally independent from Android UI classes and legacy Tools helpers.
- * Callers own task state and decide whether a source requires HTTPS or signature verification.
+ * The API is independent from Android UI classes and legacy Tools helpers. Runtime distribution
+ * uses the HTTPS-only variants and separately verifies archive signatures before extraction.
  */
 public final class VoidHttpDownloader {
     public static final String USER_AGENT = "Void Laucher";
@@ -36,7 +34,7 @@ public final class VoidHttpDownloader {
     public static void download(URL url, OutputStream output) throws IOException {
         HttpURLConnection connection = null;
         try {
-            connection = openConnection(url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+            connection = openConnection(url, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, false);
             int responseCode = connection.getResponseCode();
             if (responseCode != HttpURLConnection.HTTP_OK) {
                 throw new IOException("Server returned HTTP " + responseCode
@@ -44,7 +42,7 @@ public final class VoidHttpDownloader {
             }
 
             try (InputStream input = connection.getInputStream()) {
-                copy(input, output, null, -1);
+                copy(input, output);
             }
         } catch (IOException e) {
             throw new IOException("Unable to download from " + url, e);
@@ -59,6 +57,43 @@ public final class VoidHttpDownloader {
         return new String(output.toByteArray(), StandardCharsets.UTF_8);
     }
 
+    public static String downloadHttpsString(String address, int maximumBytes) throws IOException {
+        if (maximumBytes <= 0) throw new IllegalArgumentException("Metadata size limit must be positive");
+        HttpURLConnection connection = null;
+        try {
+            connection = openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, true);
+            int responseCode = connection.getResponseCode();
+            requireHttpsFinalUrl(connection);
+            if (responseCode < 200 || responseCode >= 300) {
+                throw new IOException("Server returned HTTP " + responseCode
+                        + ": " + connection.getResponseMessage());
+            }
+
+            try (InputStream input = connection.getInputStream();
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                long total = 0;
+                while ((count = input.read(buffer)) != -1) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new IOException("Download cancelled");
+                    }
+                    if (count == 0) continue;
+                    total += count;
+                    if (total > maximumBytes) {
+                        throw new IOException("HTTP response exceeded the configured size limit");
+                    }
+                    output.write(buffer, 0, count);
+                }
+                return new String(output.toByteArray(), StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            throw new IOException("Unable to download HTTPS metadata from " + address, e);
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
     public static void downloadFile(String address, File outputFile) throws IOException {
         ensureParentDirectory(outputFile);
         try (FileOutputStream output = new FileOutputStream(outputFile)) {
@@ -68,19 +103,31 @@ public final class VoidHttpDownloader {
 
     public static void downloadFileMonitored(String address, File outputFile, byte[] buffer,
                                              VoidDownloadFeedback feedback) throws IOException {
+        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, false);
+    }
+
+    public static void downloadFileMonitoredHttps(String address, File outputFile, byte[] buffer,
+                                                  VoidDownloadFeedback feedback) throws IOException {
+        downloadFileMonitoredInternal(address, outputFile, buffer, feedback, true);
+    }
+
+    private static void downloadFileMonitoredInternal(String address, File outputFile, byte[] buffer,
+                                                      VoidDownloadFeedback feedback,
+                                                      boolean httpsOnly) throws IOException {
         if (feedback == null) throw new IllegalArgumentException("Download feedback is required");
         ensureParentDirectory(outputFile);
 
         HttpURLConnection connection = null;
         try {
-            connection = openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+            connection = openConnection(new URL(address), CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS, httpsOnly);
             int responseCode = connection.getResponseCode();
+            if (httpsOnly) requireHttpsFinalUrl(connection);
             if (responseCode < 200 || responseCode >= 300) {
                 throw new IOException("Server returned HTTP " + responseCode
                         + ": " + connection.getResponseMessage());
             }
 
-            int contentLength = connection.getContentLength();
+            long contentLength = readContentLength(connection);
             byte[] transferBuffer = buffer == null || buffer.length == 0
                     ? new byte[BUFFER_SIZE] : buffer;
             try (InputStream input = connection.getInputStream();
@@ -95,9 +142,10 @@ public final class VoidHttpDownloader {
 
                     output.write(transferBuffer, 0, count);
                     total += count;
-                    feedback.updateProgress(
-                            (int) Math.min(Integer.MAX_VALUE, total),
-                            contentLength < 0 ? -1 : contentLength);
+                    int currentBytes = (int) Math.min(Integer.MAX_VALUE, total);
+                    int maximumBytes = contentLength < 0 ? -1
+                            : (int) Math.min(Integer.MAX_VALUE, contentLength);
+                    feedback.updateProgress(currentBytes, maximumBytes);
                 }
                 output.flush();
                 output.getFD().sync();
@@ -113,7 +161,7 @@ public final class VoidHttpDownloader {
     public static long getContentLength(String address) throws IOException {
         HttpURLConnection connection = null;
         try {
-            connection = openConnection(new URL(address), 5000, 5000);
+            connection = openConnection(new URL(address), 5000, 5000, false);
             connection.setRequestMethod("HEAD");
             connection.setDoInput(false);
             connection.setDoOutput(false);
@@ -127,10 +175,32 @@ public final class VoidHttpDownloader {
         }
     }
 
-    private static HttpURLConnection openConnection(URL url, int connectTimeout, int readTimeout)
-            throws IOException {
+    public static boolean pingInjectorUrl(String address) throws IOException {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL("https", address, "/");
+            connection = openConnection(url, 2000, 500, true);
+            connection.setRequestProperty("User-Agent", "Void Laucher-Ping/1.0");
+            connection.setRequestMethod("HEAD");
+            connection.setDoInput(false);
+            connection.setDoOutput(false);
+            int responseCode = connection.getResponseCode();
+            requireHttpsFinalUrl(connection);
+            return responseCode == HttpURLConnection.HTTP_OK
+                    && connection.getHeaderField("x-authlib-injector-api-location") != null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static HttpURLConnection openConnection(URL url, int connectTimeout, int readTimeout,
+                                                    boolean httpsOnly) throws IOException {
         String protocol = url.getProtocol();
-        if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
+        if (httpsOnly) {
+            if (!"https".equalsIgnoreCase(protocol)) {
+                throw new IOException("This download endpoint requires HTTPS");
+            }
+        } else if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
             throw new IOException("Only HTTP and HTTPS download URLs are supported");
         }
 
@@ -148,6 +218,23 @@ public final class VoidHttpDownloader {
         return connection;
     }
 
+    private static void requireHttpsFinalUrl(HttpURLConnection connection) throws IOException {
+        if (!"https".equalsIgnoreCase(connection.getURL().getProtocol())) {
+            throw new IOException("HTTPS server redirected to a non-HTTPS address");
+        }
+    }
+
+    private static long readContentLength(HttpURLConnection connection) {
+        String header = connection.getHeaderField("Content-Length");
+        if (header == null) return -1L;
+        try {
+            long length = Long.parseLong(header.trim());
+            return length < 0 ? -1L : length;
+        } catch (NumberFormatException ignored) {
+            return -1L;
+        }
+    }
+
     private static void ensureParentDirectory(File file) throws IOException {
         if (file == null) throw new IOException("Download destination is missing");
         File absolute = file.getAbsoluteFile();
@@ -157,20 +244,12 @@ public final class VoidHttpDownloader {
         }
     }
 
-    private static void copy(InputStream input, OutputStream output, VoidDownloadFeedback feedback,
-                             int contentLength) throws IOException {
+    private static void copy(InputStream input, OutputStream output) throws IOException {
         byte[] buffer = new byte[BUFFER_SIZE];
         int count;
-        long total = 0;
         while ((count = input.read(buffer)) != -1) {
             if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
-            if (count == 0) continue;
-            output.write(buffer, 0, count);
-            total += count;
-            if (feedback != null) {
-                feedback.updateProgress((int) Math.min(Integer.MAX_VALUE, total),
-                        contentLength < 0 ? -1 : contentLength);
-            }
+            if (count > 0) output.write(buffer, 0, count);
         }
     }
 }
