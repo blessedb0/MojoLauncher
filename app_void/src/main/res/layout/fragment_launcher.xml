@@ -28,8 +28,8 @@
 
             <ImageView
                 android:id="@+id/void_mark"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:contentDescription="@string/app_short_name"
                 android:src="@drawable/void_mark"
                 app:layout_constraintStart_toStartOf="parent"
@@ -44,7 +44,7 @@
                 android:letterSpacing="0.16"
                 android:text="VOID"
                 android:textColor="#FFFFFF"
-                android:textSize="20sp"
+                android:textSize="22sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toEndOf="@id/void_mark"
                 app:layout_constraintTop_toTopOf="@id/void_mark"
@@ -59,14 +59,28 @@
             
 
             <TextView
+                android:id="@+id/void_home_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="2dp"
+                android:letterSpacing="0.12"
+                android:text="JAVA EDITION  /  ANDROID"
+                android:textColor="#777777"
+                android:textSize="8sp"
+                android:textStyle="bold"
+                app:layout_constraintStart_toEndOf="@id/void_mark"
+                app:layout_constraintTop_toBottomOf="@id/void_wordmark" />
+
+            <TextView
                 android:id="@+id/void_selected_instance_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:letterSpacing="0.13"
+                android:layout_marginTop="28dp"
+                android:letterSpacing="0.16"
                 android:text="@string/void_selected_instance"
                 android:textColor="#888888"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/void_mark" />
@@ -125,10 +139,12 @@
     <com.kdt.mcgui.mcVersionSpinner
         android:id="@+id/mc_version_spinner"
         android:layout_width="0dp"
-        android:layout_height="52dp"
+        android:layout_height="54dp"
         android:layout_marginStart="18dp"
         android:layout_marginEnd="8dp"
-        android:background="@android:color/transparent"
+        android:background="@drawable/void_menu_card"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:drawableEnd="@drawable/spinner_arrow"
         app:drawableEndSize="@dimen/padding_heavy"
         app:drawableStartIntegerScaling="true"
@@ -143,7 +159,7 @@
         android:layout_width="48dp"
         android:layout_height="52dp"
         android:layout_marginEnd="12dp"
-        android:background="?android:attr/selectableItemBackground"
+        android:background="@drawable/void_menu_card"
         android:contentDescription="@string/global_edit"
         android:src="@drawable/ic_px_edit"
         app:layout_constraintBottom_toBottomOf="@id/mc_version_spinner"
