@@ -4,6 +4,12 @@ name: Void Laucher • Android
 # Run this workflow after the code changes are ready for integrated validation.
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a prerelease after the APKs are built"
+        required: true
+        default: false
+        type: boolean
 
 env:
     CCACHE_NOHASHDIR: "true"
@@ -24,7 +30,7 @@ jobs:
           submodules: true
 
       - name: Refresh existing release descriptions
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
+        if: inputs.publish_release == true && github.ref == 'refs/heads/void-launcher'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 .github/scripts/update_release_notes.py
@@ -166,7 +172,7 @@ jobs:
           retention-days: 30
 
       - name: Publish VOID Launcher APK release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
+        if: inputs.publish_release == true && github.ref == 'refs/heads/void-launcher'
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           name: Void Laucher • Build #${{ github.run_number }}
@@ -189,7 +195,7 @@ jobs:
           files: out/app-debug-full.apk
 
       - name: Add APK download link to job summary
-        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/void-launcher'
+        if: success() && inputs.publish_release == true && github.ref == 'refs/heads/void-launcher'
         shell: bash
         run: |
           echo "## VOID Launcher Build #${{ github.run_number }}" >> "$GITHUB_STEP_SUMMARY"
