@@ -194,7 +194,7 @@ public class ModrinthApi implements ModpackApi{
             return;
         }
         ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
-        git.artdeell.mojo.MojoApplication.sExecutorService.execute(() -> {
+        git.artdeell.voidlauncher.VoidApplication.sExecutorService.execute(() -> {
             try {
                 installSingleProject(detail, selectedVersion, type);
                 Tools.runOnUiThread(() -> android.widget.Toast.makeText(context,
