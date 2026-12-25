@@ -213,7 +213,7 @@ target_link_libraries(SDL3-shared PRIVATE mojoexec)
 
 # ----------------------
 
-project("MojoLauncher")
+project("VoidLauncher")
 
 add_library(mojort SHARED
         jvm_hooks/emui_iterator_fix_hook.c
