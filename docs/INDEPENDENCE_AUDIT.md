@@ -43,3 +43,34 @@ A component can be removed only after all gates pass:
 ## Independence definition
 
 VOID can become a separately maintained project while still using properly licensed third-party libraries. Independence does not require rewriting mature libraries such as GLFW or SDL from scratch; it requires clear provenance, compliant licensing, VOID-owned integration code, reproducible builds and no unnecessary runtime dependence on the former launcher project.
+
+
+## Build configuration audit (2026-12-25)
+
+The Android Gradle module still contains these direct upstream references:
+
+| Item | Current reference | Risk / migration note |
+|---|---|---|
+| Java 8 runtime archive | `MojoLauncher/android-openjdk-build-multiarch`, rolling release, `jre%d-pojav.zip` | High. Pin an immutable artifact, verify checksum and license, mirror it under VOID-controlled release storage, then switch URL. Do not change the runtime layout without testing Java 8 game launch. |
+| CacioCavallo artifacts | JitPack coordinates under `com.github.MojoLauncher` at commit `d0efb5aaba` and related CacioCavallo17 coordinate | High. Identify exact source commits, licenses, transitive dependencies and binary checksums. Build/publish under a VOID-controlled Maven namespace only if redistribution terms allow it. |
+| OpenAL Soft Android AAR | `com.github.MojoLauncher:alsoft-android-aar:f369161d5f` | Medium/high. Identify upstream source and license; compare with official OpenAL Soft Android builds before replacing. |
+| Portrait SDP/SSP | `com.github.PojavLauncherTeam:portrait-sdp`, `portrait-ssp` | Medium. These are separate upstream dependencies, not Mojo code. Keep attribution/license or replace with a maintained alternative. |
+| Android gamepad / joystick / ExtendedView | Mathias-Boulay Maven coordinates | Third-party dependencies. Do not remove solely because they are not VOID-authored; verify actual usage and license first. |
+
+### Legacy Android identifiers
+
+The Gradle module still declares namespace `git.artdeell.mojo` and application ID `git.artdeell.mjlaunch`. These are not cosmetic strings: Android resource generation, manifest authorities, saved app data, JNI names and installed-app update identity may depend on them.
+
+Changing them is a separate package migration. It must update the manifest, Java package declarations, generated `R` imports, JNI symbols, provider authorities, deep links, file access and any external authentication callbacks. It can also make Android install the app as a separate application instead of updating the existing one. Therefore these identifiers remain unchanged until a complete migration and data/update plan is prepared.
+
+### CI policy during the refactor
+
+The Android workflow is intentionally manual-only (`workflow_dispatch`) while the independence work is in progress. Each push still records source changes and commits, but does not automatically produce an APK or a GitHub Release. Run the workflow once the integrated code batch is ready for validation. This avoids spending Actions time and creating confusing releases for every small source change.
+
+### Next implementation order
+
+1. Replace rolling runtime download with a pinned, checksummed VOID-hosted artifact after its provenance and redistribution terms are confirmed.
+2. Reproduce CacioCavallo artifacts from verified source and publish/mirror them only under their license terms.
+3. Replace the Mojo-hosted OpenAL AAR with a verified compatible build.
+4. Migrate package/application identifiers as one coordinated change, not a global text replacement.
+5. Only then remove obsolete signing configurations and build variants after confirming no supported release path uses them.
