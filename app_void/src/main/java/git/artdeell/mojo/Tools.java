@@ -772,7 +772,6 @@ public final class Tools {
                         runtimeRoot, NATIVE_LIB_DIR,
                         context.getContentResolver().openInputStream(uri),
                         name);
-                VoidRuntimeManager.postPrepare(runtimeRoot, NATIVE_LIB_DIR, name);
             } catch (IOException e) {
                 Tools.showError(context, e);
             }

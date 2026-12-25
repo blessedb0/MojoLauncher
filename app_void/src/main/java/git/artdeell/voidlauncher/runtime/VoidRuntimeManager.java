@@ -89,6 +89,9 @@ public final class VoidRuntimeManager {
                 @Override public void install(File stagingDirectory) throws IOException {
                     extractTarXz(archive, stagingDirectory);
                     unpack200(nativeLibraryDir, stagingDirectory);
+                    // Validate and prepare all runtime libraries before the staging directory
+                    // replaces an existing installation. Import failures must preserve the old runtime.
+                    prepareRuntimeDirectory(stagingDirectory, nativeLibraryDir, name);
                 }
             });
             forceReread(runtimeRoot, name);
