@@ -305,21 +305,21 @@ execute_process(
     OUTPUT_QUIET
     ERROR_QUIET
 )
-if(NOT VOID_GLFW_EGL_LOADER_PATCH_ALREADY_APPLIED EQUAL 0)
+if(NOT VOID_GLFW_GLES_CLIENT_PATCH_ALREADY_APPLIED EQUAL 0)
     execute_process(
         COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --check "${VOID_GLFW_GLES_CLIENT_PATCH_FILE}"
         RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_CHECK
         OUTPUT_QUIET
         ERROR_QUIET
     )
-    if(NOT VOID_GLFW_EGL_LOADER_PATCH_CHECK EQUAL 0)
+    if(NOT VOID_GLFW_GLES_CLIENT_PATCH_CHECK EQUAL 0)
         message(FATAL_ERROR "VOID GLES client patch does not apply to the pinned GLFW revision")
     endif()
     execute_process(
         COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply "${VOID_GLFW_GLES_CLIENT_PATCH_FILE}"
         RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_RESULT
     )
-    if(NOT VOID_GLFW_EGL_LOADER_PATCH_RESULT EQUAL 0)
+    if(NOT VOID_GLFW_GLES_CLIENT_PATCH_RESULT EQUAL 0)
         message(FATAL_ERROR "Failed to apply VOID GLES client patch")
     endif()
 endif()
