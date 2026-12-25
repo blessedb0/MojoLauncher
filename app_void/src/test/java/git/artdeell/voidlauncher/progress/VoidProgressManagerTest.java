@@ -22,6 +22,7 @@ public class VoidProgressManagerTest {
         };
 
         VoidProgressManager.addListener("lifecycle-test", listener);
+        VoidProgressManager.submitProgress("lifecycle-test", 10, 7, "starting");
         VoidProgressManager.submitProgress("lifecycle-test", 40, 7, "download");
         assertTrue(VoidProgressManager.hasProgressKey("lifecycle-test"));
         assertEquals(1, VoidProgressManager.getTaskCount());
