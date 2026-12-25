@@ -198,3 +198,11 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 - Added CMake patch application guarded by reverse-check / forward-check against the pinned GLFW submodule.
 - Scope is intentionally limited: no change to Vulkan, namespace creation, renderer selection, or Minecraft graphics settings.
 - Status: source changes prepared; clean build, patch application, ABI compile, and Android renderer tests are still required. Independence remains 23% until validation.
+
+
+## 2026-12-25 — GLES client loader validation note
+
+- The standalone C loader source was compiled on the host with C11, `-Wall -Wextra -Werror` and linked against `dl` / pthread.
+- Smoke test passed: null and empty path rejection; successful dynamic load; repeated same-path call is idempotent; failed replacement returns false and leaves the previous handle accessible.
+- This is host-level validation of the C state/loader logic only. It is not an Android NDK build, does not validate JNI symbol packaging or CMake patch application, and does not prove Native GLES / External ANGLE startup on a device.
+- Current independence score remains 23% pending Android integration validation.
