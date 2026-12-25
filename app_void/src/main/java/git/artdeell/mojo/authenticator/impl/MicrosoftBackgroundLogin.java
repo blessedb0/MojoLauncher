@@ -1,6 +1,6 @@
 package git.artdeell.mojo.authenticator.impl;
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.util.ArrayMap;
 import android.util.Log;
