@@ -13,8 +13,8 @@ import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.modding.ModloaderDownloadListener;
 import git.artdeell.mojo.utils.jre.classfile.ClassFormatException;
-import git.artdeell.mojo.progresskeeper.DownloaderProgressWrapper;
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
+import git.artdeell.voidlauncher.progress.VoidDownloaderProgressWrapper;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.FileUtils;
 
@@ -37,7 +37,7 @@ public class BTADownloadTask implements Runnable {
 
     @Override
     public void run() {
-        ProgressKeeper.submitProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.fabric_dl_progress, "BTA");
+        VoidProgressManager.submitProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.fabric_dl_progress, "BTA");
         try {
             runCatching() ;
             mListener.onDownloadFinished(null);
@@ -79,7 +79,7 @@ public class BTADownloadTask implements Runnable {
 
         FileUtils.ensureParentDirectory(btaClientPath);
 
-        DownloaderProgressWrapper progressWrapper = new DownloaderProgressWrapper(R.string.mcl_launch_downloading_progress, ProgressLayout.INSTALL_MODPACK);
+        VoidDownloaderProgressWrapper progressWrapper = new VoidDownloaderProgressWrapper(R.string.mcl_launch_downloading_progress, ProgressLayout.INSTALL_MODPACK);
         progressWrapper.extraString = "BTA "+mBtaVersion.versionName;
         DownloadUtils.downloadFileMonitored(mBtaVersion.downloadUrl, btaClientPath, null, progressWrapper);
 
