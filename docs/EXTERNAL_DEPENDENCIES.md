@@ -152,3 +152,14 @@ The distribution supply chain is not migrated yet:
 
 Do not treat the new VOID transport/verification implementation as ownership of the runtime binaries. Replacing the feed and trust root must be one coordinated migration after reproducible builds, key custody, architecture packaging, backward compatibility and Android runtime validation are in place.
 
+
+
+## VOID-owned download and integrity implementation (2026-12-25)
+
+The app's HTTP transfer mechanism is now implemented in `git.artdeell.voidlauncher.net.VoidHttpDownloader`, including generic transfers, monitored file transfers, cancellation, content-length queries and injector pings. Runtime-specific transport delegates to it through `VoidRuntimeDownloader`, which restricts runtime metadata and archive transfers to HTTPS and bounds metadata responses to 1 MiB.
+
+The network implementation is separate from the upstream service/artifact sources. Java 17/21/25 runtime metadata and signed archives still come from `mojolauncher.github.io/jre-download`, and the embedded runtime certificate still identifies MojoLauncher. Java 8 in the full APK is still sourced from the MojoLauncher OpenJDK build release. A VOID HTTP implementation does not make those binary distributions or trust roots VOID-owned.
+
+File SHA-1 verification and the existing five-attempt retry behavior are implemented by `VoidFileIntegrity`. The runtime/installer/modpack/version metadata consumers now use the VOID implementation directly. `DownloadUtils` remains as a compatibility facade for older call sites; new VOID code should depend on the `git.artdeell.voidlauncher.net` APIs and `VoidDownloadFeedback`.
+
+The Java unit-test workflow was expanded to run for every change under `app_void/src/main/java/git/artdeell/voidlauncher/**` and `app_void/src/test/java/git/artdeell/voidlauncher/**`, preventing future network/integrity code from falling outside the test workflow's path filters.

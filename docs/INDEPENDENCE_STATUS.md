@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 28%
+## Current estimate: 29%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 42% | The progress system and the Java runtime inventory, extraction, update coordination, signature verification and download transport are now implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
+| Java application layer | 45% | The progress and runtime subsystems, production runtime consumers, shared HTTP transport and SHA-1 file-integrity logic are implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
 | Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **28%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **29%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -28,7 +28,7 @@ The overall estimate is rounded to **28%** because the largest technical areas (
 - Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure; portrait layout libraries remain on PojavLauncherTeam coordinates.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
-- Runtime updater: `NewJREUtil` still points at the MojoLauncher JRE feed.
+- Runtime distribution: the deprecated `NewJREUtil` facade now delegates to `VoidRuntimeUpdateCoordinator`, but that coordinator intentionally still points at the MojoLauncher JRE feed and verifies artifacts using the MojoLauncher certificate.
 
 ## Completed separation work (not yet equivalent to full independence)
 
@@ -182,3 +182,24 @@ Validation:
 - This was not an APK assembly, Android NDK/CMake build, or device test. Runtime launch, archive import on Android and store progress behavior still require device regression.
 
 The Java application-layer estimate increases from 38% to **42%** because the runtime/progress implementations are now connected directly to more production call paths. The overall estimate increases conservatively from 27% to **28%**. This is not 40% overall and does not establish Uptodown acceptance. Android package identity, native execution/loading, inherited application packages, Mojo-hosted runtime artifacts and device-level validation remain substantial blockers.
+
+
+## VOID network transport and file-integrity migration — 2026-12-25
+
+The launcher now has a shared VOID-owned network layer in `git.artdeell.voidlauncher.net`:
+
+- `VoidHttpDownloader` owns generic HTTP/HTTPS transfers, monitored downloads, cancellation, parent-directory creation, content-length queries, HTTP metadata reads and injector availability pings.
+- Runtime-specific downloads delegate to this common layer through `VoidRuntimeDownloader`. Runtime metadata requires HTTPS, is bounded to 1 MiB, and runtime archives use the HTTPS-only monitored transfer path, including a final redirect-scheme check.
+- `VoidDownloadFeedback` is the VOID-owned transfer progress callback. `Tools.DownloaderFeedback` and the old `DownloaderProgressWrapper` remain deprecated compatibility adapters; VOID-owned progress code no longer implements an interface nested in legacy `Tools`.
+- `DownloadUtils` remains as a source-compatible facade for other legacy callers, but its core HTTP transport delegates to `VoidHttpDownloader`.
+- `VoidFileIntegrity` now owns SHA-1 file verification and the existing five-attempt download/recheck policy. Its implementation uses Java security APIs directly and does not rely on the legacy `HashUtils` implementation.
+- Runtime installer, modpack installer and Minecraft version/asset metadata download paths now call `VoidFileIntegrity` directly. `DownloadUtils.ensureSha1` remains as a deprecated compatibility facade that converts the VOID verification exception to the existing `VerificationException` type.
+
+Tests cover local HTTP text/file downloads, progress callbacks, invalid/non-HTTP schemes, runtime HTTPS enforcement, SHA-1 known vectors, uppercase hex, malformed checksums, retry count, checksum success and the no-checksum compatibility rule.
+
+Validation:
+- GitHub Actions run **51857080829**, commit `4fc4c15826d7bf3a15445548d35d0d67513c8e30`, completed successfully.
+- `gradle :app_void:testFullDebugUnitTest` reported `BUILD SUCCESSFUL`.
+- This validates Java application/test compilation and unit tests only. It is not an APK assembly, Android NDK/CMake build, or device test.
+
+The Java application-layer estimate increases from 42% to **45%**. The overall engineering estimate increases conservatively from 28% to **29%**. The runtime distribution source and signing trust root are still MojoLauncher-hosted, and the remainder of the native layer, Android identity and many Java packages are still inherited. Do not claim 40% overall or Uptodown acceptance.

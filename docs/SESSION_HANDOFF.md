@@ -312,3 +312,19 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Current estimate: **28% overall**, **42% Java application layer**. The target of 40% overall has not been reached. These are engineering estimates, not evidence of Uptodown acceptance.
 - Remaining hard blockers: Android namespace/application ID/provider authority strategy; MojoExec and Mojo-hosted GLFW integration; Mojo-hosted Java runtime feeds/certificates and Java 8 package; inherited Cacio/OpenAL/LTW/Mesa build artifacts; remaining legacy Java packages; no clean integrated Android build/device regression.
 - Next: audit all remaining active calls to MultiRTUtils/legacy progress interfaces, then choose a bounded migration with tests. In parallel, prepare a VOID-controlled Java runtime distribution/signing pipeline; do not switch feed or trust root until compatibility and rollback are tested.
+
+
+## Current continuation point — 2026-12-25, VOID network and file-integrity ownership
+
+- Repository: `blessedb0/VoidLauncher`; branch: `void-launcher`.
+- Latest code HEAD: `4fc4c15826d7bf3a15445548d35d0d67513c8e30`.
+- Latest successful CI: run `51857080829`, commit `4fc4c15826d7bf3a15445548d35d0d67513c8e30`; the exact task `gradle :app_void:testFullDebugUnitTest` finished with `BUILD SUCCESSFUL`.
+- The shared network transport is now `git.artdeell.voidlauncher.net.VoidHttpDownloader`. It handles HTTP/HTTPS, bounded HTTPS metadata, HTTPS-only runtime archive downloads, progress callbacks, cancellation, content-length and injector ping. It has no dependency on Android UI or legacy `Tools`.
+- `VoidRuntimeDownloader` delegates to the common transport while keeping runtime-specific HTTPS restrictions and a 1 MiB metadata cap. Runtime signatures are still checked by `VoidRuntimeSignatureVerifier` against the currently bundled MojoLauncher public certificate.
+- `VoidDownloadFeedback` is the VOID-owned transfer callback. The old nested `Tools.DownloaderFeedback` and `git.artdeell.mojo.progresskeeper.DownloaderProgressWrapper` remain only for compatibility. `DownloadUtils` delegates core network operations to the VOID transport.
+- SHA-1 file verification and five-attempt retry semantics moved to `VoidFileIntegrity` and `VoidVerificationException`. The direct consumers are `InstanceInstaller`, `ModpackInstaller` and `MoJsonDownloader`; the old `DownloadUtils.ensureSha1` facade translates the exception type for any remaining callers.
+- Tests include local HTTP text/file transfer and monitored progress, scheme rejection, runtime HTTPS restriction, known SHA-1 vectors, uppercase hex, malformed checksums, successful retry and the existing five-attempt limit.
+- No APK assembly, CMake/NDK build, or Android device validation has been performed for this batch.
+- Independence estimate after this batch: **29% overall**, **45% Java application layer**. These are engineering estimates, not evidence of Uptodown acceptance. The targets remain 40% overall and 80% overall.
+- Remaining key dependency: the Java 17/21/25 runtime feed and signing certificate are still MojoLauncher-hosted; Java 8 runtime artifact is also still Mojo-hosted. Do not change the production feed or certificate before a VOID-controlled, reproducible signing and distribution pipeline and backward-compatible transition are in place.
+- Next targets: audit and migrate the remaining download/cache helpers only where callers justify it; prioritize a reproducible VOID Java runtime supply chain and then native/Android identity work. Preserve all third-party licensing and avoid unvalidated submodule changes.
