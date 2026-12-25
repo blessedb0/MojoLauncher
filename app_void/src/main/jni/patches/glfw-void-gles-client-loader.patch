@@ -1,14 +1,14 @@
 diff --git a/src/egl_context.c b/src/egl_context.c
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
-@@ -35,6 +35,7 @@
+@@ -35,5 +35,6 @@
  #if defined(_GLFW_ANDROID)
  #include "android_egl_context_hook.h"
  #include "mojoexec.h"
  #include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */
 +#include "void_runtime_gles_client.h"
  #endif
-@@ -888,11 +889,14 @@
+@@ -890,8 +891,12 @@
  #if defined(_GLFW_ANDROID)
 -        // As a last resort try getting client handle from MojoExec
 -        // It might appear as a real client library
