@@ -1,7 +1,7 @@
 package git.artdeell.mojo.vulkan.ui;
 
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.annotation.SuppressLint;
 import android.graphics.Color;
