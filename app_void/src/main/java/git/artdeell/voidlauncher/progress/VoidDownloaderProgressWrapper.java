@@ -17,23 +17,28 @@ public class VoidDownloaderProgressWrapper implements Tools.DownloaderFeedback {
 
     @Override
     public void updateProgress(int currentBytes, int maximumBytes) {
+        float currentMegabytes = Math.max(0f, currentBytes / BYTE_TO_MB);
+        float maximumMegabytes = maximumBytes <= 0
+                ? 0f : maximumBytes / BYTE_TO_MB;
+
         Object[] values;
         if (extraString != null) {
             values = new Object[] {
                     extraString,
-                    currentBytes / BYTE_TO_MB,
-                    maximumBytes / BYTE_TO_MB
+                    currentMegabytes,
+                    maximumMegabytes
             };
         } else {
             values = new Object[] {
-                    currentBytes / BYTE_TO_MB,
-                    maximumBytes / BYTE_TO_MB
+                    currentMegabytes,
+                    maximumMegabytes
             };
         }
 
         int percentage = maximumBytes <= 0
                 ? 0
-                : (int) Math.max((float) currentBytes / maximumBytes * 100f, 0f);
+                : (int) Math.max(0f, Math.min(100f,
+                        (float) currentBytes / maximumBytes * 100f));
         VoidProgressManager.submitProgress(progressRecord, percentage, progressString, values);
     }
 }
