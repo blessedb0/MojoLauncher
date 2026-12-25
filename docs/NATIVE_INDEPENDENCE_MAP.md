@@ -72,3 +72,10 @@ The Android Gradle build currently downloads the Java 8 runtime from a rolling M
 The native CMake revision guard still referenced the deleted `NoBlocklist` submodule after its Gradle and Git submodule entries were removed. That stale guard would stop CMake configuration because the directory no longer exists. The guard has now been removed from `app_void/src/main/jni/CMakeLists.txt`. The remaining revision guards are only for GLFW, MojoExec and SDL.
 
 This is a consistency fix for the previous removal, not a native backend replacement. A clean CMake/Gradle build is still required to verify the full integration.
+
+
+## MojoExec replacement specification
+
+A detailed staged migration contract is now available in [MOJOEXEC_REPLACEMENT_SPEC.md](MOJOEXEC_REPLACEMENT_SPEC.md). It records the current Java JNI methods, native render-spec fields, observed EGL initialization semantics, proposed VOID-owned Java/C namespaces, call-site audit requirements, and a migration sequence that preserves the existing renderer path until the replacement is proven.
+
+No runtime code or renderer behavior was changed in this documentation step. The next code-level task is to complete the repository-wide caller and native-symbol audit before implementing the VOID bridge.
