@@ -182,58 +182,118 @@ public final class InstanceContentManager {
         private void resolveLegacyIcon(File file, int category, android.widget.ImageView view) {
             final String fileToken = file.getAbsolutePath();
             new Thread(() -> {
-                java.net.HttpURLConnection connection = null;
                 try {
                     String type = category == 0 ? "mod" : category == 1 ? "resourcepack" : "shader";
-                    String query = searchName(file.getName());
-                    if (query.isEmpty()) return;
-                    String url = "https://api.modrinth.com/v2/search?query="
-                            + java.net.URLEncoder.encode(query, "UTF-8")
-                            + "&facets=" + java.net.URLEncoder.encode("[[\"project_type:" + type + "\"]]", "UTF-8")
-                            + "&limit=5";
-                    connection = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    connection.setConnectTimeout(8000);
-                    connection.setReadTimeout(10000);
-                    connection.setRequestProperty("User-Agent", "VoidLauncher/1.0 (instance content icons)");
-                    try (java.io.InputStream input = connection.getInputStream();
-                         java.io.InputStreamReader reader = new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8)) {
-                        com.google.gson.JsonObject result = new com.google.gson.JsonParser().parse(reader).getAsJsonObject();
-                        com.google.gson.JsonArray hits = result.getAsJsonArray("hits");
-                        if (hits == null || hits.size() == 0) return;
-                        String iconUrl = null;
-                        String title = null;
-                        String projectId = null;
-                        for (int i = 0; i < hits.size(); i++) {
-                            com.google.gson.JsonObject hit = hits.get(i).getAsJsonObject();
-                            if (!hit.has("icon_url") || hit.get("icon_url").isJsonNull()) continue;
-                            iconUrl = hit.get("icon_url").getAsString();
-                            title = hit.has("title") ? hit.get("title").getAsString() : null;
-                            projectId = hit.has("project_id") ? hit.get("project_id").getAsString() : null;
-                            break;
-                        }
-                        if (iconUrl == null) return;
-                        String baseName = file.getName().endsWith(".disabled")
-                                ? file.getName().substring(0, file.getName().length() - ".disabled".length())
-                                : file.getName();
-                        File metadata = new File(file.getParentFile(), baseName + ".void-meta.json");
-                        com.google.gson.JsonObject json = new com.google.gson.JsonObject();
-                        if (projectId != null) json.addProperty("projectId", projectId);
-                        if (title != null) json.addProperty("title", title);
-                        json.addProperty("projectType", type);
-                        json.addProperty("iconUrl", iconUrl);
-                        try (java.io.FileOutputStream output = new java.io.FileOutputStream(metadata)) {
-                            output.write(json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                        }
-                        String resolved = iconUrl;
-                        main.post(() -> {
-                            if (fileToken.equals(view.getTag())) loadIcon(resolved, view);
-                        });
+                    String projectId = lookupProjectByHash(file);
+                    com.google.gson.JsonObject project = null;
+                    if (projectId != null) {
+                        project = requestJson("https://api.modrinth.com/v2/project/" + projectId);
                     }
+                    // Hash lookup is exact and avoids guessing based on a generated jar filename.
+                    // Filename search is only a fallback for files that Modrinth cannot identify by SHA-1.
+                    if (project == null || !hasIcon(project)) {
+                        project = searchExactProject(file.getName(), type);
+                    }
+                    if (project == null || !hasIcon(project)) return;
+                    String iconUrl = project.get("icon_url").getAsString();
+                    String title = project.has("title") ? project.get("title").getAsString() : displayName(file.getName());
+                    String resolvedId = project.has("id") ? project.get("id").getAsString()
+                            : project.has("project_id") ? project.get("project_id").getAsString() : projectId;
+                    String baseName = file.getName().endsWith(".disabled")
+                            ? file.getName().substring(0, file.getName().length() - ".disabled".length())
+                            : file.getName();
+                    File metadata = new File(file.getParentFile(), baseName + ".void-meta.json");
+                    com.google.gson.JsonObject json = new com.google.gson.JsonObject();
+                    if (resolvedId != null) json.addProperty("projectId", resolvedId);
+                    json.addProperty("title", title);
+                    json.addProperty("projectType", type);
+                    json.addProperty("iconUrl", iconUrl);
+                    try (java.io.FileOutputStream output = new java.io.FileOutputStream(metadata)) {
+                        output.write(json.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        output.getFD().sync();
+                    }
+                    main.post(() -> {
+                        if (fileToken.equals(view.getTag())) loadIcon(iconUrl, view);
+                    });
                 } catch (Exception ignored) {
-                } finally {
-                    if (connection != null) connection.disconnect();
+                    // Offline, rate-limited or non-Modrinth content keeps the VOID fallback icon.
                 }
             }).start();
+        }
+
+        private String lookupProjectByHash(File file) {
+            if (!file.isFile()) return null;
+            try {
+                java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-1");
+                try (java.io.InputStream input = new java.io.BufferedInputStream(new java.io.FileInputStream(file))) {
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
+                }
+                StringBuilder hash = new StringBuilder();
+                for (byte value : digest.digest()) hash.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+                com.google.gson.JsonObject version = requestJson(
+                        "https://api.modrinth.com/v2/version_file/" + hash + "?algorithm=sha1");
+                return version != null && version.has("project_id") && !version.get("project_id").isJsonNull()
+                        ? version.get("project_id").getAsString() : null;
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+
+        private com.google.gson.JsonObject searchExactProject(String fileName, String type) {
+            try {
+                String query = searchName(fileName);
+                if (query.isEmpty()) return null;
+                String url = "https://api.modrinth.com/v2/search?query="
+                        + java.net.URLEncoder.encode(query, "UTF-8")
+                        + "&facets=" + java.net.URLEncoder.encode("[[\\"project_type:" + type + "\\"]]", "UTF-8")
+                        + "&limit=10";
+                com.google.gson.JsonObject result = requestJson(url);
+                if (result == null || !result.has("hits")) return null;
+                com.google.gson.JsonArray hits = result.getAsJsonArray("hits");
+                String normalizedQuery = normalizeProjectName(query);
+                com.google.gson.JsonObject best = null;
+                int bestScore = -1;
+                for (int i = 0; i < hits.size(); i++) {
+                    com.google.gson.JsonObject hit = hits.get(i).getAsJsonObject();
+                    String title = hit.has("title") ? hit.get("title").getAsString() : "";
+                    String slug = hit.has("slug") ? hit.get("slug").getAsString() : "";
+                    int score = normalizeProjectName(title).equals(normalizedQuery) ? 3
+                            : normalizeProjectName(slug).equals(normalizedQuery) ? 2
+                            : normalizeProjectName(title).contains(normalizedQuery) ? 1 : 0;
+                    if (score > bestScore && hasIcon(hit)) {
+                        best = hit;
+                        bestScore = score;
+                    }
+                }
+                return bestScore > 0 ? best : null;
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+
+        private String normalizeProjectName(String value) {
+            return value == null ? "" : value.toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]", "");
+        }
+
+        private boolean hasIcon(com.google.gson.JsonObject json) {
+            return json != null && json.has("icon_url") && !json.get("icon_url").isJsonNull()
+                    && !json.get("icon_url").getAsString().isEmpty();
+        }
+
+        private com.google.gson.JsonObject requestJson(String address) throws Exception {
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) new java.net.URL(address).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(12000);
+            connection.setRequestProperty("User-Agent", "VoidLauncher/1.0 (instance content icons)");
+            try (java.io.InputStream input = connection.getInputStream();
+                 java.io.InputStreamReader reader = new java.io.InputStreamReader(input, java.nio.charset.StandardCharsets.UTF_8)) {
+                return new com.google.gson.JsonParser().parse(reader).getAsJsonObject();
+            } finally {
+                connection.disconnect();
+            }
         }
 
         private String searchName(String fileName) {
