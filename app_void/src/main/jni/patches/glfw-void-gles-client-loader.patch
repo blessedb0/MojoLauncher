@@ -23,3 +23,25 @@ diff --git a/src/egl_context.c b/src/egl_context.c
              fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);
          }
  #endif
+diff --git a/src/android_init.c b/src/android_init.c
+--- a/src/android_init.c
++++ b/src/android_init.c
+@@ -28,6 +28,7 @@
+ #include "internal.h"
+ 
+ #include <stdlib.h>
+ #include <string.h>
+ #include <mojoexec.h>
++#include "void_runtime_gles_client.h"
+ 
+ 
+ //////////////////////////////////////////////////////////////////////////
+@@ -134,3 +135,5 @@
+ void* _glfwLoadEglAndroid(void) {
+-
+-    return mojoexec_acq_egl_handle();
++    void *handle = void_runtime_acquire_gles_client_handle();
++    if (handle)
++        return handle;
++    return mojoexec_acq_egl_handle();
+ }

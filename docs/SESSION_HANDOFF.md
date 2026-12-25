@@ -206,3 +206,8 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 - Smoke test passed: null and empty path rejection; successful dynamic load; repeated same-path call is idempotent; failed replacement returns false and leaves the previous handle accessible.
 - This is host-level validation of the C state/loader logic only. It is not an Android NDK build, does not validate JNI symbol packaging or CMake patch application, and does not prove Native GLES / External ANGLE startup on a device.
 - Current independence score remains 23% pending Android integration validation.
+
+
+## 2026-12-25 — GLFW primary EGL loader wired to VOID GLES client
+
+A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAndroid()` in `src/android_init.c` also calls `mojoexec_acq_egl_handle()`. The first GLES-loader patch had only changed the later `window->context.egl.client` fallback in `src/egl_context.c`, so that alone would not fully remove the MojoExec handle lookup for ordinary providers. The patch now updates both hooks: prefer the retained VOID GLES client handle, then fall back to MojoExec for System ANGLE / isolated namespace providers. This correction is source-reviewed against the exact pinned GLFW revision; it has not yet been built or device-tested.
