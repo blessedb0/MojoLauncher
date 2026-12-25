@@ -574,7 +574,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    // completely isolated from the launcher.
 +    struct android_namespace_t *driver_ns = main_ns;
 +    if(driver_path != NULL) {
-+        driver_ns = linker_ns_load(driver_path, "mojoexec-driver");
++        driver_ns = linker_ns_load(driver_path, "void-runtime-vulkan-driver");
 +#ifdef ENABLE_QGL_REDIRECT
 +        if(config_override) setup_fopen_hook(driver_ns, config_override);
 +#endif
@@ -602,13 +602,13 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(linkerhook_pass_handles == NULL || android_get_exported_namespace == NULL) goto fail_d;
 +    linkerhook_pass_handles(driver_handle, android_dlopen_ext, android_get_exported_namespace);
 +
-+    void* libvulkan = linker_ns_dlopen_unique(main_ns, cache_dir, "libvulkan.so", "libmjlvlk.so", RTLD_LOCAL | RTLD_NOW);
++    void* libvulkan = linker_ns_dlopen_unique(main_ns, cache_dir, "libvulkan.so", "libvoidvulkan.so", RTLD_LOCAL | RTLD_NOW);
 +    if(libvulkan) {
-+        printf("VOID Runtime: Loaded mjlvlk, ptr=%p\n", libvulkan);
++        printf("VOID Runtime: Loaded voidvulkan, ptr=%p\n", libvulkan);
 +        driver_loaded = true;
 +        return true;
 +    } else {
-+        printf("VOID Runtime: failed to reference mjlvlk, %s\n", dlerror());
++        printf("VOID Runtime: failed to reference voidvulkan, %s\n", dlerror());
 +    }
 +
 +    fail_d: dlclose(dl_android);
@@ -624,7 +624,7 @@ diff --git a/vulkan_loader.c b/vulkan_loader.c
 +    if(android_get_device_api_level() >= 28) { // the loader does not support below that
 +        if(void_runtime_get_vulkan_config().driver_library != NULL && load_vulkan_driver())
 +            // Reference the vulkan driver separately to avoid weirdness from libraries calling dlclose
-+            return linker_ns_dlopen(get_primary_namespace(), "libmjlvlk.so", flags);
++            return linker_ns_dlopen(get_primary_namespace(), "libvoidvulkan.so", flags);
 +    }
 +#endif
 +    void* vulkan_ptr = dlopen("libvulkan.so", flags);
