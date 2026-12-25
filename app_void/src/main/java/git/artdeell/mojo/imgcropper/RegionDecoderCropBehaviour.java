@@ -10,7 +10,7 @@ import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Looper;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.modding.modpacks.SelfReferencingFuture;
 import git.artdeell.mojo.utils.MatrixUtils;
 
@@ -36,7 +36,7 @@ public class RegionDecoderCropBehaviour extends BitmapCropBehaviour {
                 mOverlayDst.set(overlayDst);
                 mHostView.invalidate();
             });
-        }).startOnExecutor(MojoApplication.sExecutorService);
+        }).startOnExecutor(VoidApplication.sExecutorService);
     };
 
     /**
