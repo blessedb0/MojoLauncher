@@ -61,3 +61,16 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - Do not replace JRE feed or legacy storage path until signature/schema and user-data migration are understood.
 - No build/device validation was run during this scan. No new FPS gain or runtime success is claimed.
 - Next engineering priority: file-level MojoExec API/JNI caller map, then compare GLFW fork with official upstream and isolate VOID-specific Android patches.
+
+
+## Deep native audit update (2026-12-25)
+
+- Latest HEAD at start of this audit: `bcc7518d7a3ee536f70dcaeb09b3de18a2fb40cf`.
+- Reconfirmed submodules: MojoLauncher GLFW at `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`; MojoLauncher MojoExec at `9ec4b836e93900135bad823eaac16ebc81cf6b98`; official SDL at `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`.
+- Read the pinned MojoExec Java binding, C header, main C source, Vulkan loader, affinity implementation, namespace helper and CMake. Seven Java JNI methods are declared; affinity is the only one migrated to VOID's bridge. Six remain coupled to MojoExec: EGL preparation, display params, custom Vulkan driver config, QGL config path, Vulkan preload and native library directory.
+- The native bridge is not merely a convenience wrapper: it performs Android linker namespace setup, EGL loading, custom Vulkan driver isolation, SONAME/loader handling and QGL config redirection. Do not replace it with plain `dlopen` or rename the submodule.
+- Read the GLFW fork history. Current pin's parent is `7900e19...`; the final pin adds only the MojoExec affinity hook. The Android fork is 18 commits ahead of its initial Android implementation commit and includes Android window/surface lifecycle, input queue, keyboard/IME, gamepad, clipboard, Vulkan and EGL behavior. Stock GLFW cannot safely replace it without reconstructing these changes.
+- Created `docs/GLFW_MIGRATION_ANALYSIS.md` and `docs/MOJOEXEC_API_MAP.md` with commit and API maps.
+- No runtime source or submodule pin was changed in this pass because removing MojoExec or switching GLFW without replacement would break EGL/Vulkan/input behavior. No build/device tests were run.
+- Next implementation gate: implement and test a VOID-owned render-spec API first, then migrate the six remaining JNI methods in small functional slices. In parallel, extract GLFW Android deltas as a reproducible patch series against the identified upstream base.
+- Do not change the independence estimate until source migrations and build/device validation are complete.
