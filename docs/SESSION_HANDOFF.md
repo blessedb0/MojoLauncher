@@ -74,3 +74,15 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - No runtime source or submodule pin was changed in this pass because removing MojoExec or switching GLFW without replacement would break EGL/Vulkan/input behavior. No build/device tests were run.
 - Next implementation gate: implement and test a VOID-owned render-spec API first, then migrate the six remaining JNI methods in small functional slices. In parallel, extract GLFW Android deltas as a reproducible patch series against the identified upstream base.
 - Do not change the independence estimate until source migrations and build/device validation are complete.
+
+
+## VOID display metadata migration (2026-12-25; pending build/device validation)
+
+- Migrated the app's display metadata setter away from MojoExec.
+- `GameView.refreshSize()` now calls `VoidRuntimeBridge.setDisplayParams(width,height,refreshRate)`.
+- Added thread-safe native state and JNI implementation: `void_runtime_display.h`, `void_runtime_display_internal.h`, `void_runtime_display.c`, `void_runtime_display_jni.c`.
+- Added the new sources to the `voidruntime` shared library.
+- CMake now patches GLFW's Android monitor source to use the VOID display metadata API rather than `mojoexec_renderspec` for width, height and refresh rate; GLFW links against `voidruntime`.
+- This is one isolated MojoExec API migration. The upstream JNI setter and old render-spec fields remain in the submodule, but the app no longer calls the setter and GLFW no longer uses those three fields for monitor mode.
+- No build/device test has been run. Do not call this a confirmed success or remove MojoExec.
+- Next: clean CMake/Gradle build; verify JNI symbol load, F3 monitor dimensions/refresh, renderer startup, surface resize and all supported ABIs. If the user confirms success, record the method/commit as a validated migration in memory.
