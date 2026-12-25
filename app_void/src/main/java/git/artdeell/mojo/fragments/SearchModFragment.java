@@ -131,6 +131,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             mCategoryButtons[i].setOnClickListener(v -> {
                 mSearchFilters.projectType = mCategoryTypes[categoryIndex];
                 mSearchFilters.isModpack = categoryIndex == 3;
+                // Loaders apply only to mods and modpacks, never shaders or resource packs.
+                if (categoryIndex == 1 || categoryIndex == 2) mSearchFilters.loader = null;
                 updateCategoryAppearance(categoryIndex);
                 updateSearchHint();
                 searchMods(mSearchEditText.getText().toString());
@@ -164,6 +166,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         }
         mSearchFilters.projectType = mCategoryTypes[initialCategoryIndex];
         mSearchFilters.isModpack = initialCategoryIndex == 3;
+        if (initialCategoryIndex == 1 || initialCategoryIndex == 2) mSearchFilters.loader = null;
         updateCategoryAppearance(initialCategoryIndex);
         updateSearchHint();
         searchMods(null);
@@ -269,7 +272,22 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                         .show();
             });
 
-            // Setup the expendable list behavior
+            // The loader filter is meaningful only for mods and modpacks.
+            boolean supportsLoaderFilter = "mod".equals(mSearchFilters.projectType)
+                    || "modpack".equals(mSearchFilters.projectType);
+            int loaderVisibility = supportsLoaderFilter ? View.VISIBLE : View.GONE;
+            dialog.findViewById(R.id.search_mod_loader_label).setVisibility(loaderVisibility);
+            mSelectedLoader.setVisibility(loaderVisibility);
+            mSelectLoaderButton.setVisibility(loaderVisibility);
+            if (!supportsLoaderFilter) mSearchFilters.loader = null;
+            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams applyParams =
+                    (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) mApplyButton.getLayoutParams();
+            applyParams.topToBottom = supportsLoaderFilter
+                    ? R.id.search_mod_selected_loader_textview
+                    : R.id.search_mod_selected_mc_version_textview;
+            mApplyButton.setLayoutParams(applyParams);
+
+            // Setup the expandable list behavior
             mSelectVersionButton.setOnClickListener(v -> VersionSelectorDialog.open(v.getContext(), true, (id, snapshot)-> mSelectedVersion.setText(id)));
 
             // Apply visually all the current settings
