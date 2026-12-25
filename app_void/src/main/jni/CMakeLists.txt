@@ -52,6 +52,7 @@ add_subdirectory(mojoexec)
 # the bridge only applies affinity when GLFW makes the EGL context current.
 add_library(voidruntime SHARED
         voidruntime/void_runtime_affinity.c
+        voidruntime/void_runtime_display.c
 )
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log)
@@ -99,6 +100,43 @@ if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_ANDROID_MONITOR_NAME")
 endif()
 file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
 message(STATUS "VOID: GLFW Android monitor name set to Void Laucher")
+
+
+# Move display mode metadata out of MojoExec. GLFW's synthetic Android monitor
+# reads this small VOID-owned state block; it is not a graphics setting and
+# does not change the requested Minecraft window dimensions.
+set(VOID_GLFW_ANDROID_MONITOR_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_monitor.c")
+file(READ "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" VOID_GLFW_ANDROID_MONITOR_CONTENT)
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_HEADER")
+    string(REPLACE
+        [=[#include "mojoexec.h"]=]
+        [=[#include "void_runtime_display.h" /* VOID_DISPLAY_PARAMS_HEADER */]=]
+        VOID_GLFW_ANDROID_MONITOR_CONTENT
+        "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+endif()
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_HEADER")
+    message(FATAL_ERROR "VOID display bridge: failed to replace GLFW MojoExec header dependency")
+endif()
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_READ")
+    string(REPLACE
+        [=[    mode.width = mojoexec_renderspec.disp_width;
+    mode.height = mojoexec_renderspec.disp_height;]=]
+        [=[    const void_runtime_display_params_t display = void_runtime_get_display_params();
+    mode.width = display.width;
+    mode.height = display.height; /* VOID_DISPLAY_PARAMS_READ */]=]
+        VOID_GLFW_ANDROID_MONITOR_CONTENT
+        "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+    string(REPLACE
+        "    mode.refreshRate = (int) mojoexec_renderspec.disp_hz;"
+        "    mode.refreshRate = (int) display.refresh_rate;"
+        VOID_GLFW_ANDROID_MONITOR_CONTENT
+        "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+endif()
+if(NOT VOID_GLFW_ANDROID_MONITOR_CONTENT MATCHES "VOID_DISPLAY_PARAMS_READ")
+    message(FATAL_ERROR "VOID display bridge: failed to migrate GLFW monitor dimensions")
+endif()
+file(WRITE "${VOID_GLFW_ANDROID_MONITOR_SOURCE}" "${VOID_GLFW_ANDROID_MONITOR_CONTENT}")
+message(STATUS "VOID: GLFW Android monitor metadata now comes from voidruntime")
 
 # ------   GLFW   ------
 
