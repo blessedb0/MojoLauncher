@@ -16,6 +16,9 @@ static char *duplicate_optional(const char *value)
 
 static char *replace_snapshot(char *current, const char *value)
 {
+    if (value == NULL)
+        return NULL;
+
     char *copy = duplicate_optional(value);
     if (copy == NULL || (current != NULL && strcmp(current, copy) == 0)) {
         free(copy);
