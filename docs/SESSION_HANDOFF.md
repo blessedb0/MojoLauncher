@@ -47,3 +47,17 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al�
 - Benchmarks:
 - Problemas conhecidos:
 - Próxima tarefa:
+
+
+## Deep independence scan — 2026-12-25
+
+- Latest inspected HEAD before scan: `92d25fc5ad34a9aa7bdc5e32a3a0d0f5471c8ee6`.
+- Added `docs/INDEPENDENCE_DEEP_SCAN_2026-12-25.md` in commit `41604c3824e844325de12f85e66b837b1af05b34`.
+- Tree contained 741 tracked files; 316 Java files remain under `git/artdeell/mojo`; 323 tracked paths match legacy Mojo/Pojav/MJ naming patterns (includes nested source paths and must not be interpreted as 323 independent code components).
+- Confirmed remaining hard dependencies: MojoLauncher GLFW and MojoExec submodules; Mojo-hosted Java 8 runtime, CacioCavallo and OpenAL artifacts; Mojo JRE feed; legacy namespace/application IDs/provider authorities; Mojo companion package queries; legacy game-data path; MojoExec CMake/source modifications and `mojort` native target.
+- SDL remains on official libsdl-org upstream with VOID patch.
+- Keep README credits and third-party license files. Do not remove attribution to make the repo look clean.
+- Do not globally rename 316 Java files. First map JNI, reflection, manifest, generated R imports and native symbol references; plan a staged package migration.
+- Do not replace JRE feed or legacy storage path until signature/schema and user-data migration are understood.
+- No build/device validation was run during this scan. No new FPS gain or runtime success is claimed.
+- Next engineering priority: file-level MojoExec API/JNI caller map, then compare GLFW fork with official upstream and isolate VOID-specific Android patches.
