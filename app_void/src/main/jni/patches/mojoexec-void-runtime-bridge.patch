@@ -119,6 +119,7 @@ diff --git a/mojoexec.c b/mojoexec.c
 +#include <jni.h>
 +#include <string.h>
 +#include <stdlib.h>
++#include <stdio.h>
 +#include <driver_helper/nsbypass.h>
 +#include <dlfcn.h>
 +
@@ -228,6 +229,7 @@ diff --git a/utils.c b/utils.c
 +// Created by whbex on 12.08.2026.
 +//
 +
++#include <stdio.h>
 +#include <malloc.h>
 +#include <string.h>
 +#include "void_runtime_paths.h"
