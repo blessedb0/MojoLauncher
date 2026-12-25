@@ -25,3 +25,27 @@ The goal is to own the launcher architecture, native integration, patches, build
 ## Current conclusion
 
 The project is not yet independent of MojoLauncher infrastructure or source. The active native submodules and build-time artifacts remain coupled to MojoLauncher. No license-sensitive code has been copied into VOID-owned files or removed based on guesswork in this review.
+
+
+## Follow-up source-tree inspection
+
+A second inspection of the upstream repository trees found:
+
+- `MojoLauncher/NoBlocklist` has no root `LICENSE`, `COPYING` or `NOTICE` file in the inspected default-branch tree, and the repository metadata does not expose an SPDX license. Its README/build files are not a substitute for a license grant. Treat its reuse/redistribution terms as **unverified** until the copyright holder provides a clear license or permission.
+- `MojoLauncher/alsoft-android-aar` likewise has no root license/notice file in the inspected tree. The AAR artifact coordinate alone does not establish the license of the Android wrapper or the bundled native OpenAL Soft binaries. Obtain the exact source commit, upstream OpenAL Soft license notices, wrapper license and binary provenance before mirroring.
+- `MojoLauncher/android-openjdk-build-multiarch` exposes a build script and README on the inspected `buildjre8` branch, but the downloadable rolling runtime still needs its exact source commit/build provenance and bundled OpenJDK notices tied to the archive checksum.
+
+No unlicensed source has been copied into VOID as part of this audit.
+
+## Migration acceptance criteria
+
+A component is ready to leave the Mojo-hosted dependency path only when all of the following are true:
+
+1. Exact source revision and build recipe are recorded.
+2. License and all required notices are preserved in the distribution.
+3. Build output is reproducible or has a recorded cryptographic digest and provenance.
+4. Artifact is stored in a VOID-controlled location, or the project deliberately documents why an external upstream remains.
+5. Gradle/CMake integration no longer resolves it through MojoLauncher infrastructure.
+6. A full APK build succeeds and device tests cover the affected runtime path.
+
+Until these conditions pass, do not mark that component as migrated.
