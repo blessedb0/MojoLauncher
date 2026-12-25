@@ -91,3 +91,15 @@ This is an integrity safeguard, **not independence**: the download still comes f
 ### Obsolete signing configurations removed
 
 The unused Mojo-era Google Play and public release signing configurations and their `gplay`/`pubRelease` build types were removed from `app_void/build.gradle`. The active workflow builds `fullDebug` and `noruntimeDebug`; no current workflow step referenced those signing variants. The debug signing configuration remains because it is required for test APK installation.
+
+
+### Java runtime updater and application log identity (2026-12-25)
+
+A source inspection found two remaining direct Mojo-era identity/origin values in the Java layer:
+
+- `Tools.APP_NAME` was `MojoLauncher`. It is used as the Android-side log tag for launcher diagnostics. It is now `Void Laucher`; this does not alter package IDs, JNI symbols, runtime paths or Minecraft startup.
+- `NewJREUtil.DOWNLOAD_URL` is `https://mojolauncher.github.io/jre-download/`. The internal runtime updater fetches version metadata and signed runtime components from this host. This is an active runtime dependency, not just a cosmetic URL. It must not be replaced with a guessed VOID URL: first reproduce the metadata format, signature bundle, per-architecture archives and update behavior, then host and verify a compatible runtime feed.
+
+`Tools.URL_HOME` also still contains the old Mojo website URL. It is retained pending call-site tracing; changing it without confirming the UI/action that consumes it could redirect users incorrectly.
+
+The runtime updater is therefore still a concrete blocker for full infrastructure independence.
