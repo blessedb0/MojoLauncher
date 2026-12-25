@@ -1,0 +1,67 @@
+# Native integration ownership map
+
+Updated: 2026-12-25
+
+This document records what the current build actually does. It is intentionally conservative: a VOID label in a log or a CMake comment does not make an upstream implementation VOID-owned.
+
+## Verified native build flow
+
+The Android app configures native code from `app_void/src/main/jni/CMakeLists.txt`.
+
+That file currently:
+
+- Adds the `mojoexec` source directory as the runtime bridge.
+- Reads and rewrites `mojoexec/mojoexec.c` to export VOID GLES environment variables.
+- Reads and rewrites GLFW Android sources to apply the F3 monitor label, LTW EGL configuration, forward-compatible GLES context handling and a process-environment fallback.
+- Adds an EGL swap counter that reports submitted buffer swaps per second.
+- Applies these changes during CMake configuration, directly inside checked-out submodule working trees.
+
+## Why this is not yet independent
+
+The CMake integration is maintained in the VOID repository, but the files being rewritten belong to external submodules. The build therefore depends on the exact upstream source layout and marker strings. If an upstream revision changes, a string replacement can fail or target the wrong code.
+
+The MojoExec bridge is not unused: the current CMake file adds it to the native build and uses its render-spec structure. Removing it before implementing a compatible bridge would break the renderer initialization path.
+
+GLFW and SDL are also active Gradle native dependencies. Their removal requires replacement Android backends, not directory cleanup.
+
+## Required migration
+
+### 1. Stop modifying third-party source trees during configuration
+
+Move every VOID-specific native change into one of these maintainable forms:
+
+- A separately maintained VOID patch series applied explicitly to pinned upstream revisions; or
+- A VOID-owned fork/mirror with the changes committed and reviewed as normal source.
+
+The preferred long-term outcome is a reproducible patch series with documented upstream base commits and automated checks that verify each patch applies cleanly.
+
+### 2. Replace the MojoExec runtime bridge
+
+Before replacement, map all uses of:
+
+- `mojoexec_renderspec`
+- `force_gles_context`
+- `override_major_version`
+- `disp_width`, `disp_height`, and refresh rate
+- JNI entry points and Java callers
+- EGL context setup and renderer selection
+
+Implement a VOID-owned C/JNI interface and preserve a compatibility adapter until all callers have moved. Test GL4ES, LTW, Vulkan/Zink paths where supported, game launch and F3 display output.
+
+### 3. Own the GLFW and SDL integration
+
+Pin upstream revisions, record the exact VOID patch set, and build from those pinned sources. Preserve third-party notices and identify which code is upstream versus VOID-maintained.
+
+### 4. Make dependencies reproducible
+
+The Android Gradle build currently downloads the Java 8 runtime from a rolling MojoLauncher GitHub release, downloads CacioCavallo artifacts through MojoLauncher JitPack coordinates, and resolves an OpenAL Soft AAR through MojoLauncher. These must be replaced only after source provenance, redistribution rights, versions, hashes and runtime compatibility are verified.
+
+## Current status
+
+- VOID app identity and several UI/native integrations are maintained in this repository.
+- The build still relies on MojoLauncher-hosted runtime/library artifacts.
+- Native code still compiles MojoExec and applies VOID patches to upstream GLFW/MojoExec source during configuration.
+- SDL/GLFW and NoBlocklist remain external submodules.
+- The Android namespace and application ID are still legacy identifiers and require a coordinated package migration.
+
+**Independence is not complete.** Do not remove this status until all runtime/build dependencies are owned or intentionally retained as properly licensed third-party components, all patches are reproducible, and the APK has passed integrated device tests.
