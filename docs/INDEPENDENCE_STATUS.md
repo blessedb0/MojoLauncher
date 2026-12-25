@@ -80,7 +80,7 @@ No additional code migration was made during this pass; changing the submodule o
 
 ## Display metadata decoupled from MojoExec (2026-12-25; unvalidated)
 
-The app-level display metadata path has been moved to the VOID-owned runtime bridge. `GameView` calls `VoidRuntimeBridge.setDisplayParams`; GLFW's Android synthetic monitor reads the values from a mutex-protected VOID native state object. This removes one Java-to-MojoExec setter call and one GLFW read dependency on MojoExec's render-spec struct. The remaining MojoExec EGL/Vulkan functions and forced-GLES render-spec state are still active. The change has not yet passed a clean build or device test, so the overall independence estimate remains 23% pending validation.
+The app-level display metadata path has been moved to the VOID-owned runtime bridge. `GameView` calls `VoidRuntimeBridge.setDisplayParams`; GLFW's Android synthetic monitor reads the values from a mutex-protected VOID native state object. This removes one Java-to-MojoExec setter call and one GLFW read dependency on MojoExec's render-spec struct. The forced-GLES state has moved to VOID process configuration. The remaining MojoExec EGL/Vulkan loader functions and native linker integrations are still active. The change has not yet passed a clean build or device test, so the overall independence estimate remains 23% pending validation.
 
 
 ## Additional native decoupling: GLES context specification (2026-12-25; unvalidated)
@@ -105,3 +105,10 @@ No build or device test has run. Keep the independence estimate at **23%** until
 The app-facing Vulkan configuration setters moved from MojoExec into `void_runtime_vulkan_config`. `GameRenderer` now calls the VOID bridge for custom driver library/search path and QGL config path. The patched MojoExec loader reads VOID-owned snapshots, while legacy JNI methods forward into the same provider. The private Vulkan loader SONAME is now `libvoidvulkan.so`.
 
 The remaining app-facing MojoExec Java calls are EGL preparation and Vulkan preload; GLFW still calls the native EGL/Vulkan handle functions. The loader and linker-hook implementation itself is not yet independent. No build or device validation has run; keep the independence estimate at **23%**.
+
+
+## Vulkan config state and release-safety update (2026-12-25; unvalidated)
+
+Custom Vulkan driver configuration and QGL path are now stored in `void_runtime_vulkan_config`; `GameRenderer` calls the VOID bridge, and patched MojoExec loader code reads VOID snapshots. Only EGL preparation and Vulkan preload remain active MojoExec Java calls. The underlying loader remains third-party.
+
+The Android workflow now has a `publish_release` boolean input that defaults to `false`. Building and uploading workflow artifacts no longer refreshes release metadata or creates a prerelease unless that input is explicitly enabled. No build or device test has run; independence remains **23%**.

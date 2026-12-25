@@ -133,3 +133,8 @@ The GLFW Android window source no longer includes `mojoexec.h` or reads `mojoexe
 - `GameRenderer` uses `VoidRuntimeBridge` setters; patched MojoExec JNI setters remain compatibility adapters.
 - Patched `vulkan_loader.c` reads a mutex-protected snapshot and uses VOID-specific internal namespace / SONAME labels.
 - The actual Vulkan driver loader, linkerhook, namespace helper and QGL interception remain third-party implementation. This is a state migration, not a completed loader rewrite.
+
+
+## Latest Vulkan state ownership (2026-12-25; unvalidated)
+
+The VOID-owned runtime now stores custom Vulkan driver library/search path and QGL config path. `GameRenderer` configures these through `VoidRuntimeBridge`; the patched MojoExec loader consumes immutable VOID-owned snapshots. Its legacy JNI methods are adapters only. The isolated Vulkan loader SONAME and custom driver namespace use VOID-specific names. This does not replace the linkerhook, Android namespace implementation or driver-loading algorithm.

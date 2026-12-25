@@ -140,3 +140,14 @@ Review the generated MojoExec patch against the pinned submodule source and run 
 ### Updated continuation point
 
 Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5a736a` on `void-launcher`. Next, review the complete pinned patch and perform one clean Android build with release publishing disabled, then test EGL/Vulkan startup and renderer fallbacks on-device. Do not remove MojoExec or alter the submodule pin before those tests.
+
+
+## Vulkan config migration and CI release guard — 2026-12-25
+
+- Added `void_runtime_vulkan_config.h/.c` and JNI methods for custom Vulkan driver library/search path and QGL config path.
+- `GameRenderer.overrideVulkanDriver()` now configures those values through `VoidRuntimeBridge`; patched `vulkan_loader.c` reads VOID-owned snapshots.
+- The internal driver namespace is named `void-runtime-vulkan-driver`; the isolated Vulkan loader SONAME is `libvoidvulkan.so`.
+- Active app-facing MojoExec Java calls are now `prepareEgl` and `preloadVulkan`; the loader, namespace helper, linkerhook and QGL interception remain third-party.
+- Workflow dispatch now exposes `publish_release`, defaulting to `false`. APKs can be built and uploaded as workflow artifacts without creating or updating releases.
+- Code HEAD before this documentation update: `bfd36470d5895d6de44a9db89659dcdb8719691c` on `void-launcher`.
+- No build or device validation has run. Keep the independence estimate at 23%; do not create a release.

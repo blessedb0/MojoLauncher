@@ -18,8 +18,8 @@
 | `prepareEgl(String, boolean, boolean, int)` | `mojoexec.c` | Copies EGL path, optionally obtains the primary linker namespace and preloads EGL. Legacy GLES/version arguments are retained for JNI compatibility but ignored; GLES selection is owned by VOID process configuration. | Critical: Android linker namespace and load order. |
 | `setDisplayParams(int,int,float)` | `mojoexec.c` compatibility JNI shim | Forwards to `void_runtime_set_display_params`; the active app caller uses `VoidRuntimeBridge`. | VOID-owned display state. |
 | `setNativeLibraryDir(String)` | `mojoexec.c` compatibility JNI shim | Forwards to `void_runtime_set_native_library_dir`; the active app caller uses `VoidRuntimeBridge`. `utils.c` reads the VOID provider. | High: namespace search path and lifetime. |
-| `configureCustomVulkanDriver(String,String)` | `vulkan_loader.c` | Stores driver library and optional isolated search path. | Critical: custom driver namespace and linker hook. |
-| `setQglConfigPath(String)` | `vulkan_loader.c` | Stores Qualcomm config override path. | High: arm64-specific fopen hook behavior. |
+| `configureCustomVulkanDriver(String,String)` | `vulkan_loader.c` compatibility JNI shim | Forwards driver library/search path to `void_runtime_vulkan_config`; active app caller uses `VoidRuntimeBridge`. | Critical: custom driver namespace and linker hook. |
+| `setQglConfigPath(String)` | `vulkan_loader.c` compatibility JNI shim | Forwards the Qualcomm config path to `void_runtime_vulkan_config`; active app caller uses `VoidRuntimeBridge`. | High: arm64-specific fopen hook behavior. |
 | `preloadVulkan()` | `vulkan_loader.c` | Attempts custom driver initialization. | Critical: driver loading and fallback semantics. |
 | `setUseBigCoreAffinity(boolean)` | `mojoexec.c` compatibility JNI shim | Forwards to `void_runtime_set_big_core_affinity_enabled`; MojoExec no longer builds `affinity.c`. | VOID-owned affinity implementation. |
 
@@ -31,7 +31,7 @@ The VOID patch removes `mojoexec_renderspec_t`, `mojoexec_renderspec`, `mojoexec
 
 The primary namespace path is supplied by `void_runtime_get_native_library_dir()`. Display metadata, GLES context selection and CPU-affinity state are owned by `voidruntime`.
 
-GLFW's Android monitor mode now reads dimensions and refresh rate from the VOID-owned display state. Android context creation now reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` from process environment, set by `GameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The pinned GLFW `android_window.c` no longer includes `mojoexec.h` or reads `force_gles_context` / `override_major_version`. `egl_context.c` still consumes MojoExec EGL/Vulkan loader functions; the old render-spec fields remain in the third-party component but are no longer consumed by this app's GLFW integration.
+GLFW's Android monitor mode now reads dimensions and refresh rate from the VOID-owned display state. Android context creation now reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` from process environment, set by `GameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The pinned GLFW `android_window.c` no longer includes `mojoexec.h` or reads `force_gles_context` / `override_major_version`. The pinned MojoExec patch removes the render-spec type and globals from the built header and implementation. `egl_context.c` and Android Vulkan initialization still consume the two remaining MojoExec loader functions.
 
 ## Internal behavior that must be preserved or deliberately redesigned
 
@@ -77,7 +77,7 @@ Do not copy the source into a new VOID file and merely rename symbols. For any a
 
 ## Current status
 
-The active app now calls only two MojoExec Java operations: EGL preparation and Vulkan preload. GLFW still consumes the two native loader functions for EGL/Vulkan handles. Custom Vulkan driver configuration and QGL path, like display metadata, native-library path, GLES selection and CPU affinity, are now VOID-owned. Five legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The underlying EGL/Vulkan loader implementation is still third-party and has not been replaced.
+The active app now calls only two MojoExec Java operations: EGL preparation and Vulkan preload. GLFW still consumes the two native loader functions for EGL/Vulkan handles. Custom Vulkan driver configuration and QGL path, like display metadata, native-library path, GLES selection and CPU affinity, are now VOID-owned. Five legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The underlying EGL/Vulkan loader, namespace helper and linkerhook implementations are still third-party and have not been replaced.
 
 
 ## Follow-up: display mode state moved to VOID (2026-12-25)

@@ -14,8 +14,8 @@ The app imports `git.artdeell.mojoexec.MojoExec` from the MojoExec submodule thr
 |---|---|---|
 | `prepareEgl(String eglPath, boolean useBypass, boolean useGles, int glesVersion)` | Stores EGL library path, optionally obtains Android primary linker namespace and preloads EGL; legacy GLES args are ignored | Preserve exact boolean/error behavior, namespace handling, and EGL preload ordering |
 | `setDisplayParams(int width, int height, float hz)` | Compatibility JNI shim forwards to VOID display state; active caller uses `VoidRuntimeBridge` | Preserve values and units; do not derive or modify screen resolution |
-| `configureCustomVulkanDriver(String libraryName, String librarySearchPath)` | Configures custom Vulkan driver | Trace callers and loader behavior before replacement |
-| `setQglConfigPath(String configPath)` | Sets QGL config path | Trace callers and path lifetime |
+| `configureCustomVulkanDriver(String libraryName, String librarySearchPath)` | Compatibility JNI shim forwards to `void_runtime_vulkan_config`; active app uses `VoidRuntimeBridge` | Preserve namespace isolation and null-path semantics |
+| `setQglConfigPath(String configPath)` | Compatibility JNI shim forwards to `void_runtime_vulkan_config`; active app uses `VoidRuntimeBridge` | Preserve exact path and hook timing |
 | `preloadVulkan()` | Preloads Vulkan | Preserve loader namespace and error semantics |
 | `setNativeLibraryDir(String dir)` | Compatibility JNI shim forwards to VOID path provider; active caller uses `VoidRuntimeBridge` | Preserve path lifetime and ownership |
 | `setUseBigCoreAffinity(boolean enable)` | Compatibility JNI shim forwards to `void_runtime_set_big_core_affinity_enabled`; MojoExec no longer builds `affinity.c` | Preserve preference semantics and thread-only affinity behavior |
@@ -29,7 +29,7 @@ The pinned VOID patch removes the MojoExec render-spec structure/global from the
 - Native library search path: `void_runtime_paths` state, exposed through `VoidRuntimeBridge.setNativeLibraryDir()` and consumed by the namespace helper.
 - CPU affinity: `void_runtime_affinity`; MojoExec no longer compiles its original `affinity.c`.
 
-The old MojoExec JNI setters are retained as compatibility adapters that forward to these VOID-owned APIs. They no longer own independent state.
+The old MojoExec JNI setters are retained as compatibility adapters that forward to these VOID-owned APIs. They no longer own independent state. Vulkan driver configuration and QGL path are also now owned by `void_runtime_vulkan_config`.
 
 
 
@@ -46,15 +46,16 @@ The old MojoExec JNI setters are retained as compatibility adapters that forward
 
 Use a new package and symbol namespace; do not create a second class with the old fully-qualified name.
 
-Java API candidate:
+Implemented Java API:
 - `git.artdeell.voidruntime.VoidRuntimeBridge`
 
-C API candidate:
-- `void_runtime_bridge.h`
-- `void_runtime_bridge.c`
-- `void_runtime_renderspec_t`
+Implemented native API modules:
+- `void_runtime_display.h/.c`
+- `void_runtime_paths.h/.c`
+- `void_runtime_affinity.h/.c`
+- `void_runtime_vulkan_config.h/.c`
 
-Initial migration should use a compatibility adapter so existing renderer classes can be moved one call site at a time. Keep the old JNI library loaded until every caller and native dependency has moved. Do not change the renderer selection flow during this migration.
+Compatibility JNI adapters now forward legacy MojoExec setters into VOID-owned state. The active renderer call sites use `VoidRuntimeBridge`; keep the loader library loaded until EGL/Vulkan loading and all native consumers have been replaced. Do not change the renderer selection flow during this migration.
 
 ## Required call-site audit before implementation
 
@@ -79,7 +80,7 @@ For each call, record caller, thread, initialization order, native library load 
 3. Implement VOID-owned C interface and Java wrapper without changing existing call sites.
 4. Add a temporary adapter that forwards to the existing MojoExec implementation, allowing side-by-side comparison.
 5. Display state, native-library path state, GLES selection and affinity have moved to VOID-owned implementations. The remaining replacement work is the EGL/Vulkan loader boundary, which must preserve Android namespace, SONAME, hook and failure semantics.
-6. Build all supported ABIs and test LTW, GL4ES, Vulkan/Zink where supported, login-to-world startup, window resize, display metrics, and F3.
+6. Build all supported ABIs and test LTW, GL4ES, Vulkan/Zink where supported, login-to-world startup, window resize and display metrics.
 7. Remove the MojoExec submodule only after no app/native references or unresolved dynamic symbols remain and the new bridge passes device tests.
 
 ## Non-goals and safety rails
@@ -148,3 +149,10 @@ The active application path now uses `VoidRuntimeBridge.setNativeLibraryDir()`, 
 Driver library, driver search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads immutable snapshots from VOID state. Legacy MojoExec JNI entry points forward to the same setters. The private namespace label is `void-runtime-vulkan-driver`, and the private SONAME is `libvoidvulkan.so`.
 
 This moves configuration state only. Driver loading, linker hooks, QGL file interception, namespace creation and Vulkan handle acquisition still depend on MojoExec implementation. Build/device validation is pending.
+
+
+## Latest state migration update — 2026-12-25 (unvalidated)
+
+Vulkan driver library/search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads VOID-owned snapshots. The old MojoExec JNI setters are compatibility adapters only. The private driver namespace label is `void-runtime-vulkan-driver` and the isolated loader SONAME is `libvoidvulkan.so`.
+
+The active app-facing MojoExec Java calls are now `prepareEgl` and `preloadVulkan`; the GLFW C ABI still uses the EGL/Vulkan handle functions. The actual loader, Android namespace implementation, linkerhook and QGL interception remain third-party. No build or device validation has run.
