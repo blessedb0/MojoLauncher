@@ -2,7 +2,7 @@ package git.artdeell.mojo.tasks;
 
 
 import static git.artdeell.mojo.Architecture.archAsString;
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.content.Context;
 import android.content.res.AssetManager;
