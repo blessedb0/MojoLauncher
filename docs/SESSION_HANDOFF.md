@@ -220,3 +220,13 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - If a custom driver is configured, the original MojoExec namespace/driver path remains intact.
 - Source trace: `GameActivity.onCreate()` calls `GameRenderer.overrideVulkanDriver()` only when `PREF_ZINK_PREFER_SYSTEM_DRIVER` is false; that method writes the selected driver into VOID-owned config state.
 - No custom driver behavior was removed. No Android build or device test has yet run.
+
+## Java runtime feed audit continuation — 2026-12-25
+
+- Inspected `NewJREUtil.java`, `SignatureCheckUtil.java`, `MultiRTUtils.java`, `Runtime.java`, `DownloadUtils.java`, `Architecture.java`, the bundled `cert.pem`, Gradle runtime packaging and the external dependency inventory.
+- Added `docs/JRE_RUNTIME_FEED_MIGRATION.md` (commit `f2f21bc4abba2df78a4da8d1655489e35eecb8f9`) with the exact Java 17/21/25 feed paths, signature-bundle format, RSA-4096/SHA256 verification path, architecture labels, 72-hour check interval, fallback behavior and migration gates.
+- Confirmed the current trust anchor certificate identifies MojoLauncher. The updater extracts its public key and verifies the archive bytes; changing only the feed URL would retain the old signing trust. A VOID-controlled signing key and reproducible archive pipeline are required before migrating the feed.
+- Java 8 is a separate Gradle-packaged artifact and must be migrated independently; it is not handled by this runtime updater.
+- Linked the new audit from `docs/EXTERNAL_DEPENDENCIES.md` (commit `a071860b0b27e5449c0fabd6c48792c2dbf9763e`).
+- No application code, trust key, runtime URL, dependency pin, APK or release was changed. No build or device test was run. Independence remains 23%.
+- Next: establish the runtime source/build provenance and a VOID-owned signing/release process, then implement a backwards-compatible client transition. Do not replace the feed or bundled certificate until those prerequisites are proven.
