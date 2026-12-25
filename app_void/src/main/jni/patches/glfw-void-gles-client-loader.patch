@@ -5,6 +5,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
  #if defined(_GLFW_ANDROID)
  #include "android_egl_context_hook.h"
  #include "mojoexec.h"
+ #include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */
 +#include "void_runtime_gles_client.h"
  #endif
 @@ -888,11 +889,14 @@
