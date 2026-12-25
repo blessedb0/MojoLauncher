@@ -62,7 +62,8 @@ public class VoidHttpDownloaderTest {
             VoidHttpDownloader.downloadString("file:///tmp/void-runtime.txt");
             fail("Non-HTTP URL must be rejected");
         } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("HTTP"));
+            assertTrue(expected.getCause() != null);
+            assertTrue(expected.getCause().getMessage().contains("HTTP"));
         }
     }
 
