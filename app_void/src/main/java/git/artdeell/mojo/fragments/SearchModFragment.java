@@ -39,6 +39,8 @@ import git.artdeell.mojo.progresskeeper.ProgressKeeper;
 public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
 
     public static final String TAG = "SearchModFragment";
+    public static final String ARG_INITIAL_CATEGORY = "void_store_initial_category";
+    public static final String CATEGORY_MODPACKS = "modpack";
     private View mOverlay;
     private float mOverlayTopCache; // Padding cache reduce resource lookup
 
@@ -141,7 +143,21 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             mCategoryButtons[i].setAllCaps(false);
             mCategoryButtons[i].setTextSize(13);
         }
-        updateCategoryAppearance(0);
+        // A store opened from instance creation must start on Modpacks.
+        // Normal navigation to the Store keeps Mods as the default category.
+        String initialCategory = getArguments() != null
+                ? getArguments().getString(ARG_INITIAL_CATEGORY, "mod")
+                : "mod";
+        int initialCategoryIndex = 0;
+        for (int i = 0; i < mCategoryTypes.length; i++) {
+            if (mCategoryTypes[i].equals(initialCategory)) {
+                initialCategoryIndex = i;
+                break;
+            }
+        }
+        mSearchFilters.projectType = mCategoryTypes[initialCategoryIndex];
+        mSearchFilters.isModpack = initialCategoryIndex == 3;
+        updateCategoryAppearance(initialCategoryIndex);
         searchMods(null);
     }
 
