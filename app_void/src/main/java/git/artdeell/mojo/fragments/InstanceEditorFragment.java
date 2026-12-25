@@ -45,7 +45,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
     private Instance mInstance;
     private String mSelectedControlLayout;
-    private Button mSaveButton, mDeleteButton, mControlSelectButton, mVersionSelectButton;
+    private Button mSaveButton, mDeleteButton, mControlSelectButton, mVersionSelectButton, mContentManagerButton;
     private Spinner mDefaultRuntime, mDefaultRenderer;
     private EditText mDefaultName, mDefaultJvmArgument;
     private TextView mDefaultVersion, mDefaultControl;
@@ -87,6 +87,10 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
             InstanceIconProvider.dropIcon(mInstance);
             save();
             Tools.backToMainMenu(requireActivity());
+        });
+
+        mContentManagerButton.setOnClickListener(v -> {
+            if (mInstance != null) git.artdeell.mojo.instances.InstanceContentManager.show(requireContext(), mInstance);
         });
 
         mDeleteButton.setOnClickListener(v -> {
@@ -188,6 +192,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
         mSaveButton = view.findViewById(R.id.vprof_editor_save_button);
         mDeleteButton = view.findViewById(R.id.vprof_editor_delete_button);
+        mContentManagerButton = view.findViewById(R.id.vprof_editor_content_manager_button);
         mControlSelectButton = view.findViewById(R.id.vprof_editor_ctrl_button);
         mVersionSelectButton = view.findViewById(R.id.vprof_editor_version_button);
         mInstanceIcon = view.findViewById(R.id.vprof_editor_instance_icon);
