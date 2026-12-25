@@ -60,3 +60,22 @@ Each binary needs a matching source/version/license record and checksum. A filen
 - Prefer independently maintained upstream projects where they provide the same functionality and are license-compatible.
 - Record exact commit IDs, release asset URLs, SHA-256 hashes and build recipes.
 - Validate a clean build and device behavior before declaring any dependency migrated.
+
+
+## CI supply-chain hardening applied (2026-12-25)
+
+The Android workflow now pins each GitHub Action to an immutable commit SHA rather than a movable major-version tag:
+
+| Action | Pinned commit |
+|---|---|
+| `actions/checkout` v3 | `a37ce9120846195fa4ece8f58b268e6043cb2f26` |
+| `dawidd6/action-download-artifact` v6 | `bf251b5aa9c2f7eeb574a96ee720e24f801b7c11` |
+| `gradle/actions/setup-gradle` v4.4.3 | `48b5f213c81028ace310571dc5ec0fbbca0b2947` |
+| `actions/setup-java` v3 | `e9fbacdec3bb3b6036605a3e6f7995d66773a8c6` |
+| `jianmingyong/ccache-action` v1 | `c31f64380632d9caeed1385ac306c556c02325a8` |
+| `actions/upload-artifact` v4 | `ea165f8d65b6e75b540449e92b4886f43607fa02` |
+| `softprops/action-gh-release` v3.1.1 | `4b16ca36ffa01f3b44351ceb81325d21f48602d5` |
+
+The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. The two Mojo artifact download steps no longer silently continue on failure: missing LTW/Mesa artifacts should fail the workflow at the acquisition stage rather than producing a confusing later build failure.
+
+This hardens CI reproducibility and least privilege. It does **not** remove the Mojo-hosted LTW/Mesa artifacts or other upstream dependencies. Those remain migration work.
