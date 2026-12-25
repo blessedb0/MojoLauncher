@@ -10,6 +10,7 @@ import java.nio.charset.*;
 
 
 import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.net.VoidHttpDownloader;
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.mojo.downloader.VerificationException;
 
@@ -20,45 +21,19 @@ public class DownloadUtils {
     public static final String USER_AGENT = Tools.APP_NAME;
 
     public static void download(String url, OutputStream os) throws IOException {
-        download(new URL(url), os);
+        VoidHttpDownloader.download(url, os);
     }
 
     public static void download(URL url, OutputStream os) throws IOException {
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(30000);
-            conn.setDoInput(true);
-            conn.connect();
-            int responseCode = conn.getResponseCode();
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Server returned HTTP " + responseCode
-                        + ": " + conn.getResponseMessage());
-            }
-            try (InputStream is = conn.getInputStream()) {
-                IOUtils.copy(is, os);
-            }
-        } catch (IOException e) {
-            throw new IOException("Unable to download from " + url, e);
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
+        VoidHttpDownloader.download(url, os);
     }
 
     public static String downloadString(String url) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        download(url, bos);
-        bos.close();
-        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        return VoidHttpDownloader.downloadString(url);
     }
 
     public static void downloadFile(String url, File out) throws IOException {
-        FileUtils.ensureParentDirectory(out);
-        try (FileOutputStream fileOutputStream = new FileOutputStream(out)) {
-            download(url, fileOutputStream);
-        }
+        VoidHttpDownloader.downloadFile(url, out);
     }
 
     /** @deprecated Use the VOID-owned progress callback overload. */
@@ -70,37 +45,7 @@ public class DownloadUtils {
 
     public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
                                              VoidDownloadFeedback monitor) throws IOException {
-        FileUtils.ensureParentDirectory(outputFile);
-
-        HttpURLConnection conn = null;
-        try {
-            conn = (HttpURLConnection) new URL(urlInput).openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", USER_AGENT);
-            int responseCode = conn.getResponseCode();
-            if (responseCode < 200 || responseCode >= 300) {
-                throw new IOException("Server returned HTTP " + responseCode + ": " + conn.getResponseMessage());
-            }
-            try (InputStream readStr = conn.getInputStream();
-                 FileOutputStream fos = new FileOutputStream(outputFile)) {
-                int current;
-                long overall = 0;
-                long length = conn.getContentLength();
-                if (buffer == null) buffer = new byte[65535];
-                while ((current = readStr.read(buffer)) != -1) {
-                    if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
-                    overall += current;
-                    fos.write(buffer, 0, current);
-                    monitor.updateProgress((int) Math.min(Integer.MAX_VALUE, overall),
-                            length < 0 ? -1 : (int) Math.min(Integer.MAX_VALUE, length));
-                }
-                fos.getFD().sync();
-            }
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-
+        VoidHttpDownloader.downloadFileMonitored(urlInput, outputFile, buffer, monitor);
     }
 
     public static <T> T downloadStringCached(String url, String cacheName, ParseCallback<T> parseCallback) throws IOException, ParseException{
@@ -169,23 +114,12 @@ public class DownloadUtils {
      * @return the length in bytes or -1 if not available
      */
     public static long getContentLength(String url) {
-        HttpURLConnection urlConnection = null;
         try {
-            urlConnection = (HttpURLConnection) new URL(url).openConnection();
-            urlConnection.setRequestMethod("HEAD");
-            urlConnection.setConnectTimeout(5000);
-            urlConnection.setReadTimeout(5000);
-            urlConnection.setDoInput(false);
-            urlConnection.setDoOutput(false);
-            urlConnection.connect();
-            int responseCode = urlConnection.getResponseCode();
-            if(responseCode >= 200 && responseCode <= 299) return urlConnection.getContentLength();
+            return VoidHttpDownloader.getContentLength(url);
         } catch (IOException e) {
             Log.w("DownloadUtils", "Failed to get content length", e);
-        } finally {
-            if (urlConnection != null) urlConnection.disconnect();
+            return -1;
         }
-        return -1;
     }
 
     /**
@@ -201,7 +135,7 @@ public class DownloadUtils {
             urlConnection.setReadTimeout(500);
             urlConnection.setDoInput(false);
             urlConnection.setDoOutput(false);
-            urlConnection.setRequestProperty("User-Agent", "MojoLauncher-Ping/1.0");
+            urlConnection.setRequestProperty("User-Agent", "Void Laucher-Ping/1.0");
             urlConnection.connect();
             int responseCode = urlConnection.getResponseCode();
             if(responseCode != 200) return false;
