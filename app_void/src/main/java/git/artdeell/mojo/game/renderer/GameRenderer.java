@@ -90,7 +90,7 @@ public class GameRenderer {
      */
     public static void setRendererLibraryPath(String mainPath, String additionalPath) {
         if (additionalPath != null) mainPath = additionalPath + ":" + mainPath;
-        MojoExec.setNativeLibraryDir(mainPath);
+        VoidRuntimeBridge.setNativeLibraryDir(mainPath);
     }
 
 

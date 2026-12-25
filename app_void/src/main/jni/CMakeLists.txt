@@ -44,6 +44,34 @@ void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
 void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
 void_require_submodule_revision("sdl" "c63845bd49c5a7667d1de0f6134f85ed1ccc8889")
 
+# Apply the reviewed MojoExec-to-VOID state migration against the exact submodule pin.
+set(VOID_MOJOEXEC_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/mojoexec-void-runtime-bridge.patch")
+execute_process(
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --reverse --check "${VOID_MOJOEXEC_PATCH_FILE}"
+    RESULT_VARIABLE VOID_MOJOEXEC_PATCH_ALREADY_APPLIED
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+if(NOT VOID_MOJOEXEC_PATCH_ALREADY_APPLIED EQUAL 0)
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply --check "${VOID_MOJOEXEC_PATCH_FILE}"
+        RESULT_VARIABLE VOID_MOJOEXEC_PATCH_CHECK
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+    if(NOT VOID_MOJOEXEC_PATCH_CHECK EQUAL 0)
+        message(FATAL_ERROR "VOID MojoExec state migration patch does not apply to the pinned source revision")
+    endif()
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/mojoexec" apply "${VOID_MOJOEXEC_PATCH_FILE}"
+        RESULT_VARIABLE VOID_MOJOEXEC_PATCH_RESULT
+    )
+    if(NOT VOID_MOJOEXEC_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to apply VOID MojoExec state migration patch")
+    endif()
+endif()
+
+
 # ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
 add_subdirectory(mojoexec)

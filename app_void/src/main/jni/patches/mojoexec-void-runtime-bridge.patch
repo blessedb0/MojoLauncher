@@ -1,0 +1,347 @@
+diff --git a/include/mojoexec.h b/include/mojoexec.h
+--- a/include/mojoexec.h
++++ b/include/mojoexec.h
+@@ -1,26 +1,14 @@
+-//
+-// Created by maks on 30.06.2026.
+-//
+-
+-#include <stdbool.h>
+-
+-#ifndef POJAVLAUNCHER_MOJOEXEC_H
+-#define POJAVLAUNCHER_MOJOEXEC_H
+-
+-
+-typedef struct {
+-    int force_gles_context;
+-    int override_major_version;
+-    int disp_width;
+-    int disp_height;
+-    float disp_hz;
+-} mojoexec_renderspec_t;
+-
+-extern mojoexec_renderspec_t mojoexec_renderspec;
+-
+-extern const char* mojoexec_native_dir;
+-void* mojoexec_acq_vulkan_handle();
+-void* mojoexec_acq_egl_handle();
+-void mojoexec_make_bigcore_affine();
+-
+-#endif //POJAVLAUNCHER_MOJOEXEC_H
++//
++// Created by maks on 30.06.2026.
++//
++
++#include <stdbool.h>
++
++#ifndef POJAVLAUNCHER_MOJOEXEC_H
++#define POJAVLAUNCHER_MOJOEXEC_H
++
++
++void* mojoexec_acq_vulkan_handle();
++void* mojoexec_acq_egl_handle();
++
++#endif //POJAVLAUNCHER_MOJOEXEC_H
+
+diff --git a/mojoexec.c b/mojoexec.c
+--- a/mojoexec.c
++++ b/mojoexec.c
+@@ -1,64 +1,76 @@
+-//
+-// Created by maks on 30.06.2026.
+-//
+-
+-#include <mojoexec.h>
+-#include <jni.h>
+-#include <string.h>
+-#include <stdlib.h>
+-#include <driver_helper/nsbypass.h>
+-#include <dlfcn.h>
+-
+-#include "utils.h"
+-#include "paths.h"
+-
+-mojoexec_renderspec_t mojoexec_renderspec;
+-
+-const char* mojoexec_native_dir = NULL;
+-char* native_egl_path = NULL;
+-bool egl_use_bypass = false;
+-
+-JNIEXPORT jboolean JNICALL
+-Java_git_artdeell_mojoexec_MojoExec_prepareEgl(JNIEnv *env, jclass clazz, jstring egl_path,
+-                                               jboolean use_bypass, jboolean use_gles,
+-                                               jint gles_version) {
+-    save_jvm_string(env, &native_egl_path, egl_path);
+-    if(native_egl_path == NULL) return false;
+-    if(use_bypass && !get_primary_namespace()) return false;
+-    egl_use_bypass = use_bypass;
+-    void* preload_handle = mojoexec_acq_egl_handle();
+-    if(!preload_handle) {
+-        printf("MojoExec: Failed to load EGL: %s\n", dlerror());
+-        return false;
+-    }
+-    printf("MojoExec: Loaded EGL %s (mojoexec namespace: %b)\n", native_egl_path, egl_use_bypass);
+-    mojoexec_renderspec.force_gles_context = use_gles;
+-    mojoexec_renderspec.override_major_version = gles_version;
+-    return true;
+-}
+-
+-JNIEXPORT void JNICALL
+-Java_git_artdeell_mojoexec_MojoExec_setNativeLibraryDir(JNIEnv *env, jclass clazz, jstring dir) {
+-    save_jvm_string(env, (char **) &mojoexec_native_dir, dir);
+-    return;
+-}
+-
+-JNIEXPORT void JNICALL
+-Java_git_artdeell_mojoexec_MojoExec_setDisplayParams(JNIEnv *env, jclass clazz, jint width,
+-                                                     jint height, jfloat hz) {
+-    // TODO: implement setDisplayParams()
+-    mojoexec_renderspec.disp_width = width;
+-    mojoexec_renderspec.disp_height = height;
+-    mojoexec_renderspec.disp_hz = hz;
+-}
+-
+-void* mojoexec_acq_egl_handle() {
+-    int flags = RTLD_LOCAL | RTLD_NOW;
+-    if(egl_use_bypass) {
+-        struct android_namespace_t* ns = get_primary_namespace();
+-        if(ns == NULL) return NULL;
+-        return linker_ns_dlopen(ns, native_egl_path, flags);
+-    }
+-    else return dlopen(native_egl_path, flags);
+-}
+-
++//
++// Created by maks on 30.06.2026.
++//
++
++#include <mojoexec.h>
++#include <jni.h>
++#include <string.h>
++#include <stdlib.h>
++#include <driver_helper/nsbypass.h>
++#include <dlfcn.h>
++
++#include "utils.h"
++#include "paths.h"
++#include "void_runtime_paths.h"
++#include "void_runtime_display_internal.h"
++#include "void_runtime_affinity.h"
++
++char* native_egl_path = NULL;
++bool egl_use_bypass = false;
++
++JNIEXPORT jboolean JNICALL
++Java_git_artdeell_mojoexec_MojoExec_prepareEgl(JNIEnv *env, jclass clazz, jstring egl_path,
++                                               jboolean use_bypass, jboolean use_gles,
++                                               jint gles_version) {
++    /* GLES API selection is owned by VOID process configuration. */
++    (void) use_gles;
++    (void) gles_version;
++    save_jvm_string(env, &native_egl_path, egl_path);
++    if(native_egl_path == NULL) return false;
++    if(use_bypass && !get_primary_namespace()) return false;
++    egl_use_bypass = use_bypass;
++    void* preload_handle = mojoexec_acq_egl_handle();
++    if(!preload_handle) {
++        printf("MojoExec: Failed to load EGL: %s\n", dlerror());
++        return false;
++    }
++    printf("MojoExec: Loaded EGL %s (mojoexec namespace: %b)\n", native_egl_path, egl_use_bypass);
++    return true;
++}
++
++/* Compatibility JNI entry points forward legacy callers to VOID-owned state. */
++JNIEXPORT void JNICALL
++Java_git_artdeell_mojoexec_MojoExec_setNativeLibraryDir(JNIEnv *env, jclass clazz, jstring dir) {
++    (void) clazz;
++    if (dir == NULL) return;
++    const char *path = (*env)->GetStringUTFChars(env, dir, NULL);
++    if (path == NULL) return;
++    void_runtime_set_native_library_dir(path);
++    (*env)->ReleaseStringUTFChars(env, dir, path);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_mojoexec_MojoExec_setDisplayParams(JNIEnv *env, jclass clazz, jint width,
++                                                     jint height, jfloat hz) {
++    (void) env;
++    (void) clazz;
++    void_runtime_set_display_params(width, height, hz);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_mojoexec_MojoExec_setUseBigCoreAffinity(JNIEnv *env, jclass clazz, jboolean enabled) {
++    (void) env;
++    (void) clazz;
++    void_runtime_set_big_core_affinity_enabled(enabled == JNI_TRUE);
++}
++
++void* mojoexec_acq_egl_handle() {
++    int flags = RTLD_LOCAL | RTLD_NOW;
++    if(egl_use_bypass) {
++        struct android_namespace_t* ns = get_primary_namespace();
++        if(ns == NULL) return NULL;
++        return linker_ns_dlopen(ns, native_egl_path, flags);
++    }
++    else return dlopen(native_egl_path, flags);
++}
++
+
+diff --git a/utils.c b/utils.c
+--- a/utils.c
++++ b/utils.c
+@@ -1,32 +1,33 @@
+-//
+-// Created by whbex on 12.08.2026.
+-//
+-
+-#include <malloc.h>
+-#include <string.h>
+-#include <mojoexec.h>
+-#include "driver_helper/nsbypass.h"
+-#include "utils.h"
+-
+-void save_jvm_string(JNIEnv* env, char** target, jstring str) {
+-    if(*target != NULL) free(*target);
+-    if(str == NULL) {
+-        *target = NULL;
+-        return;
+-    }
+-
+-    const char* path = (*env)->GetStringUTFChars(env, str, NULL);
+-    *target = strdup(path);
+-    (*env)->ReleaseStringUTFChars(env, str, path);
+-}
+-
+-struct android_namespace_t *get_primary_namespace() {
+-    static struct android_namespace_t* primary_namespace = NULL;
+-    if(primary_namespace) return primary_namespace;
+-    if(!mojoexec_native_dir) {
+-        printf("MojoExec: native library path not set! cannot create primary namespace\n");
+-        return NULL;
+-    }
+-    primary_namespace = linker_ns_load(mojoexec_native_dir, "mojoexec-primary");
+-    return primary_namespace;
+-}
++//
++// Created by whbex on 12.08.2026.
++//
++
++#include <malloc.h>
++#include <string.h>
++#include "void_runtime_paths.h"
++#include "driver_helper/nsbypass.h"
++#include "utils.h"
++
++void save_jvm_string(JNIEnv* env, char** target, jstring str) {
++    if(*target != NULL) free(*target);
++    if(str == NULL) {
++        *target = NULL;
++        return;
++    }
++
++    const char* path = (*env)->GetStringUTFChars(env, str, NULL);
++    *target = strdup(path);
++    (*env)->ReleaseStringUTFChars(env, str, path);
++}
++
++struct android_namespace_t *get_primary_namespace() {
++    static struct android_namespace_t* primary_namespace = NULL;
++    if(primary_namespace) return primary_namespace;
++    const char *native_library_dir = void_runtime_get_native_library_dir();
++    if(!native_library_dir) {
++        printf("VOID Runtime: native library path not set; cannot create primary namespace\n");
++        return NULL;
++    }
++    primary_namespace = linker_ns_load(native_library_dir, "void-runtime-primary");
++    return primary_namespace;
++}
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,42 +1,41 @@
+-cmake_minimum_required(VERSION 3.22.1)
+-
+-project(mojoexec DESCRIPTION "Android porting utility library")
+-
+-add_library(mojoexec SHARED
+-        vulkan_loader.c
+-        mojoexec.c
+-        utils.c
+-        affinity.c
+-        driver_helper/nsbypass.c
+-        driver_helper/fake_dlfcn.c
+-        driver_helper/func_locator.c)
+-
+-target_include_directories(mojoexec PRIVATE ".")
+-target_include_directories(mojoexec PUBLIC include)
+-
+-target_link_libraries(mojoexec PRIVATE log)
+-
+-target_compile_definitions(mojoexec PRIVATE ENABLE_VULKAN_OVERRIDE)
+-
+-add_library(linkerhook SHARED
+-        driver_helper/hook.c
+-)
+-target_link_options(linkerhook PRIVATE "-Wl,-z,global")
+-
+-if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+-    target_sources(mojoexec PRIVATE driver_helper/arm64_func_locator.c)
+-    target_compile_definitions(mojoexec PRIVATE USE_ARM64_LOCATOR)
+-    target_compile_definitions(mojoexec PRIVATE ENABLE_QGL_REDIRECT)
+-
+-    add_library(fopenhook SHARED
+-            driver_helper/fopen_hook.c)
+-    target_include_directories(fopenhook PUBLIC include)
+-    target_include_directories(fopenhook PRIVATE ".")
+-    target_link_options(fopenhook PRIVATE "-Wl,-z,global")
+-endif()
+-
+-target_link_options(mojoexec PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/version.script")
+-
+-set_target_properties(mojoexec PROPERTIES
+-        LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/version.script"
+-)
++cmake_minimum_required(VERSION 3.22.1)
++
++project(mojoexec DESCRIPTION "Android porting utility library")
++
++add_library(mojoexec SHARED
++        vulkan_loader.c
++        mojoexec.c
++        utils.c
++        driver_helper/nsbypass.c
++        driver_helper/fake_dlfcn.c
++        driver_helper/func_locator.c)
++
++target_include_directories(mojoexec PRIVATE ".")
++target_include_directories(mojoexec PUBLIC include)
++
++target_link_libraries(mojoexec PRIVATE log)
++
++target_compile_definitions(mojoexec PRIVATE ENABLE_VULKAN_OVERRIDE)
++
++add_library(linkerhook SHARED
++        driver_helper/hook.c
++)
++target_link_options(linkerhook PRIVATE "-Wl,-z,global")
++
++if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
++    target_sources(mojoexec PRIVATE driver_helper/arm64_func_locator.c)
++    target_compile_definitions(mojoexec PRIVATE USE_ARM64_LOCATOR)
++    target_compile_definitions(mojoexec PRIVATE ENABLE_QGL_REDIRECT)
++
++    add_library(fopenhook SHARED
++            driver_helper/fopen_hook.c)
++    target_include_directories(fopenhook PUBLIC include)
++    target_include_directories(fopenhook PRIVATE ".")
++    target_link_options(fopenhook PRIVATE "-Wl,-z,global")
++endif()
++
++target_link_options(mojoexec PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/version.script")
++
++set_target_properties(mojoexec PROPERTIES
++        LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/version.script"
++)
