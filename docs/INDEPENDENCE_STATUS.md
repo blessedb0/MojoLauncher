@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 24%
+## Current estimate: 27%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 28% | Some VOID-owned code and integrations exist, but the majority of source remains under the legacy `git.artdeell.mojo` package. |
+| Java application layer | 38% | The progress system and the Java runtime inventory, extraction, update coordination, signature verification and download transport are now implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
 | Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **24%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **27%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -57,7 +57,7 @@ Do not mark the project 100% independent until all of the following are true:
 
 See [the detailed external dependency inventory](EXTERNAL_DEPENDENCIES.md) for the full source and build supply-chain map.\n\n## Next highest-value engineering step
 
-Do not rename hundreds of Java files yet. First create a complete dependency map for the Java runtime updater and artifact resolver, then design a VOID-controlled, signature-verified runtime manifest and distribution pipeline. Only migrate after the exact archive formats, signatures, architecture matrix, licensing and update semantics are understood.
+The Java-managed runtime implementation is now VOID-owned, but its active feed and signing trust root are still Mojo-hosted. The next high-value step is to build a reproducible VOID-controlled runtime distribution and signing pipeline, while separately rebuilding the packaged Java 8 artifact. In parallel, complete a clean Android/NDK build and device regression before counting source-only native migrations.
 
 
 ## Update after SDL and affinity migration (2026-12-25)
@@ -138,3 +138,27 @@ A concrete Java ownership migration was completed on `void-launcher`:
 - GitHub Actions run `51842956660` completed successfully on commit `9e267975c394f3cf9482f98d7ebd53de434aa06d`: `gradle :app_void:testFullDebugUnitTest` passed, including compilation of the app Java sources and unit-test sources.
 
 The Java application layer estimate increases from 25% to 28%; the overall engineering estimate increases from 23% to 24%. This is a limited increase because most of the Java tree, Android identity, native runtime and external supply chain remain inherited. No APK assembly, renderer test or Android device test was run. The new CI workflow is test-only and does not publish releases.
+
+
+## VOID-owned Java runtime subsystem migration — 2026-12-25
+
+The runtime-management core has been migrated from the legacy package into git.artdeell.voidlauncher.runtime:
+
+- VoidRuntimeManager now owns runtime discovery, metadata parsing, Java-version selection, cache invalidation, install/removal, Java 8 pack conversion and archive extraction. MultiRTUtils remains a deprecated compatibility facade.
+- VoidArchivePathPolicy validates runtime names, tar entry paths and symbolic-link targets against the canonical staging root. Paths that traverse outside the install directory are rejected.
+- Runtime replacement now uses a sibling staging directory and backup. Extraction, Java 8 pack conversion, release metadata validation and final AWT compatibility preparation happen before activation. If preparation or activation fails, the previous runtime is preserved/restored rather than being replaced by a partially prepared directory.
+- VoidRuntimeUpdateCoordinator owns the Java 17/21/25 runtime selection and update lifecycle. NewJREUtil is now a deprecated adapter.
+- VoidRuntimeSignatureVerifier owns the existing RSA/SHA-256 signature bundle decoding and verification. SignatureCheckUtil is now a deprecated adapter.
+- VoidRuntimeDownloader owns HTTPS runtime metadata/archive transport, timeout handling, bounded metadata responses, cancellation and progress reporting. The runtime coordinator no longer uses the old general-purpose DownloadUtils transport.
+- Added unit tests for archive path traversal and symlink rejection, runtime metadata/selection/cache behavior, signed archive verification, malformed signature bundles, and rejection of insecure/non-HTTP runtime feed schemes.
+
+Validation:
+- 51844579434 — runtime manager/extraction migration passed.
+- 51844943980 — update coordinator/signature verifier migration passed.
+- 51845195273 — dedicated HTTPS runtime downloader migration passed.
+- 51845432003 — final runtime pre-activation preparation/rollback correction passed.
+- These workflows run gradle :app_void:testFullDebugUnitTest. They compile Java application/test sources and execute unit tests. They do not build an APK, run the CMake/NDK toolchain, or validate the launcher on an Android device.
+
+The runtime implementation moved to VOID, but distribution is not yet independent: Java 17/21/25 archives still come from https://mojolauncher.github.io/jre-download/ and are verified against the existing MojoLauncher public certificate in cert.pem. The packaged Java 8 runtime also remains sourced from the MojoLauncher OpenJDK-build release. Do not count these feed/key/archive sources as migrated.
+
+The Java application-layer estimate increases from 28% to 38%. The overall engineering estimate increases conservatively from 24% to 27%. This remains far below 80% overall: Android package identity, most UI/application code, MojoExec/GLFW, build artifacts, runtime distribution and device-level verification remain open.

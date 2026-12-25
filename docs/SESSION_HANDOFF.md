@@ -276,3 +276,26 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Test-only workflow added at `.github/workflows/void-java-tests.yml`; it does not create APKs or releases.
 - Latest code-validation commit: `9e267975c394f3cf9482f98d7ebd53de434aa06d`. Latest status-documentation commit: `cd7e737b3a9dcab0617317b32a5a55e4ef92a56b`.
 - Next: perform a full Android APK assembly after auditing the existing application executor lifecycle and submodule patch integration. Then migrate another bounded Java subsystem using the same rule: implementation moved to VOID, legacy API only as a temporary adapter, tests before score changes.
+
+
+## Current continuation point — 2026-12-25, VOID runtime ownership batch
+
+- Repository: blessedb0/VoidLauncher; branch: void-launcher.
+- Current code commit: cfc81c06fdb230c3b799dabbaf7792fc18080b3d.
+- Runtime architecture is now centered on git.artdeell.voidlauncher.runtime:
+  - VoidRuntimeDescriptor
+  - VoidArchivePathPolicy
+  - VoidRuntimeManager
+  - VoidRuntimeUpdateCoordinator
+  - VoidRuntimeSignatureVerifier
+  - VoidRuntimeDownloader
+- Legacy entry points MultiRTUtils, NewJREUtil and SignatureCheckUtil now delegate through deprecated compatibility facades. Existing call sites are preserved.
+- Runtime installation now validates tar paths/symlinks and prepares the full runtime in a staging directory before replacing the installed version. A previous runtime is retained in a backup and restoration is attempted if activation fails.
+- Runtime downloader no longer uses the general legacy DownloadUtils; it has a VOID-specific HTTPS transport with bounded metadata response size, timeouts, cancellation and progress reporting.
+- The current runtime feed and public signing certificate remain MojoLauncher-hosted intentionally. Java 8 packaged runtime also remains Mojo-hosted. No new VOID signing key or archive distribution pipeline is present yet.
+- All four runtime migration validation runs passed: 51844579434, 51844943980, 51845195273 and 51845432003. The final run validated the staged pre-activation preparation/rollback correction.
+- Validation scope is limited to gradle :app_void:testFullDebugUnitTest. No APK assembly, Android NDK/CMake build, or device regression test has been performed for this batch.
+- Independence estimate: overall 27%, Java application layer 38%, after the four successful runtime migration test runs. Do not claim 40% overall or Uptodown acceptance.
+- Next priorities: (1) reproduce and sign runtime packages with a VOID-controlled pipeline, replacing feed and trust root together after migration testing; (2) rebuild the packaged Java 8 runtime from pinned OpenJDK sources; (3) perform a full Android/NDK build and device regression; (4) continue GLFW/MojoExec separation; (5) plan Android application ID/namespace migration with upgrade/data continuity.
+
+- Latest runtime migration test: GitHub Actions run 51845432003 passed at commit cfc81c06fdb230c3b799dabbaf7792fc18080b3d; gradle :app_void:testFullDebugUnitTest completed successfully. No APK/native/device validation was included.

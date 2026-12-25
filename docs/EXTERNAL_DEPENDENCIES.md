@@ -132,3 +132,23 @@ The current `portrait-sdp` and `portrait-ssp` coordinates point to PojavLauncher
 1. Map Cacio Java/native initialization and the AWT library ABI; then reproduce the exact compatible build before changing either Cacio artifact.
 2. Rebuild the OpenAL Android AAR from the pinned official OpenAL Soft and Oboe commits, with reproducible Gradle/NDK inputs and ABI checks.
 3. Search resource XML and generated references for every SDP/SSP dimension token; remove the portrait-only libraries only if the search and a clean build prove they are unused.
+
+
+## VOID runtime implementation ownership migration (2026-12-25)
+
+The Java runtime management implementation is now maintained in VOID-owned source:
+- Runtime inventory, metadata, selection, install/remove and extraction are implemented by VoidRuntimeManager.
+- Runtime archive path and symlink validation is implemented by VoidArchivePathPolicy.
+- Java 17/21/25 selection/update orchestration is implemented by VoidRuntimeUpdateCoordinator.
+- Existing signature bundle parsing and archive verification are implemented by VoidRuntimeSignatureVerifier.
+- Runtime metadata/archive HTTPS transport is implemented by VoidRuntimeDownloader.
+- Legacy classes remain only as adapters for source compatibility.
+
+The distribution supply chain is not migrated yet:
+- Java 17/21/25 feed and archive hosting remains mojolauncher.github.io/jre-download.
+- Runtime archive signatures still use the public certificate in app_void/src/main/assets/cert.pem, which identifies MojoLauncher.
+- The Java 8 runtime shipped in the full APK flavor is still downloaded from the MojoLauncher OpenJDK-build repository/release.
+- No VOID-controlled JDK build pipeline, private signing key, signed manifest, release archive or rollback migration path has been established.
+
+Do not treat the new VOID transport/verification implementation as ownership of the runtime binaries. Replacing the feed and trust root must be one coordinated migration after reproducible builds, key custody, architecture packaging, backward compatibility and Android runtime validation are in place.
+
