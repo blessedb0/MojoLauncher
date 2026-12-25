@@ -5,7 +5,7 @@ import android.content.Context;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.api.modloader.LoaderInstaller;
@@ -53,7 +53,7 @@ public interface ModpackApi {
         // Doing this here since when starting installation, the progress does not start immediately
         // which may lead to two concurrent installations (very bad)
         ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.global_waiting);
-        MojoApplication.sExecutorService.execute(() -> {
+        VoidApplication.sExecutorService.execute(() -> {
             try {
                 installModpack(modDetail, selectedVersion);
             }catch (IOException e) {
