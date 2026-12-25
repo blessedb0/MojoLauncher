@@ -10,7 +10,7 @@ This file lists active third-party and upstream-hosted components observed in th
 |---|---|---|---|
 | `glfw/` | `MojoLauncher/glfw` | Android GLFW platform/window integration | Mojo-hosted fork; not replaced |
 | `mojoexec/` | `MojoLauncher/mojoexec` | Native execution/render specification bridge | Mojo-specific component; requires clean-room replacement or permission/license review |
-| `sdl/` | `MojoLauncher/MojoSDL` | SDL Android integration | Mojo-hosted fork; not replaced |
+| `sdl/` | `libsdl-org/SDL`, pinned upstream commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | SDL Android integration | Official upstream source plus a small VOID-maintained Android gamepad patch |
 | `NoBlocklist/` | `MojoLauncher/NoBlocklist` | Runtime support component | Provenance/license still needs verification |
 
 ## Gradle and runtime artifacts
@@ -97,6 +97,6 @@ The upstream component's stated purpose is to prevent Mojang's server blocklist 
 Verification performed against the branch tree: no `NoBlocklist` project inclusion, packaging reference, .gitmodules entry, or submodule gitlink remains. A full Gradle build and device test are still required to verify integration.
 
 
-## Removed component
+## SDL upstream migration\n\nThe SDL submodule now points to the official `libsdl-org/SDL` repository at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`. The one downstream Android controller behavior needed by VOID is preserved in `app_void/src/main/jni/patches/sdl-android-gamepad.patch` and applied by CMake. The SDL target no longer links directly to MojoExec. A clean build must confirm the patch application and JNI integration.\n\n## Removed component
 
 `NoBlocklist` was removed from `void-launcher` on 2026-12-25. Its Gradle project inclusion, packaging task, `.gitmodules` entry, gitlink and stale CMake revision guard were removed. The launcher no longer packages the blocklist-bypass component, so Minecraft's normal server blocklist behavior applies. It is not an active dependency and should not be counted among remaining submodules.

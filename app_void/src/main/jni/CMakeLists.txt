@@ -42,7 +42,7 @@ endfunction()
 
 void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6")
 void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
-void_require_submodule_revision("sdl" "b997051f89c348168788730e732979e1af2aa995")
+void_require_submodule_revision("sdl" "c63845bd49c5a7667d1de0f6134f85ed1ccc8889")
 
 # ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
@@ -280,8 +280,35 @@ set(SDL_CAMERA		 OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS		 OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES	 OFF CACHE BOOL "" FORCE)
 set(SDL3_MAINPROJECT OFF CACHE BOOL "" FORCE)
+# Apply the small VOID-maintained Android controller integration patch to upstream SDL.
+# The base is pinned to a known official SDL commit; fail if the patch no longer applies.
+set(VOID_SDL_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/sdl-android-gamepad.patch")
+execute_process(
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --reverse --check "${VOID_SDL_PATCH_FILE}"
+    RESULT_VARIABLE VOID_SDL_PATCH_ALREADY_APPLIED
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+if(NOT VOID_SDL_PATCH_ALREADY_APPLIED EQUAL 0)
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply --check "${VOID_SDL_PATCH_FILE}"
+        RESULT_VARIABLE VOID_SDL_PATCH_CHECK
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+    if(NOT VOID_SDL_PATCH_CHECK EQUAL 0)
+        message(FATAL_ERROR "VOID SDL patch does not apply to the pinned upstream SDL revision")
+    endif()
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/sdl" apply "${VOID_SDL_PATCH_FILE}"
+        RESULT_VARIABLE VOID_SDL_PATCH_RESULT
+    )
+    if(NOT VOID_SDL_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to apply VOID SDL Android controller patch")
+    endif()
+endif()
+
 add_subdirectory(sdl)
-target_link_libraries(SDL3-shared PRIVATE mojoexec)
 
 # ----------------------
 

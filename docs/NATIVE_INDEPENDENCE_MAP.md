@@ -64,7 +64,7 @@ The Android Gradle build currently downloads the Java 8 runtime from a rolling M
 - VOID app identity and several UI/native integrations are maintained in this repository.
 - The build still relies on MojoLauncher-hosted runtime/library artifacts.
 - Native code still compiles MojoExec and applies VOID patches to upstream GLFW/MojoExec source during configuration.
-- GLFW and SDL remain external submodules; NoBlocklist has been removed from the repository and build graph.
+- GLFW remains a MojoLauncher-hosted Android fork. SDL now points to official `libsdl-org/SDL` with a VOID-maintained Android controller patch. NoBlocklist has been removed from the repository and build graph.
 - The Android namespace and application ID are still legacy identifiers and require a coordinated package migration.
 
 **Independence is not complete.** Do not remove this status until all runtime/build dependencies are owned or intentionally retained as properly licensed third-party components, all patches are reproducible, and the APK has passed integrated device tests.
@@ -92,3 +92,8 @@ The native EGL swap-rate counter is now opt-in. CMake defines `VOID_ENABLE_FPS_C
 ## Current code migration: CPU affinity (source-level, not yet build-validated)
 
 The application preference `PREF_BIG_CORE_AFFINITY` now calls `VoidRuntimeBridge.setBigCoreAffinityEnabled()`. The new `libvoidruntime.so` implements the native hook used by GLFW. It caches CPU frequency discovery once per process and attempts pinning only on the EGL context thread. The preference is not forced on, and the old MojoExec affinity source remains in the submodule but is no longer called by the app's GLFW integration. The migration must pass the full ABI build and device test before it is considered complete.
+
+
+## SDL source migration (2026-12-25)
+
+The SDL gitlink was moved from the MojoLauncher downstream commit to its exact parent commit in the official `libsdl-org/SDL` repository. The single downstream behavior needed by VOID (disable emulated touch gamepad only when a physical joystick is actually opened) is carried in `app_void/src/main/jni/patches/sdl-android-gamepad.patch`. CMake verifies the patch can be applied or detects that it is already applied, and stops if the patch no longer matches the pinned SDL base. The old direct link from `SDL3-shared` to MojoExec was removed; SDL is no longer intentionally coupled to MojoExec. A clean build is required to prove there are no unresolved symbols.

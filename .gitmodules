@@ -6,4 +6,4 @@
 	url = https://github.com/MojoLauncher/mojoexec
 [submodule "sdl"]
 	path = sdl
-	url = https://github.com/MojoLauncher/MojoSDL
+	url = https://github.com/libsdl-org/SDL
