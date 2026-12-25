@@ -239,24 +239,35 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         dialog.setOnShowListener(dialogInterface -> {
             TextView mSelectedVersion = dialog.findViewById(R.id.search_mod_selected_mc_version_textview);
             Button mSelectVersionButton = dialog.findViewById(R.id.search_mod_mc_version_button);
-            android.widget.Spinner loaderSpinner = dialog.findViewById(R.id.search_mod_loader_spinner);
+            TextView mSelectedLoader = dialog.findViewById(R.id.search_mod_selected_loader_textview);
+            Button mSelectLoaderButton = dialog.findViewById(R.id.search_mod_loader_button);
             Button mApplyButton = dialog.findViewById(R.id.search_mod_apply_filters);
 
             assert mSelectVersionButton != null;
             assert mSelectedVersion != null;
-            assert loaderSpinner != null;
+            assert mSelectedLoader != null;
+            assert mSelectLoaderButton != null;
             assert mApplyButton != null;
             String[] loaderLabels = {"Qualquer instalador", "Fabric", "Forge", "Quilt", "NeoForge"};
             String[] loaderValues = {"", "fabric", "forge", "quilt", "neoforge"};
-            android.widget.ArrayAdapter<String> loaderAdapter = new android.widget.ArrayAdapter<>(
-                    requireContext(), R.layout.void_spinner_item, loaderLabels);
-            loaderAdapter.setDropDownViewResource(R.layout.void_spinner_dropdown_item);
-            loaderSpinner.setAdapter(loaderAdapter);
             int selectedLoader = 0;
             for (int i = 0; i < loaderValues.length; i++) {
                 if (loaderValues[i].equals(mSearchFilters.loader)) selectedLoader = i;
             }
-            loaderSpinner.setSelection(selectedLoader);
+            mSelectedLoader.setText(loaderLabels[selectedLoader]);
+            mSelectLoaderButton.setOnClickListener(v -> {
+                int currentSelection = java.util.Arrays.asList(loaderValues).indexOf(
+                        mSearchFilters.loader == null ? "" : mSearchFilters.loader);
+                if (currentSelection < 0) currentSelection = 0;
+                new AlertDialog.Builder(requireContext(), R.style.VoidLauncher_AlertDialog)
+                        .setTitle("Selecionar instalador")
+                        .setSingleChoiceItems(loaderLabels, currentSelection, (choiceDialog, which) -> {
+                            mSelectedLoader.setText(loaderLabels[which]);
+                            choiceDialog.dismiss();
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+            });
 
             // Setup the expendable list behavior
             mSelectVersionButton.setOnClickListener(v -> VersionSelectorDialog.open(v.getContext(), true, (id, snapshot)-> mSelectedVersion.setText(id)));
@@ -268,7 +279,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             mApplyButton.setOnClickListener(v -> {
                 String selectedVersion = mSelectedVersion.getText().toString().trim();
                 mSearchFilters.mcVersion = selectedVersion.isEmpty() ? null : selectedVersion;
-                mSearchFilters.loader = loaderValues[loaderSpinner.getSelectedItemPosition()];
+                int selectedIndex = java.util.Arrays.asList(loaderLabels).indexOf(
+                        mSelectedLoader.getText().toString());
+                mSearchFilters.loader = loaderValues[Math.max(0, selectedIndex)];
                 searchMods(mSearchEditText.getText().toString());
                 dialogInterface.dismiss();
             });
