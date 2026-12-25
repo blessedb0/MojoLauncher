@@ -79,3 +79,19 @@ The Android workflow now pins each GitHub Action to an immutable commit SHA rath
 The workflow token permission was reduced from `actions: write` to `actions: read`; `contents: write` remains required for release publishing. The two Mojo artifact download steps no longer silently continue on failure: missing LTW/Mesa artifacts should fail the workflow at the acquisition stage rather than producing a confusing later build failure.
 
 This hardens CI reproducibility and least privilege. It does **not** remove the Mojo-hosted LTW/Mesa artifacts or other upstream dependencies. Those remain migration work.
+
+
+## Dependency removed from VOID (2026-12-25)
+
+### NoBlocklist — removed
+
+The `NoBlocklist` submodule was removed from the repository and build graph:
+
+- Removed its Git submodule entry from `.gitmodules`.
+- Removed `include ':NoBlocklist'` from `settings.gradle`.
+- Removed the `projectJarDependency` packaging task from `app_void/build.gradle`.
+- Removed the `NoBlocklist` gitlink from the repository tree.
+
+The upstream component's stated purpose is to prevent Mojang's server blocklist from loading. VOID no longer packages this bypass component; Minecraft's normal server blocklist behavior is restored. This deliberately removes a non-essential inherited behavior rather than reimplementing it under a new name.
+
+Verification performed against the branch tree: no `NoBlocklist` project inclusion, packaging reference, .gitmodules entry, or submodule gitlink remains. A full Gradle build and device test are still required to verify integration.
