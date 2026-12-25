@@ -21,7 +21,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | CacioCavallo `cacio-androidnw` | MojoLauncher JitPack coordinates | Android native window integration |
 | CacioCavallo17 `cacio-tta` | MojoLauncher JitPack coordinates | Java 17+ compatibility path |
 | OpenAL Android AAR | `MojoLauncher/alsoft-android-aar` | Audio native library |
-| ~~Portrait SDP/SSP~~ | `PojavLauncherTeam` JitPack coordinates (removed 2026-12-25) | Replaced by local VOID landscape fallback dimensions; Intuit MIT notice retained |
+
 | LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Runtime renderer integration; CI patches one native branding string |
 | Mesa AAR | Currently downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries; Mesa itself is independent open-source software, while this prebuilt artifact's hosting/build pipeline is Mojo-controlled |
 
@@ -167,7 +167,7 @@ The Java unit-test workflow was expanded to run for every change under `app_void
 
 ## Portrait SDP/SSP dependency migration (2026-12-25)
 
-The two PojavLauncherTeam JitPack artifacts were removed from `app_void/build.gradle` after auditing every app Java source and XML resource for their dimension keys.
+The two PojavLauncherTeam JitPack artifacts were removed from `app_void/build.gradle` after auditing all 351 app Java source files and 228 app XML resources for their dimension keys. GitHub Actions run `51859529480` passed `gradle :app_void:testFullDebugUnitTest` on commit `00342578464868e64fc7d767ed76f036712f292b`.
 
 The pinned forks contain generated XML dimension values, not Java runtime classes used by the launcher. Their Gradle generators document that the default `values/` resources are the landscape fallback (`_Nsdp = Ndp`, `_Nssp = Nsp`); the scaled `values-sw...dp-port` resources are portrait-only. All four activities declared in the VOID manifest use `sensorLandscape`.
 
