@@ -21,4 +21,7 @@ public final class VoidRuntimeBridge {
 
     /** Update the synthetic Android monitor mode used by GLFW. */
     public static native void setDisplayParams(int width, int height, float refreshRate);
+
+    /** Configure the native-library search path used by the Android linker namespace. */
+    public static native void setNativeLibraryDir(String directory);
 }

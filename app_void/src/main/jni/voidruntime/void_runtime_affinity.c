@@ -67,13 +67,18 @@ static void discover_fastest_cpu(void)
     g_big_core_available = 1;
 }
 
+void void_runtime_set_big_core_affinity_enabled(int enabled)
+{
+    __atomic_store_n(&g_affinity_enabled, enabled ? 1 : 0, __ATOMIC_RELEASE);
+}
+
 JNIEXPORT void JNICALL
 Java_git_artdeell_voidruntime_VoidRuntimeBridge_setBigCoreAffinityEnabled(
         JNIEnv *env, jclass clazz, jboolean enabled)
 {
     (void) env;
     (void) clazz;
-    __atomic_store_n(&g_affinity_enabled, enabled == JNI_TRUE ? 1 : 0, __ATOMIC_RELEASE);
+    void_runtime_set_big_core_affinity_enabled(enabled == JNI_TRUE);
 }
 
 void void_runtime_make_big_core_affine(void)
