@@ -74,3 +74,20 @@ The Android workflow is intentionally manual-only (`workflow_dispatch`) while th
 3. Replace the Mojo-hosted OpenAL AAR with a verified compatible build.
 4. Migrate package/application identifiers as one coordinated change, not a global text replacement.
 5. Only then remove obsolete signing configurations and build variants after confirming no supported release path uses them.
+
+
+### Runtime artifact integrity hardening (2026-12-25)
+
+The full APK currently packages Java 8 from the upstream rolling release. The exact asset observed during this audit was:
+
+- Asset: `jre8-pojav.zip`
+- Upstream release: `MojoLauncher/android-openjdk-build-multiarch`, tag `rolling`
+- SHA-256 observed from GitHub release metadata: `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`
+
+The Gradle download task now verifies this digest before extracting the runtime. If the upstream rolling tag is republished with different bytes, the build fails instead of silently packaging an unreviewed runtime.
+
+This is an integrity safeguard, **not independence**: the download still comes from MojoLauncher. The next step is to establish a VOID-controlled, license-compliant runtime artifact and switch the URL only after matching the archive layout and validating Minecraft startup.
+
+### Obsolete signing configurations removed
+
+The unused Mojo-era Google Play and public release signing configurations and their `gplay`/`pubRelease` build types were removed from `app_void/build.gradle`. The active workflow builds `fullDebug` and `noruntimeDebug`; no current workflow step referenced those signing variants. The debug signing configuration remains because it is required for test APK installation.
