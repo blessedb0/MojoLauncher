@@ -32,7 +32,7 @@ The public header declares:
 - `mojoexec_acq_egl_handle()`.
 - `mojoexec_make_bigcore_affine()` (affinity call redirected by VOID CMake integration, but symbol remains in the upstream source).
 
-GLFW fork consumes render-spec values in Android context creation and monitor mode; it calls the EGL/Vulkan handle acquisition functions in its Android loader path.
+GLFW's Android monitor mode now reads dimensions and refresh rate from the VOID-owned display state. Android context creation now reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` from process environment, set by `GameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The pinned GLFW `android_window.c` no longer includes `mojoexec.h` or reads `force_gles_context` / `override_major_version`. `egl_context.c` still consumes MojoExec EGL/Vulkan loader functions; the old render-spec fields remain in the third-party component but are no longer consumed by this app's GLFW integration.
 
 ## Internal behavior that must be preserved or deliberately redesigned
 
@@ -88,3 +88,10 @@ The app call site for `setDisplayParams(int,int,float)` has been migrated to `Vo
 This removes one app-to-MojoExec JNI call and removes GLFW's monitor-mode read dependency on `mojoexec_renderspec.disp_width/disp_height/disp_hz`. The original MojoExec setter remains in the third-party submodule and still writes its legacy fields, but the VOID app no longer calls it. It is not safe to delete the submodule or its render-spec header yet because EGL forced-GLES state and Vulkan/EGL loader functions remain in use.
 
 Validation: source-level review only; clean build and Android device test pending.
+
+
+## GLES context selection decoupled from MojoExec (2026-12-25; pending validation)
+
+The renderer setup order was verified in `GameRunner.launchGame()`: `gameRenderer.setupEnvironment(activity)` applies the selected renderer's environment through Android `Os.setenv` before `gameRenderer.maybeSetupRenderer()` calls the native EGL preparation path. Based on that caller ordering, GLFW no longer needs MojoExec's process-global GLES render-spec fields. A VOID-maintained patch removes the MojoExec header and reads the already-exported `VOID_FORCE_GLES_CONTEXT` / `VOID_GLES_VERSION` values instead. This does not replace MojoExec's EGL loader, linker namespace, Vulkan driver handling, or native library path behavior.
+
+The old `MojoExec.prepareEgl` parameters still populate legacy render-spec fields, but the app's GLFW context-selection path no longer consumes those fields. A clean Android build and LTW/GL4ES/Mesa regression tests are required before considering this migration validated.

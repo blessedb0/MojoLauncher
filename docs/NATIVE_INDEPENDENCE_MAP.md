@@ -11,9 +11,9 @@ The Android app configures native code from `app_void/src/main/jni/CMakeLists.tx
 That file currently:
 
 - Adds the `mojoexec` source directory as the runtime bridge.
-- Reads and rewrites `mojoexec/mojoexec.c` to export VOID GLES environment variables.
+- No longer rewrites `mojoexec/mojoexec.c` to export GLES settings; `GameRenderer.setupEnvironment()` already sets the VOID process variables before native renderer setup.
 - Redirects GLFW's big-core affinity hook to the VOID-owned `void_runtime_make_big_core_affine()` implementation in `libvoidruntime.so`.
-- Reads and rewrites GLFW Android sources to apply the F3 monitor label, LTW EGL configuration, forward-compatible GLES context handling and a process-environment fallback.
+- Applies a version-pinned VOID patch to make GLFW Android context selection read the process environment rather than MojoExec render-spec fields. Other GLFW source integrations still handle the monitor identity, LTW EGL configuration and forward-compatible GLES context behavior.
 - Adds an EGL swap counter that reports submitted buffer swaps per second.
 - Applies these changes during CMake configuration, directly inside checked-out submodule working trees.
 
@@ -109,3 +109,8 @@ The SDL patch was reconstructed from the exact pinned upstream source files and 
 - `src/joystick/android/SDL_sysjoystick.c`
 
 All generated hunk contexts matched the pinned source revision. This is static source-context validation only; a clean CMake run must still execute `git apply --check`/apply and compile the SDL JNI/native targets before the migration is considered build-validated.
+
+
+## GLES context selection decoupled (source-level; pending validation)
+
+The GLFW Android window source no longer includes `mojoexec.h` or reads `mojoexec_renderspec.force_gles_context` / `override_major_version`. The VOID patch reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION`, which are applied to libc's process environment by `GameRenderer.setupEnvironment()` before the renderer's EGL setup. CMake no longer mutates MojoExec's source to repeat those environment writes. MojoExec remains required for EGL/Vulkan loading and namespace behavior.

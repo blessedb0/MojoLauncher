@@ -134,3 +134,10 @@ Files changed:
 - `app_void/src/main/jni/voidruntime/void_runtime_display_jni.c`
 
 No build or device test has been run yet. Treat this as implemented, not validated.
+
+
+## Follow-up: GLFW GLES context selection moved to VOID process configuration (2026-12-25)
+
+The full caller order was inspected: `GameRunner.launchGame()` invokes `GameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The GLES render spec inserts `VOID_FORCE_GLES_CONTEXT=1` and `VOID_GLES_VERSION` into its environment map; `GameRenderer.setupEnvironment()` applies them with Android `Os.setenv`. The GLFW Android window backend can therefore consume these values directly without reading MojoExec's render-spec struct.
+
+A version-pinned patch in `app_void/src/main/jni/patches/glfw-gles-env.patch` removes `#include <mojoexec.h>` from `android_window.c` and selects the GLES client/version from the process environment. The CMake-time rewrite of `mojoexec.c` that duplicated these environment exports was removed. This is a narrow API decoupling, not a replacement for MojoExec's EGL/Vulkan loader or Android linker namespace implementation. Build/device validation remains pending.

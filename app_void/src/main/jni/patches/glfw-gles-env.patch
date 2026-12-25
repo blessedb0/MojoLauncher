@@ -1,0 +1,27 @@
+diff --git a/src/android_window.c b/src/android_window.c
+--- a/src/android_window.c
++++ b/src/android_window.c
+@@ -42,7 +42,6 @@
+ #include <android/native_window.h>
+ #include <math.h>
+ #include <android/native_window_jni.h>
+-#include <mojoexec.h>
+ 
+ #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "android_window", __VA_ARGS__)
+ #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "android_window", __VA_ARGS__)
+@@ -390,10 +389,14 @@ void _glfwPlatformGetWindowSize(_GLFWwindow* window, int* width, int* height)
+     memcpy(target, ctxconfig, sizeof (_GLFWctxconfig));
+     if(target->client == GLFW_NO_API) return;
+ 
+-    if(mojoexec_renderspec.force_gles_context) {
++    /* The launcher sets these process variables before renderer initialization. */
++    const char *void_force_gles_env = getenv("VOID_FORCE_GLES_CONTEXT");
++    const char *void_gles_version_env = getenv("VOID_GLES_VERSION");
++    if(void_force_gles_env && strcmp(void_force_gles_env, "1") == 0) {
++        const int void_gles_version = void_gles_version_env ? atoi(void_gles_version_env) : 0;
+         target->client = GLFW_OPENGL_ES_API;
+-        target->major = mojoexec_renderspec.override_major_version;
++        target->major = void_gles_version > 0 ? void_gles_version : 3;
+         target->minor = 0;
+     }
+ }

@@ -58,31 +58,7 @@ add_library(voidruntime SHARED
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log)
 
-# Export the renderer choice from inside MojoExec's native process.
-# Java's RuntimeEnvironment map is not guaranteed to update libc environ,
-# so GLFW's getenv fallback must be populated by the JNI entry point itself.
-set(VOID_MOJOEXEC_SOURCE "${CMAKE_CURRENT_LIST_DIR}/mojoexec/mojoexec.c")
-file(READ "${VOID_MOJOEXEC_SOURCE}" VOID_MOJOEXEC_CONTENT)
-# CMake configures this directory once per ABI while sharing the source tree.
-# Guard the source rewrite so each ABI does not insert the JNI block again.
-if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
-    string(REPLACE
-        [=[    mojoexec_renderspec.override_major_version = gles_version;]=]
-        [=[    mojoexec_renderspec.override_major_version = gles_version;
-    if (setenv("VOID_FORCE_GLES_CONTEXT", use_gles ? "1" : "0", 1) != 0 ||
-        setenv("VOID_GLES_VERSION", gles_version >= 3 ? "3" : "2", 1) != 0) {
-        printf("VOID Runtime Bridge: failed to export GLES context settings\\n");
-    } else {
-        printf("VOID Runtime Bridge: exported GLES context settings (enabled=%d, version %d)\\n", use_gles, gles_version);
-    }]=]
-        VOID_MOJOEXEC_CONTENT
-        "${VOID_MOJOEXEC_CONTENT}")
-endif()
-if(NOT VOID_MOJOEXEC_CONTENT MATCHES "exported GLES context settings")
-    message(FATAL_ERROR "VOID GLES fix: failed to export native renderer settings from MojoExec")
-endif()
-file(WRITE "${VOID_MOJOEXEC_SOURCE}" "${VOID_MOJOEXEC_CONTENT}")
-message(STATUS "VOID: runtime bridge exports GLES settings to the process environment")
+
 
 # Give Minecraft's F3 display entry the actual VOID monitor identity.
 # The Android backend exposes one synthetic monitor; its name is read by
@@ -253,41 +229,36 @@ endif()
 file(WRITE "${VOID_GLFW_EGL_CONTEXT_SOURCE}" "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
 message(STATUS "VOID: GLFW passes LTW's GLES 3 forward-compatible context flag")
 
-# Keep the forced GLES context request reliable even if MojoExec and GLFW resolve
-# their shared state through different Android linker namespaces. The process
-# environment is shared across those namespaces.
-set(VOID_GLFW_ANDROID_WINDOW_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/android_window.c")
-file(READ "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" VOID_GLFW_ANDROID_WINDOW_CONTENT)
-if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT_ENV")
-    string(REPLACE
-        "    if(mojoexec_renderspec.force_gles_context) {"
-        "    /* VOID_FORCE_GLES_CONTEXT_ENV: shared process fallback across linker namespaces. */\n    const char *void_force_gles_env = getenv(\"VOID_FORCE_GLES_CONTEXT\");\n    const char *void_gles_version_env = getenv(\"VOID_GLES_VERSION\");\n    const int void_force_gles = mojoexec_renderspec.force_gles_context ||\n            (void_force_gles_env && strcmp(void_force_gles_env, \"1\") == 0);\n    int void_gles_version = mojoexec_renderspec.override_major_version;\n    if (void_gles_version <= 0 && void_gles_version_env)\n        void_gles_version = atoi(void_gles_version_env);\n    if (void_force_gles) {"
-        VOID_GLFW_ANDROID_WINDOW_CONTENT
-        "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
+# Apply a VOID-maintained patch that removes GLFW's dependency on MojoExec
+# render-spec fields for GLES context selection. GameRenderer exports these
+# process-wide variables before maybeSetupRenderer() is called.
+set(VOID_GLFW_GLES_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/glfw-gles-env.patch")
+execute_process(
+    COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --reverse --check "${VOID_GLFW_GLES_PATCH_FILE}"
+    RESULT_VARIABLE VOID_GLFW_GLES_PATCH_ALREADY_APPLIED
+    OUTPUT_QUIET
+    ERROR_QUIET
+)
+if(NOT VOID_GLFW_GLES_PATCH_ALREADY_APPLIED EQUAL 0)
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --check "${VOID_GLFW_GLES_PATCH_FILE}"
+        RESULT_VARIABLE VOID_GLFW_GLES_PATCH_CHECK
+        OUTPUT_QUIET
+        ERROR_QUIET
+    )
+    if(NOT VOID_GLFW_GLES_PATCH_CHECK EQUAL 0)
+        message(FATAL_ERROR "VOID GLFW GLES patch does not apply to the pinned Android backend")
+    endif()
+    execute_process(
+        COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply "${VOID_GLFW_GLES_PATCH_FILE}"
+        RESULT_VARIABLE VOID_GLFW_GLES_PATCH_RESULT
+    )
+    if(NOT VOID_GLFW_GLES_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to apply VOID GLFW GLES context patch")
+    endif()
 endif()
-if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT_ENV")
-    message(FATAL_ERROR "VOID GLES fix: failed to add the process-level environment fallback")
-endif()
-if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_GLES_VERSION_FALLBACK")
-    string(REPLACE
-        "        target->major = mojoexec_renderspec.override_major_version;"
-        [=[        target->major = void_gles_version > 0 ? void_gles_version : 3; /* VOID_GLES_VERSION_FALLBACK */
-        if (target->major >= 3) {
-            target->forward = GLFW_TRUE;
-            target->profile = GLFW_OPENGL_ANY_PROFILE;
-        }
-        LOGI("VOID forced GLES context: client=%d version=%d.%d forward=%d profile=%d", target->client, target->major, target->minor, target->forward, target->profile);]=]
-        VOID_GLFW_ANDROID_WINDOW_CONTENT
-        "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
-endif()
-if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_GLES_VERSION_FALLBACK")
-    message(FATAL_ERROR "VOID GLES fix: failed to apply the GLES version fallback")
-endif()
-if(NOT VOID_GLFW_ANDROID_WINDOW_CONTENT MATCHES "VOID_FORCE_GLES_CONTEXT")
-    message(FATAL_ERROR "VOID GLES fix: failed to add the environment fallback to GLFW")
-endif()
-file(WRITE "${VOID_GLFW_ANDROID_WINDOW_SOURCE}" "${VOID_GLFW_ANDROID_WINDOW_CONTENT}")
-message(STATUS "VOID: GLFW applies the process-level GLES context fallback")
+message(STATUS "VOID: GLFW GLES context selection uses VOID process configuration")
+
 
 set(GLFW_BUILD_WAYLAND  OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_X11      OFF CACHE BOOL "" FORCE)

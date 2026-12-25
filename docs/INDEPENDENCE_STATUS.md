@@ -81,3 +81,8 @@ No additional code migration was made during this pass; changing the submodule o
 ## Display metadata decoupled from MojoExec (2026-12-25; unvalidated)
 
 The app-level display metadata path has been moved to the VOID-owned runtime bridge. `GameView` calls `VoidRuntimeBridge.setDisplayParams`; GLFW's Android synthetic monitor reads the values from a mutex-protected VOID native state object. This removes one Java-to-MojoExec setter call and one GLFW read dependency on MojoExec's render-spec struct. The remaining MojoExec EGL/Vulkan functions and forced-GLES render-spec state are still active. The change has not yet passed a clean build or device test, so the overall independence estimate remains 23% pending validation.
+
+
+## Additional native decoupling: GLES context specification (2026-12-25; unvalidated)
+
+GLFW's Android window backend now receives forced GLES selection/version through VOID process configuration instead of MojoExec's render-spec structure. The ordering is confirmed in the Java caller: renderer environment setup runs before native renderer initialization. This removes the GLFW context-selection dependency on two MojoExec state fields and removes a CMake-time source rewrite inside the MojoExec submodule. The migration is source-level only; the 23% estimate is unchanged until integrated build and device validation.

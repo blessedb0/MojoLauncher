@@ -94,3 +94,12 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - This was a source-level syntax correction discovered while reviewing the integrated build configuration after adding the VOID display JNI bridge.
 - No Gradle build was run from this session; the correction remains pending CI/build validation.
 - Latest commit after this correction: `938dad365c66af3513e78790cc3fbeba149feb13`.
+
+
+## VOID GLES context selection decoupling (2026-12-25; pending validation)
+
+- Verified call order in `GameRunner.launchGame()`: `GameRenderer.setupEnvironment()` applies renderer environment variables with Android `Os.setenv` before `maybeSetupRenderer()` calls native renderer setup.
+- Added `app_void/src/main/jni/patches/glfw-gles-env.patch`, based on the pinned GLFW revision. It removes the MojoExec include from `src/android_window.c` and reads `VOID_FORCE_GLES_CONTEXT` / `VOID_GLES_VERSION` directly.
+- Removed CMake's source rewrite of `mojoexec/mojoexec.c` that duplicated those environment exports.
+- MojoExec is still required for EGL loading, Android linker namespaces, Vulkan driver isolation and native-library path handling. This change does not justify removing the submodule.
+- Build and device validation are pending; do not update the 23% estimate yet.
