@@ -1,7 +1,7 @@
 package git.artdeell.mojo;
 
 import static android.os.Build.VERSION.SDK_INT;
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.app.Activity;
 import android.app.ActivityManager;
