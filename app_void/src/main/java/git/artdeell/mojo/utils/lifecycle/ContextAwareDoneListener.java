@@ -10,7 +10,7 @@ import android.content.Intent;
 import git.artdeell.mojo.game.GameActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.utils.NotificationUtils;
 
@@ -37,7 +37,7 @@ public class ContextAwareDoneListener implements MoJsonExtras.DoneListener, Cont
     @Override
     public void onDownloadDone(File[] classpath) {
         this.classpath = classpath;
-        ProgressKeeper.waitUntilDone(()->ContextExecutor.execute(this));
+        VoidProgressManager.waitUntilDone(()->ContextExecutor.execute(this));
     }
 
     @Override
@@ -63,7 +63,7 @@ public class ContextAwareDoneListener implements MoJsonExtras.DoneListener, Cont
         // Since the game is a separate process anyway, it does not matter if it gets invoked
         // from somewhere other than the launcher activity.
         // The only problem may arise if the launcher starts doing something when the user starts the notification.
-        // So, the notification is automatically removed once there are tasks ongoing in the ProgressKeeper
+        // So, the notification is automatically removed once there are tasks ongoing in the VOID progress manager
         NotificationUtils.sendBasicNotification(context,
                 R.string.notif_download_finished,
                 R.string.notif_download_finished_desc,
