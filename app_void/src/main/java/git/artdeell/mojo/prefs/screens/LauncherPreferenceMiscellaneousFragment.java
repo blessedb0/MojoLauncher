@@ -16,7 +16,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.LauncherActivity;
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.tasks.DataMigrator;
 
@@ -81,7 +81,7 @@ public class LauncherPreferenceMiscellaneousFragment extends LauncherPreferenceF
         Preference clearPreference = requirePreference("clearMetadataCache");
         clearPreference.setOnPreferenceClickListener(preference -> {
             if(!ProgressLayout.ensureNoOngoingTasks(getContext())) return true;
-            MojoApplication.sExecutorService.submit(() -> {
+            VoidApplication.sExecutorService.submit(() -> {
                 try {
                     FileUtils.deleteDirectory(new File(Tools.DIR_CACHE, "string_cache"));
                 } catch (IOException e) {
