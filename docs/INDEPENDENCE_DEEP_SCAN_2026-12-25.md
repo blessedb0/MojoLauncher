@@ -111,3 +111,8 @@ The app's custom Vulkan driver library/search path and QGL config path have move
 ## Vulkan configuration ownership and release guard (2026-12-25; unvalidated)
 
 The app's custom Vulkan driver and QGL config state moved to `void_runtime_vulkan_config`; patched `vulkan_loader.c` consumes VOID-owned snapshots and the active app uses `VoidRuntimeBridge`. The remaining MojoExec app calls are EGL preparation and Vulkan preload. The actual loader and namespace implementation remain third-party. The workflow's release publishing now requires explicit `publish_release=true`; default builds do not publish releases. No build/device validation has been run; the 23% estimate remains unchanged.
+
+
+## CI attempt after native state migration (2026-12-25)
+
+The build-only workflow run `51836753091` stopped before compilation at the Mesa artifact download because the repository secret `MESA_ACTIONS` was missing. This is an external CI configuration blocker; no compiler diagnostics were produced. The release gate was not enabled, so no release was published. Native patch validation remains pending.

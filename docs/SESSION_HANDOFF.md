@@ -151,3 +151,13 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 - Workflow dispatch now exposes `publish_release`, defaulting to `false`. APKs can be built and uploaded as workflow artifacts without creating or updating releases.
 - Code HEAD before this documentation update: `bfd36470d5895d6de44a9db89659dcdb8719691c` on `void-launcher`.
 - No build or device validation has run. Keep the independence estimate at 23%; do not create a release.
+
+
+## Integrated build attempt — 2026-12-25
+
+- Current code HEAD: `d30f92e16fa6ca40a4f92084e1d1bb93aad963b6` on `void-launcher`.
+- Build-only workflow run: [51836753091](https://github.com/blessedb0/VoidLauncher/actions/runs/51836753091).
+- The run stopped at **Get Mesa** before CMake/Gradle compilation because the workflow's `MESA_ACTIONS` secret was empty: the action reported `Input required and not supplied: github_token`.
+- This is a CI credential/configuration blocker, not a compiler result. The native patch has therefore NOT been build-validated.
+- No APK was produced by this run and no release was created. `publish_release` defaults to `false`; release metadata and publication are gated behind explicit opt-in.
+- To retry, configure a repository Actions secret named `MESA_ACTIONS` with read access to the external Mesa artifact repository. Do not paste the token into chat.

@@ -112,3 +112,8 @@ The remaining app-facing MojoExec Java calls are EGL preparation and Vulkan prel
 Custom Vulkan driver configuration and QGL path are now stored in `void_runtime_vulkan_config`; `GameRenderer` calls the VOID bridge, and patched MojoExec loader code reads VOID snapshots. Only EGL preparation and Vulkan preload remain active MojoExec Java calls. The underlying loader remains third-party.
 
 The Android workflow now has a `publish_release` boolean input that defaults to `false`. Building and uploading workflow artifacts no longer refreshes release metadata or creates a prerelease unless that input is explicitly enabled. No build or device test has run; independence remains **23%**.
+
+
+## CI validation status — 2026-12-25
+
+A build-only GitHub Actions run (`51836753091`) was started against code HEAD `d30f92e16fa6ca40a4f92084e1d1bb93aad963b6`. It stopped at the external Mesa artifact download because `MESA_ACTIONS` was not configured; compilation did not begin. This does not validate or invalidate the native code changes. No APK was produced and no release was created. Configure the required repository Actions secret before retrying. Independence remains **23%** pending a clean build and Android tests.
