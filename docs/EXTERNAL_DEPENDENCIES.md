@@ -104,3 +104,31 @@ Verification performed against the branch tree: no `NoBlocklist` project inclusi
 ## Mesa ownership clarification
 
 Mesa is not MojoLauncher technology and must not be removed merely because the current prebuilt AAR is hosted by MojoLauncher. The coupling is the artifact source and its build pipeline. VOID's target is to build the required Mesa components from official Mesa source with a reproducible VOID-maintained Android NDK/Meson recipe. See [MESA_VOID_MIGRATION.md](MESA_VOID_MIGRATION.md). The old artifact download must remain until its contents, ABI, SONAMEs, dependencies and renderer behavior have been matched by a VOID-built replacement.
+
+## Java AWT and audio artifact source audit (2026-12-25)
+
+### CacioCavallo
+
+The app currently downloads `cacio-shared` and `cacio-androidnw` from the MojoLauncher JitPack fork at commit `d0efb5aaba3616ee27d1174de0bef647e859bc99`. GitHub identifies that repository as a fork of `PojavLauncherTeam/caciocavallo`, under GPL-2.0.
+
+The exact pinned commit changes the native library lookup string from `libpojavexec_awt.so` to `libmojoawt.so`. The fork history also contains functional Android integration changes (native window creation notification, loading AWT from `LD_LIBRARY_PATH`, BGR screen output, and removal of Android Java classes). Therefore, simply switching to an older upstream JAR or changing the library name would be unsafe. The app's AWT/JNI initialization and the required native library ABI must be mapped before a VOID-owned packaging fork or upstream rebase is attempted.
+
+The Java 17+ `cacio-tta` artifact is downloaded from a separate MojoLauncher CacioCavallo17 fork. It also needs its own commit and source/license audit; do not assume it is interchangeable with the Java 8 modules.
+
+### OpenAL Android packaging
+
+The app consumes `com.github.MojoLauncher:alsoft-android-aar:f369161d5f`. The public packaging repository is not itself a fork according to GitHub metadata. Its `.gitmodules` points to official upstream projects:
+- OpenAL Soft: `kcat/openal-soft`, pinned in the packaging repository at `dc7d7054a5b4f3bec1dc23a42fd616a0847af948`.
+- Oboe: `google/oboe`, pinned at `b15f5e39c01a7ada306d959e5129620b145fb8b4`.
+
+This suggests the Mojo coupling is primarily the Android AAR build/distribution wrapper, not a proprietary audio engine. The appropriate path is to reproduce or replace the wrapper using the same reviewed upstream source revisions, then compare exported JNI/native symbols, ABI coverage, Android audio backend selection and runtime audio behavior before changing the dependency coordinate. Preserve OpenAL Soft and Oboe attribution and their respective licenses.
+
+### UI dimension libraries
+
+The current `portrait-sdp` and `portrait-ssp` coordinates point to PojavLauncherTeam forks of the original Intuit `sdp` and `ssp` projects. GitHub metadata identifies both as archived MIT-licensed forks. Their purpose is portrait-only scaling, while VOID's main UI is landscape. They are candidates for removal or replacement only after searching all resource references and verifying that no remaining screen or embedded dialog depends on their generated dimensions. Do not remove them based only on the landscape launcher shell.
+
+### Migration order
+
+1. Map Cacio Java/native initialization and the AWT library ABI; then reproduce the exact compatible build before changing either Cacio artifact.
+2. Rebuild the OpenAL Android AAR from the pinned official OpenAL Soft and Oboe commits, with reproducible Gradle/NDK inputs and ABI checks.
+3. Search resource XML and generated references for every SDP/SSP dimension token; remove the portrait-only libraries only if the search and a clean build prove they are unused.
