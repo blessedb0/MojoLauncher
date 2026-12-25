@@ -59,7 +59,7 @@ import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
 import git.artdeell.mojo.utils.memory.SelfMapsParser;
-import git.artdeell.mojo.multirt.MultiRTUtils;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -664,7 +664,7 @@ public final class Tools {
         String runtime = LauncherPreferences.PREF_DEFAULT_RUNTIME;
         String profileRuntime = instance.selectedRuntime;
         if(profileRuntime != null) {
-            if(MultiRTUtils.forceReread(profileRuntime).versionString != null) {
+            if(VoidRuntimeManager.forceReread(new File(MULTIRT_HOME), profileRuntime).versionString != null) {
                 runtime = profileRuntime;
             }
         }
@@ -767,12 +767,12 @@ public final class Tools {
         sExecutorService.execute(() -> {
             try {
                 String name = getFileName(context, uri);
-                MultiRTUtils.installRuntimeNamed(
-                        NATIVE_LIB_DIR,
+                File runtimeRoot = new File(MULTIRT_HOME);
+                VoidRuntimeManager.installRuntimeNamed(
+                        runtimeRoot, NATIVE_LIB_DIR,
                         context.getContentResolver().openInputStream(uri),
                         name);
-
-                MultiRTUtils.postPrepare(name);
+                VoidRuntimeManager.postPrepare(runtimeRoot, NATIVE_LIB_DIR, name);
             } catch (IOException e) {
                 Tools.showError(context, e);
             }

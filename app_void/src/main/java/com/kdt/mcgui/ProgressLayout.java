@@ -17,9 +17,9 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 
 import git.artdeell.mojo.R;
 
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
-import git.artdeell.mojo.progresskeeper.ProgressListener;
-import git.artdeell.mojo.progresskeeper.TaskCountListener;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
+import git.artdeell.voidlauncher.progress.VoidProgressListener;
+import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 
 import java.util.ArrayList;
 
@@ -29,7 +29,7 @@ import java.util.ArrayList;
  *
  * This class relies on ExtraCore for its behavior.
  */
-public class ProgressLayout extends ConstraintLayout implements View.OnClickListener, TaskCountListener{
+public class ProgressLayout extends ConstraintLayout implements View.OnClickListener, VoidTaskCountListener{
     public static final String UNPACK_RUNTIME = "unpack_runtime";
     public static final String DOWNLOAD_GAME = "download_minecraft";
     public static final String DOWNLOAD_VERSION_LIST = "download_verlist";
@@ -71,12 +71,12 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
 
     public void cleanUpObservers() {
         for(LayoutProgressListener progressListener : mMap) {
-            ProgressKeeper.removeListener(progressListener.progressKey, progressListener);
+            VoidProgressManager.removeListener(progressListener.progressKey, progressListener);
         }
     }
 
     public boolean hasProcesses(){
-        return ProgressKeeper.getTaskCount() > 0;
+        return VoidProgressManager.getTaskCount() > 0;
     }
 
 
@@ -92,12 +92,12 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
 
     /** Update the progress bar content */
     public static void setProgress(String progressKey, int progress){
-        ProgressKeeper.submitProgress(progressKey, progress, -1, (Object)null);
+        VoidProgressManager.submitProgress(progressKey, progress, -1, (Object)null);
     }
 
     /** Update the text and progress content */
     public static void setProgress(String progressKey, int progress, @StringRes int resource, Object... message){
-        ProgressKeeper.submitProgress(progressKey, progress, resource, message);
+        VoidProgressManager.submitProgress(progressKey, progress, resource, message);
     }
 
     /** Update the text and progress content */
@@ -111,7 +111,7 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
     }
 
     public static boolean ensureNoOngoingTasks(Context context) {
-        if(ProgressKeeper.hasOngoingTasks()) {
+        if(VoidProgressManager.hasOngoingTasks()) {
             Toast.makeText(context, R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
             return false;
         }
@@ -119,7 +119,7 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
     }
 
     public static boolean ensureNoOngoingTasks(Context context, String key) {
-        if(ProgressKeeper.hasProgressKey(key)) {
+        if(VoidProgressManager.hasProgressKey(key)) {
             Toast.makeText(context, R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
             return false;
         }
@@ -144,7 +144,7 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
         return false;
     }
 
-    class LayoutProgressListener implements ProgressListener {
+    class LayoutProgressListener implements VoidProgressListener {
         final String progressKey;
         final TextProgressBar textView;
         final LinearLayout.LayoutParams params;
@@ -155,7 +155,7 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
             textView.setTextPadding(getContext().getResources().getDimensionPixelOffset(R.dimen._6sdp));
             params = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, getResources().getDimensionPixelOffset(R.dimen._20sdp));
             params.bottomMargin = getResources().getDimensionPixelOffset(R.dimen._6sdp);
-            ProgressKeeper.addListener(progressKey, this);
+            VoidProgressManager.addListener(progressKey, this);
         }
         @Override
         public void onProgressStarted() {

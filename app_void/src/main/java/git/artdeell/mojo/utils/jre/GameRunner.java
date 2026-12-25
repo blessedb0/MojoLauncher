@@ -18,8 +18,8 @@ import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
-import git.artdeell.mojo.multirt.MultiRTUtils;
-import git.artdeell.mojo.multirt.Runtime;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.game.renderer.GameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
@@ -245,7 +245,8 @@ public class GameRunner {
         int requiredJavaVersion = 8;
         if(versionInfo.javaVersion != null) requiredJavaVersion = versionInfo.javaVersion.majorVersion;
 
-        Runtime runtime = MultiRTUtils.forceReread(pickRuntime(instance, requiredJavaVersion));
+        VoidRuntimeDescriptor runtime = VoidRuntimeManager.forceReread(
+                new File(Tools.MULTIRT_HOME), pickRuntime(instance, requiredJavaVersion));
 
         // Pre-process specific files
         disableSplash(gamedir);
@@ -519,9 +520,11 @@ public class GameRunner {
     public static @NonNull String pickRuntime(Instance instance, int targetJavaVersion) {
         String runtime = Tools.getSelectedRuntime(instance);
         String profileRuntime = instance.selectedRuntime;
-        Runtime pickedRuntime = MultiRTUtils.read(runtime);
+        VoidRuntimeDescriptor pickedRuntime = VoidRuntimeManager.read(
+                new File(Tools.MULTIRT_HOME), runtime);
         if(runtime == null || pickedRuntime.javaVersion == 0 || pickedRuntime.javaVersion < targetJavaVersion) {
-            String preferredRuntime = MultiRTUtils.getNearestJreName(targetJavaVersion);
+            String preferredRuntime = VoidRuntimeManager.getNearestJreName(
+                    new File(Tools.MULTIRT_HOME), targetJavaVersion);
             if(preferredRuntime == null) throw new RuntimeException("Failed to autopick runtime!");
             if(profileRuntime != null) {
                 instance.selectedRuntime = preferredRuntime;

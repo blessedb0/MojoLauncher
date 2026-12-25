@@ -15,6 +15,10 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.dialogs.PackageSelector;
 import git.artdeell.mojo.dialogs.PackageAdapter;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+
+import java.io.File;
 
 import java.io.IOException;
 import java.util.List;
@@ -22,22 +26,22 @@ import java.util.List;
 public class RTRecyclerViewAdapter extends PackageAdapter<RTRecyclerViewAdapter.RTViewHolder> {
     public RTRecyclerViewAdapter(PackageSelector dialog) { super(dialog); }
     public void onBindViewHolder(@NonNull RTViewHolder holder, int position) {
-        final List<Runtime> runtimes = MultiRTUtils.getRuntimes();
+        final List<VoidRuntimeDescriptor> runtimes = VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME));
         holder.bind(runtimes.get(position),position);
     }
     protected RTViewHolder abstractHolder(View recyclableView) { return new RTViewHolder(recyclableView); }
-    public int getItemCount() { return MultiRTUtils.getRuntimes().size(); }
-    public boolean isDefaultRuntime(Runtime rt) { return LauncherPreferences.PREF_DEFAULT_RUNTIME.equals(rt.name); }
+    public int getItemCount() { return VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).size(); }
+    public boolean isDefaultRuntime(VoidRuntimeDescriptor rt) { return LauncherPreferences.PREF_DEFAULT_RUNTIME.equals(rt.name); }
 
     @SuppressLint("NotifyDataSetChanged") //not a problem, given the typical size of the list
-    public void setDefault(Runtime rt){
+    public void setDefault(VoidRuntimeDescriptor rt){
         LauncherPreferences.PREF_DEFAULT_RUNTIME = rt.name;
         LauncherPreferences.DEFAULT_PREF.edit().putString("defaultRuntime",LauncherPreferences.PREF_DEFAULT_RUNTIME).apply();
         notifyDataSetChanged();
     }
 
-    public class RTViewHolder extends AbstractHolder<Runtime> implements View.OnClickListener {
-        Runtime mCurrentRuntime;
+    public class RTViewHolder extends AbstractHolder<VoidRuntimeDescriptor> implements View.OnClickListener {
+        VoidRuntimeDescriptor mCurrentRuntime;
         int mCurrentPosition;
 
         public RTViewHolder(View itemView) {
@@ -56,7 +60,7 @@ public class RTRecyclerViewAdapter extends PackageAdapter<RTRecyclerViewAdapter.
             mDeleteButton.setOnClickListener(this);
         }
 
-        public void bind(Runtime runtime, int pos) {
+        public void bind(VoidRuntimeDescriptor runtime, int pos) {
             mCurrentRuntime = runtime;
             mCurrentPosition = pos;
             if(runtime.versionString != null && Tools.DEVICE_ARCHITECTURE == Architecture.archAsInt(runtime.arch)) {
@@ -95,7 +99,7 @@ public class RTRecyclerViewAdapter extends PackageAdapter<RTRecyclerViewAdapter.
         public void onClick(View v) {
             if (mCurrentRuntime == null) return;
 
-            if(MultiRTUtils.getRuntimes().size() < 2) {
+            if(VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).size() < 2) {
                 new AlertDialog.Builder(mContext)
                         .setTitle(R.string.global_error)
                         .setMessage(R.string.multirt_config_removeerror_last)
@@ -106,7 +110,7 @@ public class RTRecyclerViewAdapter extends PackageAdapter<RTRecyclerViewAdapter.
 
             sExecutorService.execute(() -> {
                 try {
-                    MultiRTUtils.removeRuntimeNamed(mCurrentRuntime.name);
+                    VoidRuntimeManager.removeRuntimeNamed(new File(Tools.MULTIRT_HOME), mCurrentRuntime.name);
                     mDeleteButton.post(() -> {
                         if(getBindingAdapter() != null)
                             getBindingAdapter().notifyDataSetChanged();

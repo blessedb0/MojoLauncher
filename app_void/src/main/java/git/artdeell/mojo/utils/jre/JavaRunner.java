@@ -14,8 +14,8 @@ import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.awt.AWTView;
-import git.artdeell.mojo.multirt.MultiRTUtils;
-import git.artdeell.mojo.multirt.Runtime;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.JREUtils;
 
@@ -271,8 +271,8 @@ public class JavaRunner {
      * @param applicationArgs the application arguments
      * @throws VMLoadException if an error occurred during VM loading
      */
-    public static void startJvm(Runtime runtime, List<String> vmArgs, List<String> classpathEntries, String mainClass, List<String> applicationArgs) throws VMLoadException{
-        File runtimeHomeDir = MultiRTUtils.getRuntimeHome(runtime.name);
+    public static void startJvm(VoidRuntimeDescriptor runtime, List<String> vmArgs, List<String> classpathEntries, String mainClass, List<String> applicationArgs) throws VMLoadException{
+        File runtimeHomeDir = VoidRuntimeManager.getRuntimeHome(new File(Tools.MULTIRT_HOME), runtime.name);
         File vmPath = findVmPath(runtimeHomeDir, runtime.arch);
         if(vmPath == null) {
             throw new VMLoadException("Unable to find the Java VM", 0, -1);
