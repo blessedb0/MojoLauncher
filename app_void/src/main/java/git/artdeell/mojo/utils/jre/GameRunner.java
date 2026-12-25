@@ -331,8 +331,10 @@ public class GameRunner {
         Map<String, String> versionEnvMap = versionInfo.environment;
 
         // TODO: this should be decoupled from GameRunner completely
-        gameRenderer.setupEnvironment(activity);
+        // Apply version/mod environment first. Renderer requirements must take precedence
+        // so a version manifest cannot override the selected GLES client or API version.
         JREUtils.setGameEnvironment(activity, versionEnvMap);
+        gameRenderer.setupEnvironment(activity);
         JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
 
         // Sodium and its derivatives require a modern GLES path. Falling back to GL4ES

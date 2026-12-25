@@ -103,3 +103,10 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - Removed CMake's source rewrite of `mojoexec/mojoexec.c` that duplicated those environment exports.
 - MojoExec is still required for EGL loading, Android linker namespaces, Vulkan driver isolation and native-library path handling. This change does not justify removing the submodule.
 - Build and device validation are pending; do not update the 23% estimate yet.
+
+
+## Renderer environment precedence (2026-12-25)
+
+- `GameRunner.launchGame()` now applies version/mod-specific environment first, then applies the selected renderer environment.
+- This guarantees `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` are not accidentally overridden by a same-named value from a version manifest before GLFW creates the context.
+- This ordering is part of the GLES decoupling contract; runtime validation remains pending.

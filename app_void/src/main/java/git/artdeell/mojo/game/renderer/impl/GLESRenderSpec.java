@@ -27,9 +27,9 @@ public abstract class GLESRenderSpec implements RenderSpec {
         Log.i("GLESRenderSpec", "Using GLESProvider: " + provider.type());
         provider.setEnvironment(envMap);
         this.nsBypass = provider.requiresNamespace();
-        // Android may load GLFW and MojoExec through separate linker namespaces.
-        // Mirror the render specification in process-wide environment variables so
-        // GLFW can still force the correct GLES API and version.
+        // GLFW and renderer libraries may resolve through separate Android linker namespaces.
+        // Use process-wide variables so GLFW can select the requested GLES client and version
+        // without depending on MojoExec's render-spec structure.
         envMap.put("VOID_FORCE_GLES_CONTEXT", "1");
         envMap.put("VOID_GLES_VERSION", Integer.toString(glesVersion()));
         if (LauncherPreferences.PREF_DUMP_SHADERS)
