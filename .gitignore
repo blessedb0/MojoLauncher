@@ -11,8 +11,8 @@ local.properties
 
 # Downloaded runtime components and generated assets
 /app_void/src/main/assets/components/jre
-/app_mojo/src/main/assets/components/jre-new/
-/app_mojo/src/main/assets/components/jre-21/
+/app_void/src/main/assets/components/jre-new/
+/app_void/src/main/assets/components/jre-21/
 
 # Local dependencies
 /app_void/libs/ltw-release.aar
