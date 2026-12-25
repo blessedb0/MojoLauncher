@@ -24,7 +24,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | OpenAL Android AAR | `MojoLauncher/alsoft-android-aar` | Audio native library |
 | Portrait SDP/SSP | `PojavLauncherTeam` JitPack coordinates | Layout dimensions and text scaling |
 | LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Runtime renderer integration; CI patches one native branding string |
-| Mesa AAR | Downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries |
+| Mesa AAR | Currently downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries; Mesa itself is independent open-source software, while this prebuilt artifact's hosting/build pipeline is Mojo-controlled |
 
 ## CI actions and services
 
@@ -100,3 +100,8 @@ Verification performed against the branch tree: no `NoBlocklist` project inclusi
 ## SDL upstream migration\n\nThe SDL submodule now points to the official `libsdl-org/SDL` repository at commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889`. The one downstream Android controller behavior needed by VOID is preserved in `app_void/src/main/jni/patches/sdl-android-gamepad.patch` and applied by CMake. The SDL target no longer links directly to MojoExec. A clean build must confirm the patch application and JNI integration.\n\n## Removed component
 
 `NoBlocklist` was removed from `void-launcher` on 2026-12-25. Its Gradle project inclusion, packaging task, `.gitmodules` entry, gitlink and stale CMake revision guard were removed. The launcher no longer packages the blocklist-bypass component, so Minecraft's normal server blocklist behavior applies. It is not an active dependency and should not be counted among remaining submodules.
+
+
+## Mesa ownership clarification
+
+Mesa is not MojoLauncher technology and must not be removed merely because the current prebuilt AAR is hosted by MojoLauncher. The coupling is the artifact source and its build pipeline. VOID's target is to build the required Mesa components from official Mesa source with a reproducible VOID-maintained Android NDK/Meson recipe. See [MESA_VOID_MIGRATION.md](MESA_VOID_MIGRATION.md). The old artifact download must remain until its contents, ABI, SONAMEs, dependencies and renderer behavior have been matched by a VOID-built replacement.
