@@ -260,3 +260,19 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - The current GLFW fork contains required Android-specific platform behavior and fixes; stock upstream GLFW is not a drop-in replacement. The existing `docs/GLFW_MIGRATION_ANALYSIS.md` captures the source-history and staged rebase strategy.
 - No application/runtime implementation or dependency pin was changed. No Gradle/CMake Android build or device test was run. Independence remains 23%.
 - Next engineering gate: obtain a fresh initialized submodule checkout in CI and verify all CMake patch checks/applications, then run the Android NDK build before making any native migration claim.
+
+## Verified Java ownership migration — 2026-12-25
+
+- Added VOID-owned progress subsystem:
+  - `app_void/src/main/java/git/artdeell/voidlauncher/progress/VoidProgressManager.java`
+  - `VoidProgressListener.java`
+  - `VoidTaskCountListener.java`
+- `git.artdeell.mojo.progresskeeper.ProgressKeeper` is now a deprecated compatibility facade only; state and listener logic are delegated to VOID. Legacy listener interfaces extend VOID interfaces. Removed obsolete `ProgressState.java`.
+- Replaced stale `MojoApplication` executor references in 24 Java files with `git.artdeell.voidlauncher.VoidApplication.sExecutorService`. This fixes the incomplete prior removal of MojoApplication without restoring a Mojo-named compatibility class.
+- Added `VoidProgressManagerTest` with four tests for start/update/end notifications, late-listener snapshots, task-count listener self-removal and wait-until-done behavior.
+- CI initially exposed 64 compiler errors from the stale MojoApplication references; all were corrected. A later test run exposed one incorrect test expectation (the manager correctly sends an initial ended callback to a listener registered while idle); the test was corrected to send a separate update after start.
+- Successful validation: GitHub Actions run `51842956660`, commit `9e267975c394f3cf9482f98d7ebd53de434aa06d`, `gradle :app_void:testFullDebugUnitTest` passed. This compiled app and unit-test Java sources. No APK assembly, CMake/NDK build, or device test was run.
+- Independence score updated from 23% to **24%**; Java application layer from 25% to **28%**. The increase is intentionally limited: most Java packages, Android identity, MojoExec/GLFW native code and build/runtime supply chain remain inherited.
+- Test-only workflow added at `.github/workflows/void-java-tests.yml`; it does not create APKs or releases.
+- Latest code-validation commit: `9e267975c394f3cf9482f98d7ebd53de434aa06d`. Latest status-documentation commit: `cd7e737b3a9dcab0617317b32a5a55e4ef92a56b`.
+- Next: perform a full Android APK assembly after auditing the existing application executor lifecycle and submodule patch integration. Then migrate another bounded Java subsystem using the same rule: implementation moved to VOID, legacy API only as a temporary adapter, tests before score changes.
