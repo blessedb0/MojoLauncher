@@ -24,4 +24,10 @@ public final class VoidRuntimeBridge {
 
     /** Configure the native-library search path used by the Android linker namespace. */
     public static native void setNativeLibraryDir(String directory);
+
+    /** Configure the optional Vulkan driver and its isolated library search path. */
+    public static native void configureCustomVulkanDriver(String libraryName, String librarySearchPath);
+
+    /** Set the optional Qualcomm Vulkan driver configuration file path. */
+    public static native void setQglConfigPath(String configPath);
 }

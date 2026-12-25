@@ -84,6 +84,8 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_display_jni.c
         voidruntime/void_runtime_paths.c
         voidruntime/void_runtime_paths_jni.c
+        voidruntime/void_runtime_vulkan_config.c
+        voidruntime/void_runtime_vulkan_config_jni.c
 )
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(voidruntime PRIVATE log)
