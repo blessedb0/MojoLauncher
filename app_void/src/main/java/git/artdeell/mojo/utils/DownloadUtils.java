@@ -10,6 +10,7 @@ import java.nio.charset.*;
 
 
 import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.mojo.downloader.VerificationException;
 
 import org.apache.commons.io.*;
@@ -60,8 +61,15 @@ public class DownloadUtils {
         }
     }
 
+    /** @deprecated Use the VOID-owned progress callback overload. */
+    @Deprecated
     public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
                                              Tools.DownloaderFeedback monitor) throws IOException {
+        downloadFileMonitored(urlInput, outputFile, buffer, (VoidDownloadFeedback) monitor);
+    }
+
+    public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
+                                             VoidDownloadFeedback monitor) throws IOException {
         FileUtils.ensureParentDirectory(outputFile);
 
         HttpURLConnection conn = null;

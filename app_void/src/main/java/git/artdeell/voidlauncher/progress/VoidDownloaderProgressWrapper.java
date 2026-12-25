@@ -1,11 +1,8 @@
 package git.artdeell.voidlauncher.progress;
 
-import static git.artdeell.mojo.Tools.BYTE_TO_MB;
-
-import git.artdeell.mojo.Tools;
-
 /** Adapts byte-transfer callbacks to the VOID-owned task progress manager. */
-public class VoidDownloaderProgressWrapper implements Tools.DownloaderFeedback {
+public class VoidDownloaderProgressWrapper implements VoidDownloadFeedback {
+    private static final float BYTES_PER_MEGABYTE = 1024f * 1024f;
     private final int progressString;
     private final String progressRecord;
     public String extraString = null;
@@ -17,9 +14,9 @@ public class VoidDownloaderProgressWrapper implements Tools.DownloaderFeedback {
 
     @Override
     public void updateProgress(int currentBytes, int maximumBytes) {
-        float currentMegabytes = Math.max(0f, currentBytes / BYTE_TO_MB);
+        float currentMegabytes = Math.max(0f, currentBytes / BYTES_PER_MEGABYTE);
         float maximumMegabytes = maximumBytes <= 0
-                ? 0f : maximumBytes / BYTE_TO_MB;
+                ? 0f : maximumBytes / BYTES_PER_MEGABYTE;
 
         Object[] values;
         if (extraString != null) {

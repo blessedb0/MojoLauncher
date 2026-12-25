@@ -60,6 +60,7 @@ import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
 import git.artdeell.mojo.utils.memory.SelfMapsParser;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -676,8 +677,9 @@ public final class Tools {
             library.downloads = new DependentLibrary.LibraryDownloads(new LibraryArtifact());
     }
 
-    public interface DownloaderFeedback {
-        void updateProgress(int curr, int max);
+    /** @deprecated Implement VoidDownloadFeedback in new VOID-owned code. */
+    @Deprecated
+    public interface DownloaderFeedback extends VoidDownloadFeedback {
     }
 
 
