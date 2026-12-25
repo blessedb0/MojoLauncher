@@ -76,3 +76,8 @@ The pinned MojoExec Java binding declares seven native methods. Only the affinit
 The GLFW submodule is a heavily adapted Android fork, not stock GLFW with a small Mojo patch. Its history includes Android surface/window lifecycle, input, gamepad, keyboard/IME, clipboard, Vulkan and EGL behavior. The current final commit adds the MojoExec affinity hook, but earlier commits carry required platform integration. A direct switch to upstream GLFW is unsafe until these changes are reconstructed and tested as a VOID-maintained patch series.
 
 No additional code migration was made during this pass; changing the submodule or deleting MojoExec without a replacement would risk breaking game startup and renderers. The independence estimate remains 23% pending functional implementation and validation.
+
+
+## Display metadata decoupled from MojoExec (2026-12-25; unvalidated)
+
+The app-level display metadata path has been moved to the VOID-owned runtime bridge. `GameView` calls `VoidRuntimeBridge.setDisplayParams`; GLFW's Android synthetic monitor reads the values from a mutex-protected VOID native state object. This removes one Java-to-MojoExec setter call and one GLFW read dependency on MojoExec's render-spec struct. The remaining MojoExec EGL/Vulkan functions and forced-GLES render-spec state are still active. The change has not yet passed a clean build or device test, so the overall independence estimate remains 23% pending validation.
