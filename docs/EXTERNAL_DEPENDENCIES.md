@@ -45,7 +45,7 @@ Each binary needs a matching source/version/license record and checksum. A filen
 
 ## Migration priorities
 
-1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host.
+1. **Highest:** Java runtime updater and packaged Java 8 artifact. Reproduce metadata, signature bundle format, architecture-specific archives, cryptographic verification and rollback behavior before changing its host. See [the detailed runtime feed and signing-key migration map](JRE_RUNTIME_FEED_MIGRATION.md) for the exact current protocol and trust boundary.
 2. **High:** CacioCavallo and OpenAL. Identify exact source revisions, upstream license terms and build recipes; prefer direct upstream artifacts over a Mojo-hosted fork when API/ABI compatibility is proven.
 3. **High:** LTW and Mesa. Record exact workflow run IDs, artifact digests, source commits, build options and license notices. Establish VOID-controlled reproducible builds before changing CI download sources.
 4. **Medium:** GLFW and SDL. Separate VOID patches from upstream code and evaluate whether they can be rebased onto independent upstream releases without losing Android-specific behavior.
