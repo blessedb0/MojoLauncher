@@ -253,7 +253,15 @@ public final class InstanceContentManager {
                 .setNegativeButton("Cancelar", (d, w) -> showCategory(context, instance, category))
                 .setPositiveButton("Remover", (d, w) -> {
                     int removed = 0;
-                    for (File file : selected) if (delete(file)) removed++;
+                    for (File file : selected) {
+                        if (delete(file)) {
+                            removed++;
+                            String metadataName = file.getName().endsWith(".disabled")
+                                    ? file.getName().substring(0, file.getName().length() - ".disabled".length())
+                                    : file.getName();
+                            new File(file.getParentFile(), metadataName + ".void-meta.json").delete();
+                        }
+                    }
                     Toast.makeText(context, removed + " item(ns) removido(s).", Toast.LENGTH_SHORT).show();
                     showCategory(context, instance, category);
                 }).show();
