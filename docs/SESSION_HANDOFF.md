@@ -230,3 +230,13 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Linked the new audit from `docs/EXTERNAL_DEPENDENCIES.md` (commit `a071860b0b27e5449c0fabd6c48792c2dbf9763e`).
 - No application code, trust key, runtime URL, dependency pin, APK or release was changed. No build or device test was run. Independence remains 23%.
 - Next: establish the runtime source/build provenance and a VOID-owned signing/release process, then implement a backwards-compatible client transition. Do not replace the feed or bundled certificate until those prerequisites are proven.
+
+## Java 8 runtime provenance continuation — 2026-12-25
+
+- Audited the public source repository `MojoLauncher/android-openjdk-build-multiarch`, its `buildjre8` workflow and build/repack scripts.
+- GitHub identifies it as a fork of `PojavLauncherTeam/android-openjdk-build-multiarch`, whose parent is `BoardwalkApp/boardwalk2-openjdk-build`.
+- Verified the currently published `rolling/jre8-pojav.zip` asset SHA-256 is `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`, matching the existing checksum in `app_void/build.gradle`.
+- Traced the workflow: four Android ABI builds are combined into a universal archive plus architecture-specific bin archives. `clonejdk.sh` shallow-clones OpenJDK branches without pinning commit SHAs; `buildjdk.sh` applies Android patches but logs and continues on patch failures. The `rolling` release is mutable, although the app's fixed checksum protects this particular build from silently consuming changed bytes.
+- Added the Java 8 source/build provenance, reproducibility gaps and VOID migration design to `docs/JRE_RUNTIME_FEED_MIGRATION.md` in commit `c28e898a10ff9c44ca7b894b0c42571903bc99d8`.
+- No app code, runtime URL, checksum, archive or dependency was changed. No build or device test was run. Independence remains 23%.
+- Next: design the VOID-owned reproducible OpenJDK 8 build pipeline with pinned source commits, pinned toolchain/NDK, strict patch application, explicit notices and multi-ABI archive validation. Preserve the current verified artifact as baseline until replacement passes Java startup and Minecraft compatibility tests.
