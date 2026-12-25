@@ -40,7 +40,6 @@ endfunction()
 void_require_submodule_revision("glfw" "7a6c6ceb51f20cd0db84dec2914ac1a0237051f6")
 void_require_submodule_revision("mojoexec" "9ec4b836e93900135bad823eaac16ebc81cf6b98")
 void_require_submodule_revision("sdl" "b997051f89c348168788730e732979e1af2aa995")
-void_require_submodule_revision("NoBlocklist" "f4209d4755d6af6a19fedbe578313e29ebfc45ff")
 
 # ------ VOID runtime integration (MojoExec backend; replacement pending) ------
 
