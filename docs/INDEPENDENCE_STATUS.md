@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 23%
+## Current estimate: 24%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 25% | Some VOID-owned code and integrations exist, but the majority of source remains under the legacy `git.artdeell.mojo` package. |
+| Java application layer | 28% | Some VOID-owned code and integrations exist, but the majority of source remains under the legacy `git.artdeell.mojo` package. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
 | Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **23%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **24%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -40,6 +40,8 @@ The overall estimate is rounded to **23%** because the largest technical areas (
 - Removed the non-essential NoBlocklist submodule and all known Gradle/settings/CMake references; normal Minecraft server blocklist behavior is restored.
 - Made the native EGL swap-rate counter opt-in (`VOID_ENABLE_FPS_COUNTER=OFF` by default), avoiding its per-frame timing overhead in normal builds.
 - Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
+- Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper` now acts only as a deprecated compatibility facade, and its obsolete `ProgressState` implementation was removed.
+- Replaced stale `MojoApplication.sExecutorService` references across 24 Java source files with the existing `VoidApplication.sExecutorService`, restoring the executor call sites to the VOID application owner.
 
 ## Definition of 100%
 
@@ -124,3 +126,15 @@ A build-only GitHub Actions run (`51836753091`) was started against code HEAD `d
 The developer reports an Uptodown submission rejection stating that the APK files matched an existing MojoLauncher app. The exact automated reason/report was not provided, so this is treated as a distribution-identity warning rather than proof of a specific matching algorithm. The current APK still has legacy Android identity values (`namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, and matching provider authorities), plus Mojo-specific native targets and packages. These are now high-priority identity and implementation migrations; do not attempt to bypass duplicate detection with superficial binary edits. Replace the app namespace/package identity deliberately, preserve required third-party notices, and document the impact on upgrades before changing the application ID.
 
 Two additional source-level loader separations are now present but unvalidated: (1) the VOID GLES client handle is wired into both GLFW Android loader hooks, with MojoExec fallback only for isolated-namespace providers; (2) the system Vulkan preference bypasses MojoExec and uses GLFW's standard Android `libvulkan.so` loader, while custom Vulkan drivers retain the existing isolated namespace path. These do not change the 23% estimate until a clean Android build and device regression test pass.
+
+## Java application ownership migration (2026-12-25; unit tests passed)
+
+A concrete Java ownership migration was completed on `void-launcher`:
+
+- Added `VoidProgressManager`, `VoidProgressListener` and `VoidTaskCountListener` under `git.artdeell.voidlauncher.progress`. Active task state, progress snapshots, listener dispatch, task counts and wait-until-idle behavior now live in VOID-owned code.
+- Converted the legacy `ProgressKeeper` into a deprecated compatibility facade. Existing callers retain their API while all operations delegate to the VOID manager. The old `ProgressState` class was removed; legacy listener interfaces now extend the VOID contracts.
+- Updated 24 Java source files to use `VoidApplication.sExecutorService` rather than the removed `MojoApplication` class. This fixes the compile break left by the incomplete application-class migration without reintroducing a Mojo compatibility class.
+- Added four focused `VoidProgressManagerTest` cases covering task lifecycle, late listener snapshots, task-count listener removal and wait-until-idle behavior.
+- GitHub Actions run `51842956660` completed successfully on commit `9e267975c394f3cf9482f98d7ebd53de434aa06d`: `gradle :app_void:testFullDebugUnitTest` passed, including compilation of the app Java sources and unit-test sources.
+
+The Java application layer estimate increases from 25% to 28%; the overall engineering estimate increases from 23% to 24%. This is a limited increase because most of the Java tree, Android identity, native runtime and external supply chain remain inherited. No APK assembly, renderer test or Android device test was run. The new CI workflow is test-only and does not publish releases.
