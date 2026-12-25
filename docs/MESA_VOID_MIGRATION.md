@@ -41,3 +41,26 @@ References:
 - No token is required from the user for the investigation or for a future VOID-owned source build.
 - No source-build workflow has been committed yet. The old artifact download must remain until a compatible replacement is built and validated; deleting it now would break the build.
 - No APK build or device validation has been performed for this migration.
+
+
+## Renderer integration traced in the app
+
+The current Java renderer integration was inspected in the branch:
+
+- `MesaRenderSpec.library()` expects the built-in library `libEGL_mesa.so`.
+- The built-in Mesa renderer checks Android API 29+ and the presence of that library under `Tools.NATIVE_LIB_DIR`.
+- Built-in Mesa exposes desktop Mesa, Zink and Freedreno renderer specs.
+- Zink sets `MESA_LOADER_DRIVER_OVERRIDE=zink`, requests OpenGL 4.6 / GLSL 460, and preloads Vulkan.
+- Freedreno sets `MESA_LOADER_DRIVER_OVERRIDE=kgsl`; its renderer is gated to Adreno devices and optionally configures sysmem / UBWC behavior.
+- The external Mesa plugin is separate: it discovers a provider and resolves `libEGL_mesa.so` from that provider's library path.
+- Legacy external Zink expects `libEGL_legacy.so`.
+- The built-in Vulkan driver manager separately expects `libvulkan_freedreno.so` for its built-in Adreno driver. That library may be supplied by the Mesa package or another packaging layer; its exact origin still needs to be proven from the AAR contents and packaging outputs.
+
+This confirms Mesa is an actual renderer dependency, not an ornamental or Mojo-only component. It also identifies the minimum names that must be accounted for during packaging. It does **not** yet establish the complete AAR contents or all transitive dependencies.
+
+## Updated next actions
+
+1. Inspect the exact current Mesa AAR from a known-good build/archive, if available, or reconstruct its expected payload from loader traces and source references.
+2. Trace every reference to `libEGL_mesa.so`, `libEGL_legacy.so`, `libvulkan_freedreno.so`, and their dependencies through runtime loading and native library packaging.
+3. Confirm supported target GPU families and ABIs; the in-tree Freedreno path is specifically Adreno/ KGSL, while Zink depends on a working Vulkan implementation.
+4. Only then select the official Mesa driver set and build options. Do not build a random generic Mesa configuration and assume it replaces the existing AAR.
