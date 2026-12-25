@@ -11,7 +11,6 @@ This file lists active third-party and upstream-hosted components observed in th
 | `glfw/` | `MojoLauncher/glfw` | Android GLFW platform/window integration | Mojo-hosted fork; not replaced |
 | `mojoexec/` | `MojoLauncher/mojoexec` | Native execution/render specification bridge | Mojo-specific component; requires clean-room replacement or permission/license review |
 | `sdl/` | `libsdl-org/SDL`, pinned upstream commit `c63845bd49c5a7667d1de0f6134f85ed1ccc8889` | SDL Android integration | Official upstream source plus a small VOID-maintained Android gamepad patch |
-| `NoBlocklist/` | `MojoLauncher/NoBlocklist` | Runtime support component | Provenance/license still needs verification |
 
 ## Gradle and runtime artifacts
 
