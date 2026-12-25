@@ -114,3 +114,23 @@ The big-core affinity toggle has been moved to a small VOID-owned JNI library:
 The existing `PREF_BIG_CORE_AFFINITY` preference remains the source of the enabled/disabled value. GLFW calls the VOID function when its EGL context becomes current. The bridge scans CPU frequency metadata once per process, caches the fastest available CPU set, and attempts affinity at most once per context thread. If cpufreq metadata is unavailable, it safely leaves the thread unpinned.
 
 The GLFW call is redirected by the version-pinned CMake integration; the upstream MojoExec implementation still exists in its submodule but this affinity path no longer calls it. Its `affinity.c` source is still part of that upstream submodule build for now, but no active app/GLFW call uses it. Other MojoExec functions (EGL/Vulkan loader and render-spec data) remain active. This migration is source-level only until a full Android build and device test pass.
+
+
+## Display metadata migrated to VOID-owned bridge (source implementation, pending validation)
+
+The application no longer calls `MojoExec.setDisplayParams`. `GameView.refreshSize()` now calls `VoidRuntimeBridge.setDisplayParams`, implemented in `void_runtime_display_jni.c`. The new native state lives in `void_runtime_display.c` and is exposed through `void_runtime_display.h`.
+
+GLFW's Android synthetic monitor is patched by the app CMake integration to include the VOID display header and read a thread-safe snapshot from `void_runtime_get_display_params()`. The GLFW target links to `voidruntime`. This moves width, height and refresh-rate metadata out of the MojoExec render-spec data path without changing Minecraft's requested window dimensions or video settings.
+
+The upstream MojoExec class and setter still exist in the submodule, and its native render-spec fields are still populated by that implementation. They are now unused for GLFW monitor dimensions in this app integration. Do not remove the remaining MojoExec dependency based on this one migration: EGL and Vulkan APIs remain active.
+
+Files changed:
+- `app_void/src/main/java/git/artdeell/mojo/game/GameView.java`
+- `app_void/src/main/java/git/artdeell/voidruntime/VoidRuntimeBridge.java`
+- `app_void/src/main/jni/CMakeLists.txt`
+- `app_void/src/main/jni/voidruntime/void_runtime_display.h`
+- `app_void/src/main/jni/voidruntime/void_runtime_display_internal.h`
+- `app_void/src/main/jni/voidruntime/void_runtime_display.c`
+- `app_void/src/main/jni/voidruntime/void_runtime_display_jni.c`
+
+No build or device test has been run yet. Treat this as implemented, not validated.
