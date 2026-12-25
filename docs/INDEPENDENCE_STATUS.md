@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 25%
+## Current estimate: 22%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -15,17 +15,17 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
 | Java application layer | 25% | Some VOID-owned code and integrations exist, but the majority of source remains under the legacy `git.artdeell.mojo` package. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
-| Native layer | 5% | VOID-specific changes exist, but GLFW, MojoExec, SDL and NoBlocklist remain pinned submodules hosted under MojoLauncher. |
-| Build and runtime supply chain | 10% | CI is under VOID control, but Java 8, CacioCavallo and OpenAL are still resolved from MojoLauncher-hosted sources/artifacts. |
+| Native layer | 5% | VOID-specific changes exist, but GLFW, MojoExec, SDL and NoBlocklist remain pinned submodules hosted under MojoLauncher; LTW/Mesa binaries are also fetched from Mojo Actions. |
+| Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **25%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **22%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
 - Git submodules: `glfw`, `mojoexec`, `sdl`, `NoBlocklist`, all currently using MojoLauncher URLs.
-- Gradle artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17 and OpenAL Android AAR still resolve from MojoLauncher infrastructure.
+- Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure; portrait layout libraries remain on PojavLauncherTeam coordinates.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
 - Runtime updater: `NewJREUtil` still points at the MojoLauncher JRE feed.
@@ -50,6 +50,6 @@ Do not mark the project 100% independent until all of the following are true:
 6. A clean clone including submodules can build from scratch, and the resulting APK passes install/upgrade, login, instance, renderer, store, controls and Minecraft launch regression tests.
 7. The repository's description, documentation and release notes accurately disclose project history and third-party origins.
 
-## Next highest-value engineering step
+See [the detailed external dependency inventory](EXTERNAL_DEPENDENCIES.md) for the full source and build supply-chain map.\n\n## Next highest-value engineering step
 
 Do not rename hundreds of Java files yet. First create a complete dependency map for the Java runtime updater and artifact resolver, then design a VOID-controlled, signature-verified runtime manifest and distribution pipeline. Only migrate after the exact archive formats, signatures, architecture matrix, licensing and update semantics are understood.
