@@ -125,7 +125,7 @@ This suggests the Mojo coupling is primarily the Android AAR build/distribution 
 
 ### UI dimension libraries
 
-The current `portrait-sdp` and `portrait-ssp` coordinates point to PojavLauncherTeam forks of the original Intuit `sdp` and `ssp` projects. GitHub metadata identifies both as archived MIT-licensed forks. Their purpose is portrait-only scaling, while VOID's main UI is landscape. They are candidates for removal or replacement only after searching all resource references and verifying that no remaining screen or embedded dialog depends on their generated dimensions. Do not remove them based only on the landscape launcher shell.
+The former `portrait-sdp` and `portrait-ssp` coordinates pointed to PojavLauncherTeam forks of the original Intuit `sdp` and `ssp` projects. Both forks are MIT-licensed (Intuit copyright) and their generated `values-sw...dp-port` dimension tables are portrait-specific. The artifacts were removed from Gradle on 2026-12-25 after auditing all app Java/XML references and confirming that all four manifest-declared activities use `sensorLandscape`. Their default landscape fallback values are now provided by `app_void/src/main/res/values/void_scalable_dimensions.xml`; the MIT notice remains in the app assets.
 
 ### Migration order
 
