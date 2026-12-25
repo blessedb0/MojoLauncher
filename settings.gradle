@@ -17,6 +17,7 @@ dependencyResolutionManagement {
 rootProject.name='Void Laucher'
 include ':app_void'
 
-include ':forge_installer'include ':glfw:jni_bindings'
+include ':forge_installer'
+include ':glfw:jni_bindings'
 include ':mojoexec:jni_bindings'
 include ':sdl:jni_bindings'
