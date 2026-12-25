@@ -79,3 +79,12 @@ Do not copy the source into a new VOID file and merely rename symbols. For any a
 ## Current status
 
 The affinity call was moved to VOID-owned code, but the remaining six Java methods and the native EGL/Vulkan behavior still depend on MojoExec. This document is an API map and staged plan, not a claim that MojoExec has been replaced.
+
+
+## Follow-up: display mode state moved to VOID (2026-12-25)
+
+The app call site for `setDisplayParams(int,int,float)` has been migrated to `VoidRuntimeBridge.setDisplayParams`. The new VOID JNI bridge stores width, height and refresh rate in a mutex-protected process state; GLFW Android monitor code reads a snapshot through `void_runtime_get_display_params()`. The CMake integration patches the pinned GLFW Android monitor source and links GLFW to `voidruntime`.
+
+This removes one app-to-MojoExec JNI call and removes GLFW's monitor-mode read dependency on `mojoexec_renderspec.disp_width/disp_height/disp_hz`. The original MojoExec setter remains in the third-party submodule and still writes its legacy fields, but the VOID app no longer calls it. It is not safe to delete the submodule or its render-spec header yet because EGL forced-GLES state and Vulkan/EGL loader functions remain in use.
+
+Validation: source-level review only; clean build and Android device test pending.
