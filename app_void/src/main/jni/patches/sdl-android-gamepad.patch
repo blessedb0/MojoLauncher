@@ -1,17 +1,40 @@
 diff --git a/jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java b/jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java
 --- a/jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java
 +++ b/jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java
-@@ -109,7 +109,6 @@ static public boolean handleJoystickMotionEvent(MotionEvent event) {
-     static void detectDevices() {
-         if(!mControllerEnabled){
-             mControllerEnabled = true;
+@@ -107,11 +107,10 @@
+      * This method is called by SDL using JNI.
+      */
+-    static void detectDevices() {
+-        if(!mControllerEnabled){
+-            mControllerEnabled = true;
 -            if(mEnabledCallback != null) mEnabledCallback.run();
-         }
-         mJoystickHandler.detectDevices();
-@@ -165,6 +164,18 @@ static void hapticStop(int device_id)
-         }
-     }
-
+-        }
+-        mJoystickHandler.detectDevices();
+-    }
++    static void detectDevices() {
++        if(!mControllerEnabled){
++            mControllerEnabled = true;
++        }
++        mJoystickHandler.detectDevices();
++    }
+ 
+     /**
+@@ -159,10 +158,19 @@
+      * This method is called by SDL using JNI.
+      */
+-    static void hapticStop(int device_id)
+-    {
+-        if (mHapticHandler != null) {
+-            mHapticHandler.stop(device_id);
+-        }
+-    }
++    static void hapticStop(int device_id)
++    {
++        if (mHapticHandler != null) {
++            mHapticHandler.stop(device_id);
++        }
++    }
++
 +    /**
 +     * Called by SDL when a physical joystick is actually opened. Merely
 +     * initializing SDL's controller subsystem must not disable the
@@ -20,66 +43,79 @@ diff --git a/jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java b
 +    static void joystickOpen() {
 +        if (mEnabledCallback != null) mEnabledCallback.run();
 +    }
-+
+ 
      // Check if a given device is considered a possible SDL joystick
 diff --git a/src/core/android/SDL_android.c b/src/core/android/SDL_android.c
 --- a/src/core/android/SDL_android.c
 +++ b/src/core/android/SDL_android.c
-@@ -145,6 +145,7 @@ static jclass mControllerManagerClass;
+@@ -145,5 +145,6 @@
  static jmethodID midDetectDevices;
  static jmethodID midJoystickSetLED;
- static jmethodID midJoystickSetSensorsEnabled;
+-static jmethodID midJoystickSetSensorsEnabled;
++static jmethodID midJoystickSetSensorsEnabled;
 +static jmethodID midJoystickOpen;
  #endif // SDL_ANDROID_NEED_CONTROLLER_MANAGER
-
- #ifndef SDL_HAPTIC_DISABLED
-@@ -863,6 +864,7 @@ JNIEXPORT void JNICALL SDL_JAVA_CONTROLLER_INTERFACE(nativeSetupJNI)(JNIEnv *env
+ 
+@@ -862,6 +863,7 @@
+     midJoystickSetLED = (*env)->GetStaticMethodID(env, mControllerManagerClass,
                                                "joystickSetLED", "(IIII)V");
-     midJoystickSetSensorsEnabled = (*env)->GetStaticMethodID(env, mControllerManagerClass,
-                                               "joystickSetSensorsEnabled", "(IZ)V");
+-    midJoystickSetSensorsEnabled = (*env)->GetStaticMethodID(env, mControllerManagerClass,
+-                                              "joystickSetSensorsEnabled", "(IZ)V");
++    midJoystickSetSensorsEnabled = (*env)->GetStaticMethodID(env, mControllerManagerClass,
++                                              "joystickSetSensorsEnabled", "(IZ)V");
 +    midJoystickOpen = (*env)->GetStaticMethodID(env, mControllerManagerClass, "joystickOpen", "()V");
  #ifndef SDL_HAPTIC_DISABLED
      midDetectHapticDevices = (*env)->GetStaticMethodID(env, mControllerManagerClass,
-                                                      "detectHapticDevices", "()V");
-@@ -874,7 +876,7 @@ JNIEXPORT void JNICALL SDL_JAVA_CONTROLLER_INTERFACE(nativeSetupJNI)(JNIEnv *env
-                                               "hapticStop", "(I)V");
- #endif // SDL_HAPTIC_DISABLED
-
+@@ -875,5 +877,5 @@
+ #endif // !SDL_HAPTIC_DISABLED
+ 
 -    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled
 +    if (!midDetectDevices || !midJoystickSetLED || !midJoystickSetSensorsEnabled || !midJoystickOpen
  #ifndef SDL_HAPTIC_DISABLED
          || !midDetectHapticDevices || !midHapticRun || !midHapticRumble || !midHapticStop
- #endif
-@@ -3462,6 +3464,13 @@ void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled)
-     JNIEnv *env = Android_JNI_GetEnv();
-     (*env)->CallStaticVoidMethod(env, mControllerManagerClass, midJoystickSetSensorsEnabled, device_id, (enabled == 1));
+@@ -3458,9 +3460,15 @@
  }
+ 
+-void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled)
+-{
+-    JNIEnv *env = Android_JNI_GetEnv();
+-    (*env)->CallStaticVoidMethod(env, mControllerManagerClass, midJoystickSetSensorsEnabled, device_id, (enabled == 1));
+-}
++void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled)
++{
++    JNIEnv *env = Android_JNI_GetEnv();
++    (*env)->CallStaticVoidMethod(env, mControllerManagerClass, midJoystickSetSensorsEnabled, device_id, (enabled == 1));
++}
 +
 +void Android_JNI_JoystickOpen(void)
 +{
 +    JNIEnv *env = Android_JNI_GetEnv();
 +    (*env)->CallStaticVoidMethod(env, mControllerManagerClass, midJoystickOpen);
 +}
- 
  #endif // !SDL_JOYSTICK_DISABLED
 diff --git a/src/core/android/SDL_android.h b/src/core/android/SDL_android.h
 --- a/src/core/android/SDL_android.h
 +++ b/src/core/android/SDL_android.h
-@@ -140,6 +140,7 @@ int Android_JNI_GetPowerInfo(int *plugged, int *charged, int *battery, int *seco
+@@ -140,5 +140,6 @@
  void Android_JNI_DetectDevices(void);
  void Android_JNI_JoystickSetLED(int device_id, int red, int green, int blue);
- void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled);
+-void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled);
++void Android_JNI_JoystickSetSensorsEnabled(int device_id, bool enabled);
 +void Android_JNI_JoystickOpen(void);
  #endif // !SDL_JOYSTICK_DISABLED
- 
- #ifndef SDL_HAPTIC_DISABLED
 diff --git a/src/joystick/android/SDL_sysjoystick.c b/src/joystick/android/SDL_sysjoystick.c
 --- a/src/joystick/android/SDL_sysjoystick.c
 +++ b/src/joystick/android/SDL_sysjoystick.c
-@@ -639,6 +639,8 @@ static SDL_JoystickID ANDROID_JoystickGetDeviceInstanceID(int device_index)
+@@ -638,7 +638,9 @@
+ }
  
- static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
- {
+-static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
+-{
+-    SDL_joylist_item *item = GetJoystickByDevIndex(device_index);
++static bool ANDROID_JoystickOpen(SDL_Joystick *joystick, int device_index)
++{
 +    Android_JNI_JoystickOpen();
 +
-     SDL_joylist_item *item = GetJoystickByDevIndex(device_index);
++    SDL_joylist_item *item = GetJoystickByDevIndex(device_index);
+ 
+     if (!item) {
