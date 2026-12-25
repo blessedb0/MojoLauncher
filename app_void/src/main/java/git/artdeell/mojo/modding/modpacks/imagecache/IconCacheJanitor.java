@@ -2,7 +2,7 @@ package git.artdeell.mojo.modding.modpacks.imagecache;
 
 import android.util.Log;
 
-import git.artdeell.mojo.MojoApplication;
+import git.artdeell.voidlauncher.VoidApplication;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -65,7 +65,7 @@ public class IconCacheJanitor implements Runnable{
     public static void runJanitor() {
         synchronized (IconCacheJanitor.class) {
             if (sJanitorFuture != null || sJanitorRan) return;
-            sJanitorFuture = MojoApplication.sExecutorService.submit(new IconCacheJanitor());
+            sJanitorFuture = VoidApplication.sExecutorService.submit(new IconCacheJanitor());
         }
     }
 
