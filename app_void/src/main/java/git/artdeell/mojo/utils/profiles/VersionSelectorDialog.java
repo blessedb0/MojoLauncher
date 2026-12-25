@@ -28,8 +28,9 @@ public class VersionSelectorDialog {
         if (versionList != null && versionList.versions != null) {
             for (JVersionList.Version version : versionList.versions) {
                 if (version == null || version.id == null) continue;
-                // hideCustomVersions means the picker is for official Minecraft versions only.
-                if (hideCustomVersions && version.type == null) continue;
+                // The store's Minecraft filter must show only stable numbered releases:
+                // 1.21.1, 1.21, etc. Exclude snapshots, pre-releases, old_beta/old_alpha.
+                if (hideCustomVersions && !"release".equals(version.type)) continue;
                 versions.add(version);
             }
         }
