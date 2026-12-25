@@ -299,3 +299,16 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Next priorities: (1) reproduce and sign runtime packages with a VOID-controlled pipeline, replacing feed and trust root together after migration testing; (2) rebuild the packaged Java 8 runtime from pinned OpenJDK sources; (3) perform a full Android/NDK build and device regression; (4) continue GLFW/MojoExec separation; (5) plan Android application ID/namespace migration with upgrade/data continuity.
 
 - Latest runtime migration test: GitHub Actions run 51845432003 passed at commit cfc81c06fdb230c3b799dabbaf7792fc18080b3d; gradle :app_void:testFullDebugUnitTest completed successfully. No APK/native/device validation was included.
+
+
+## Current continuation point — 2026-12-25, runtime consumer integration
+
+- Repository: blessedb0/VoidLauncher; branch: void-launcher.
+- Latest code HEAD: f683a66f9a695bd4d0a5c31f332977da218cd9e2.
+- Runtime and progress consumers were migrated to direct VOID-owned APIs in 13 Java files: GameRunner, JavaRunner, AWTActivity, Tools, RTRecyclerViewAdapter, RTSpinnerAdapter, InstanceEditorFragment, ProgressLayout, DownloaderProgressWrapper, LauncherActivity, SearchModFragment, SelectAuthFragment and ModItemAdapter.
+- Legacy MultiRTUtils and ProgressKeeper remain compatibility facades; do not remove until a repository-wide call-site audit confirms no remaining active dependencies.
+- Successful CI: run 51851008036, commit f683a66f9a695bd4d0a5c31f332977da218cd9e2; gradle :app_void:testFullDebugUnitTest completed with BUILD SUCCESSFUL.
+- No APK assembly, CMake/NDK build, or Android device regression was performed. The runtime manager's Android archive installation and game startup paths remain pending device validation.
+- Current estimate: **28% overall**, **42% Java application layer**. The target of 40% overall has not been reached. These are engineering estimates, not evidence of Uptodown acceptance.
+- Remaining hard blockers: Android namespace/application ID/provider authority strategy; MojoExec and Mojo-hosted GLFW integration; Mojo-hosted Java runtime feeds/certificates and Java 8 package; inherited Cacio/OpenAL/LTW/Mesa build artifacts; remaining legacy Java packages; no clean integrated Android build/device regression.
+- Next: audit all remaining active calls to MultiRTUtils/legacy progress interfaces, then choose a bounded migration with tests. In parallel, prepare a VOID-controlled Java runtime distribution/signing pipeline; do not switch feed or trust root until compatibility and rollback are tested.

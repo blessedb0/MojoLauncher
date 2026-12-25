@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 
-## Current estimate: 27%
+## Current estimate: 28%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 38% | The progress system and the Java runtime inventory, extraction, update coordination, signature verification and download transport are now implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
+| Java application layer | 42% | The progress system and the Java runtime inventory, extraction, update coordination, signature verification and download transport are now implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
 | Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **27%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+The overall estimate is rounded to **28%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -162,3 +162,23 @@ Validation:
 The runtime implementation moved to VOID, but distribution is not yet independent: Java 17/21/25 archives still come from https://mojolauncher.github.io/jre-download/ and are verified against the existing MojoLauncher public certificate in cert.pem. The packaged Java 8 runtime also remains sourced from the MojoLauncher OpenJDK-build release. Do not count these feed/key/archive sources as migrated.
 
 The Java application-layer estimate increases from 28% to 38%. The overall engineering estimate increases conservatively from 24% to 27%. This remains far below 80% overall: Android package identity, most UI/application code, MojoExec/GLFW, build artifacts, runtime distribution and device-level verification remain open.
+
+
+## Runtime and progress consumer migration — 2026-12-25
+
+The VOID-owned Java runtime and progress subsystems are now used directly by the launcher's active execution and UI paths, rather than only being available behind legacy adapters.
+
+- GameRunner selects and validates runtimes through VoidRuntimeManager; JavaRunner starts the JVM from the VOID runtime descriptor and runtime root.
+- AWTActivity selects runtimes for executable JAR files through the VOID manager.
+- Tools uses VOID APIs for selected-runtime validation and imported runtime installation/preparation.
+- The runtime list, instance editor and runtime spinner now use VoidRuntimeDescriptor and VoidRuntimeManager directly.
+- The mod-store task UI, launcher progress layout and download progress wrapper now subscribe to or submit progress through VoidProgressManager and its VOID listener contracts.
+- Legacy MultiRTUtils and ProgressKeeper remain as compatibility facades for any not-yet-migrated call sites; they have not been deleted.
+- Changed 13 Java consumers/adapters across runtime execution, runtime management UI, and task progress. The migration preserves existing runtime directory names and the <Default> selection behavior.
+
+Validation:
+- GitHub Actions run 51851008036, commit f683a66f9a695bd4d0a5c31f332977da218cd9e2, completed successfully.
+- The exact task gradle :app_void:testFullDebugUnitTest completed with BUILD SUCCESSFUL; Java app sources and unit tests compiled and the unit tests passed.
+- This was not an APK assembly, Android NDK/CMake build, or device test. Runtime launch, archive import on Android and store progress behavior still require device regression.
+
+The Java application-layer estimate increases from 38% to **42%** because the runtime/progress implementations are now connected directly to more production call paths. The overall estimate increases conservatively from 27% to **28%**. This is not 40% overall and does not establish Uptodown acceptance. Android package identity, native execution/loading, inherited application packages, Mojo-hosted runtime artifacts and device-level validation remain substantial blockers.
