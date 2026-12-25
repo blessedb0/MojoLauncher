@@ -8,6 +8,8 @@ on:
       - ".github/workflows/void-java-tests.yml"
       - "app_void/src/main/java/git/artdeell/voidlauncher/progress/**"
       - "app_void/src/main/java/git/artdeell/mojo/progresskeeper/**"
+      - "app_void/src/main/java/git/artdeell/mojo/**"
+      - "app_void/src/main/java/com/kdt/mcgui/**"
       - "app_void/src/test/java/git/artdeell/voidlauncher/progress/**"
   workflow_dispatch:
 
