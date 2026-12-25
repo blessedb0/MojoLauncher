@@ -296,7 +296,7 @@ if(NOT VOID_GLFW_GLES_PATCH_ALREADY_APPLIED EQUAL 0)
 endif()
 message(STATUS "VOID: GLFW GLES context selection uses VOID process configuration")
 
-# Replace the non-isolated EGL preload path with the VOID-owned loader.
+# Replace the non-isolated GLES client preload path with the VOID-owned loader.
 # System ANGLE keeps the MojoExec namespace path until the namespace backend is replaced.
 set(VOID_GLFW_GLES_CLIENT_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/glfw-void-gles-client-loader.patch")
 execute_process(

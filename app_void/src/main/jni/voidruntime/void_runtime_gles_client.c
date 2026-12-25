@@ -39,6 +39,7 @@ int void_runtime_prepare_gles_client(const char *library_path)
         return 0;
     }
 
+    free(g_gles_client_path);
     g_gles_client_path = path_snapshot;
     g_gles_client_handle = handle;
     pthread_mutex_unlock(&g_gles_client_mutex);

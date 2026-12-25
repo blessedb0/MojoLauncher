@@ -19,7 +19,7 @@ public final class VoidRuntimeBridge {
      */
     public static native void setBigCoreAffinityEnabled(boolean enabled);
 
-    /** Load an EGL client library in the application linker namespace. */
+    /** Load a GLES client library in the application linker namespace. */
     public static native boolean prepareGlesClient(String libraryPath);
 
     /** Update the synthetic Android monitor mode used by GLFW. */
