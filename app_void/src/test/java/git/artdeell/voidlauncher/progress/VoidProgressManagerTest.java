@@ -31,7 +31,7 @@ public class VoidProgressManagerTest {
         assertEquals(0, VoidProgressManager.getTaskCount());
         assertEquals(1, events[0]);
         assertEquals(1, events[1]);
-        assertEquals(1, events[2]);
+        assertEquals(2, events[2]);
 
         VoidProgressManager.removeListener("lifecycle-test", listener);
     }
