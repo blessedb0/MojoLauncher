@@ -41,7 +41,7 @@ public class VoidProgressManagerTest {
         VoidProgressManager.submitProgress("snapshot-test", 65, 12, "file.bin");
         final int[] calls = new int[2];
 
-        VoidProgressManager.addListener("snapshot-test", new VoidProgressListener() {
+        VoidProgressListener listener = new VoidProgressListener() {
             @Override public void onProgressStarted() { calls[0]++; }
             @Override public void onProgressUpdated(int progress, int resourceId, Object... values) {
                 calls[1]++;
@@ -50,11 +50,13 @@ public class VoidProgressManagerTest {
                 assertEquals("file.bin", values[0]);
             }
             @Override public void onProgressEnded() { }
-        });
+        };
+        VoidProgressManager.addListener("snapshot-test", listener);
 
         assertEquals(1, calls[0]);
         assertEquals(1, calls[1]);
         VoidProgressManager.submitProgress("snapshot-test", -1, -1);
+        VoidProgressManager.removeListener("snapshot-test", listener);
     }
 
     @Test
