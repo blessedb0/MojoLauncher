@@ -48,6 +48,14 @@ void_require_submodule_revision("sdl" "b997051f89c348168788730e732979e1af2aa995"
 
 add_subdirectory(mojoexec)
 
+# VOID-owned CPU affinity bridge. The existing launcher preference controls this;
+# the bridge only applies affinity when GLFW makes the EGL context current.
+add_library(voidruntime SHARED
+        voidruntime/void_runtime_affinity.c
+)
+target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
+target_link_libraries(voidruntime PRIVATE log)
+
 # Export the renderer choice from inside MojoExec's native process.
 # Java's RuntimeEnvironment map is not guaranteed to update libc environ,
 # so GLFW's getenv fallback must be populated by the JNI entry point itself.
@@ -172,6 +180,27 @@ message(STATUS "VOID: native EGL frame-submission counter enabled")
 # context as forward-compatible; GLES 2 / GL4ES remains unchanged.
 set(VOID_GLFW_EGL_CONTEXT_SOURCE "${CMAKE_CURRENT_LIST_DIR}/glfw/src/egl_context.c")
 file(READ "${VOID_GLFW_EGL_CONTEXT_SOURCE}" VOID_GLFW_EGL_CONTEXT_CONTENT)
+
+# Move optional big-core affinity out of MojoExec and into the VOID bridge.
+if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_RUNTIME_AFFINITY_HEADER")
+    string(REPLACE
+        [=[#include "mojoexec.h"]=]
+        [=[#include "mojoexec.h"
+#include "void_runtime_affinity.h" /* VOID_RUNTIME_AFFINITY_HEADER */]=]
+        VOID_GLFW_EGL_CONTEXT_CONTENT
+        "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+endif()
+if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_RUNTIME_AFFINITY_CALL")
+    string(REPLACE
+        "mojoexec_make_bigcore_affine();"
+        "void_runtime_make_big_core_affine(); /* VOID_RUNTIME_AFFINITY_CALL */"
+        VOID_GLFW_EGL_CONTEXT_CONTENT
+        "${VOID_GLFW_EGL_CONTEXT_CONTENT}")
+endif()
+if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_RUNTIME_AFFINITY_HEADER" OR
+   NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_RUNTIME_AFFINITY_CALL")
+    message(FATAL_ERROR "VOID runtime bridge: failed to redirect GLFW CPU-affinity hook")
+endif()
 if(NOT VOID_GLFW_EGL_CONTEXT_CONTENT MATCHES "VOID_LTW_GLES_FC_CONTEXT")
     string(REPLACE
         "        if (ctxconfig->client == GLFW_OPENGL_API)"
@@ -230,6 +259,7 @@ set(GLFW_INSTALL        OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS   ON  CACHE BOOL "" FORCE)
 
 add_subdirectory(glfw)
+target_link_libraries(glfw PRIVATE voidruntime)
 
 target_compile_options(glfw PRIVATE -Wno-nullability-completeness)
 

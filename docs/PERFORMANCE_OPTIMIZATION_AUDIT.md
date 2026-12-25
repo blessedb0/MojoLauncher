@@ -62,3 +62,10 @@ Any optimization that changes runtime behavior must be compared against the curr
 ## Current result
 
 One production-path overhead was removed: the diagnostic EGL swap counter is disabled by default and can be enabled only for profiling. No quantitative FPS gain has yet been measured. The launcher can optimize its Android/native integration, but modifying Minecraft's internal Java game engine would require access to Mojang's game source, which is not part of this repository.
+
+
+## Additional VOID-owned runtime work
+
+The optional big-core affinity path was moved from the MojoExec bridge into `libvoidruntime.so`. The launcher preference remains unchanged and continues to control whether it is enabled. The VOID implementation discovers the fastest CPU from Android cpufreq metadata once per process, caches the CPU set, and attempts to pin only the EGL context thread once.
+
+This does not guarantee higher FPS. It preserves the existing opt-in policy while removing the application's affinity control from MojoExec. Pinning can increase heat or cause thermal throttling, so the preference was not forced on.

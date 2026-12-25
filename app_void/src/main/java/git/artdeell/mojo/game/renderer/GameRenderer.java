@@ -26,6 +26,7 @@ import java.util.Map;
 import git.artdeell.mojo.vulkan.DriverManager;
 import git.artdeell.mojo.vulkan.driver.Driver;
 import git.artdeell.mojoexec.MojoExec;
+import git.artdeell.voidruntime.VoidRuntimeBridge;
 
 /*
  How to add an extra renderer (guide 2026 mediafire works):
@@ -54,7 +55,7 @@ public class GameRenderer {
         if(this.currentRenderer == null) this.currentRenderer = getKnownRenderer(GL4ES_RENDERER);
         if(this.currentRenderer == null) throw new IllegalStateException("Failed to create the current renderer!");
         // Setting it up here so SDL/GLFW can take it later
-        MojoExec.setUseBigCoreAffinity(LauncherPreferences.PREF_BIG_CORE_AFFINITY);
+        VoidRuntimeBridge.setBigCoreAffinityEnabled(LauncherPreferences.PREF_BIG_CORE_AFFINITY);
     }
 
     /**

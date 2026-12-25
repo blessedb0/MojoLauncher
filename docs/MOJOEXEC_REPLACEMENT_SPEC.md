@@ -18,7 +18,7 @@ The app imports `git.artdeell.mojoexec.MojoExec` from the MojoExec submodule thr
 | `setQglConfigPath(String configPath)` | Sets QGL config path | Trace callers and path lifetime |
 | `preloadVulkan()` | Preloads Vulkan | Preserve loader namespace and error semantics |
 | `setNativeLibraryDir(String dir)` | Stores native library directory | Preserve path lifetime and ownership |
-| `setUseBigCoreAffinity(boolean enable)` | Controls big-core CPU affinity | Preserve optional behavior; verify device policy and permissions |
+| `setUseBigCoreAffinity(boolean enable)` | Legacy MojoExec affinity toggle | Replaced in the app by the VOID-owned `VoidRuntimeBridge.setBigCoreAffinityEnabled`; the old setter remains unused in the upstream submodule |
 
 ## Native render-spec contract
 
@@ -101,3 +101,16 @@ For each call, record caller, thread, initialization order, native library load 
 ## Current conclusion
 
 MojoExec is not a disposable label or unused library. It provides real JNI and native loader behavior. A VOID-owned replacement is feasible as a staged migration, but a safe replacement requires the complete caller/symbol map and ABI tests. No runtime source was changed as part of this specification.
+
+
+## First function migrated into VOID-owned code
+
+The big-core affinity toggle has been moved to a small VOID-owned JNI library:
+
+- Java: `git.artdeell.voidruntime.VoidRuntimeBridge`
+- Native library: `libvoidruntime.so`
+- Native API: `void_runtime_make_big_core_affine()`
+
+The existing `PREF_BIG_CORE_AFFINITY` preference remains the source of the enabled/disabled value. GLFW calls the VOID function when its EGL context becomes current. The bridge scans CPU frequency metadata once per process, caches the fastest available CPU set, and attempts affinity at most once per context thread. If cpufreq metadata is unavailable, it safely leaves the thread unpinned.
+
+The GLFW call is redirected by the version-pinned CMake integration; the upstream MojoExec implementation still exists in its submodule but this affinity path no longer calls it. Other MojoExec functions (EGL/Vulkan loader and render-spec data) remain active. This migration is source-level only until a full Android build and device test pass.
