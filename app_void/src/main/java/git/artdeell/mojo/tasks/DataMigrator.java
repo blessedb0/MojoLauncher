@@ -1,6 +1,6 @@
 package git.artdeell.mojo.tasks;
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
 import android.app.Activity;
 import android.content.ContentResolver;
