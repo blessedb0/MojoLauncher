@@ -161,3 +161,16 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 - This is a CI credential/configuration blocker, not a compiler result. The native patch has therefore NOT been build-validated.
 - No APK was produced by this run and no release was created. `publish_release` defaults to `false`; release metadata and publication are gated behind explicit opt-in.
 - To retry, configure a repository Actions secret named `MESA_ACTIONS` with read access to the external Mesa artifact repository. Do not paste the token into chat.
+
+
+## Mesa independence continuation — 2026-12-25
+
+- Re-read the branch documentation and Android workflow. Branch HEAD at the start of this pass was `cbfb20750db50b7261ca473782dbb853b350efba`.
+- Confirmed the failing `Get Mesa` step downloads a prebuilt `mesa-aar` artifact from `MojoLauncher/mesa-unified2`, branch `mojo/26.3`, into `app_void/libs`. Gradle's local AAR/JAR fileTree then consumes it.
+- Mesa itself is an independent open-source graphics project. The Mojo coupling is the prebuilt artifact's host/build pipeline, not ownership of OpenGL, Vulkan or Mesa.
+- The artifact repository is not publicly readable from the current GitHub connection, and the AAR is not checked into this repository. Its exact libraries, ABI set, SONAMEs, transitive dependencies and build options are therefore not yet verified.
+- Added `docs/MESA_VOID_MIGRATION.md` with the ownership boundary, official Android NDK/Meson source-build approach, required artifact inspection and validation gates. Updated the dependency and independence docs to remove the incorrect instruction that the user must create a token.
+- No manual user action is required now. Do not create a `MESA_ACTIONS` token. Do not remove the existing Mesa step until a compatible VOID-built AAR is ready.
+- Official build reference: https://docs.mesa3d.org/android.html. The documentation confirms Mesa can be cross-compiled out-of-tree with Meson and the Android NDK, with driver selection based on the target hardware.
+- No build or device test was run; the 23% estimate remains unchanged. No APK or release was created.
+- Next: trace all Mesa library/driver names and loader paths in the app, determine required GPU/ABI targets, then implement the source build and AAR packaging in CI.
