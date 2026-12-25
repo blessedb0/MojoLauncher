@@ -103,3 +103,25 @@ A source inspection found two remaining direct Mojo-era identity/origin values i
 `Tools.URL_HOME` also still contains the old Mojo website URL. It is retained pending call-site tracing; changing it without confirming the UI/action that consumes it could redirect users incorrectly.
 
 The runtime updater is therefore still a concrete blocker for full infrastructure independence.
+
+
+### Runtime packaging and legacy game-storage path (2026-12-25)
+
+A deeper read of the current Gradle configuration and `Tools.java` identified additional active compatibility boundaries:
+
+- The **full** build variant packages Java 8 from `MojoLauncher/android-openjdk-build-multiarch` using the rolling asset `jre8-pojav.zip`. Gradle pins its SHA-256 to `a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3`. The checksum protects integrity against unexpected artifact changes, but it does not make the source or hosting infrastructure VOID-owned.
+- The same Gradle configuration resolves CacioCavallo and CacioCavallo17 from the MojoLauncher JitPack coordinates. These remain active packaging dependencies and must be replaced or deliberately maintained with license-compliant provenance before infrastructure independence.
+- OpenAL is still resolved as `com.github.MojoLauncher:alsoft-android-aar:f369161d5f`.
+- The application storage fallback in `Tools.java` still uses `/games/PojavLauncher` on Android versions where app-specific external storage is unavailable. On modern Android, the primary path comes from `getExternalFilesDir(null)`; on older Android this legacy path may preserve access to existing Minecraft data. Renaming it without a migration/copy strategy can make users appear to lose their instances and worlds.
+- `Tools.URL_HOME` is still initialized to the old Mojo website. Its consumers have not yet been proven unused or mapped to a VOID destination, so it remains unchanged pending call-site tracing.
+
+### Practical independence boundary
+
+The VOID can own its product identity while maintaining compatible data paths and third-party libraries. A safe migration must distinguish:
+1. Branding-only strings and log tags (safe to replace after checking display use).
+2. App-owned package IDs and authorities (must migrate together).
+3. User data directories (require migration or a compatibility fallback).
+4. External companion package IDs (must match the companion apps actually installed).
+5. Third-party runtime artifacts and Maven/JitPack hosting (require source, license, reproducible build and distribution provenance).
+
+No storage directory, runtime URL, dependency coordinate or signature-verification behavior was changed in this pass.
