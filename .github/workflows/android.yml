@@ -1,10 +1,9 @@
 name: Void Laucher • Android
 
+# Builds are started manually during the independence refactor.
+# Run this workflow after the code changes are ready for integrated validation.
 on:
-  push:
   workflow_dispatch:
-  pull_request:
-    types: [labeled]
 
 env:
     CCACHE_NOHASHDIR: "true"
