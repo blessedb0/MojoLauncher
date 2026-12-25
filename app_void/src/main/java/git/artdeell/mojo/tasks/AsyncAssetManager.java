@@ -11,7 +11,7 @@ import android.util.Log;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.multirt.MultiRTUtils;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -33,13 +33,13 @@ public class AsyncAssetManager {
     public static void unpackRuntime(AssetManager am) {
         /* Check if JRE is included */
         String rt_version = null;
-        String current_rt_version = MultiRTUtils.readInternalRuntimeVersion("Internal");
+        String current_rt_version = VoidRuntimeManager.readInternalRuntimeVersion(new File(Tools.MULTIRT_HOME), "Internal");
         try {
             rt_version = Tools.read(am.open("components/jre/version"));
         } catch (IOException e) {
             Log.e("JREAuto", "JRE was not included on this APK.", e);
         }
-        String exactJREName = MultiRTUtils.getExactJreName(8);
+        String exactJREName = VoidRuntimeManager.getExactJreName(new File(Tools.MULTIRT_HOME), 8);
         if(current_rt_version == null && exactJREName != null && !exactJREName.equals("Internal")/*this clause is for when the internal runtime is goofed*/) return;
         if(rt_version == null) return;
         if(rt_version.equals(current_rt_version)) return;
@@ -49,11 +49,11 @@ public class AsyncAssetManager {
         sExecutorService.execute(() -> {
 
             try {
-                MultiRTUtils.installRuntimeNamedBinpack(
+                VoidRuntimeManager.installRuntimeNamedBinpack(
+                        new File(Tools.MULTIRT_HOME), Tools.NATIVE_LIB_DIR,
                         am.open("components/jre/universal.tar.xz"),
                         am.open("components/jre/bin-" + archAsString(Tools.DEVICE_ARCHITECTURE) + ".tar.xz"),
                         "Internal", finalRt_version);
-                MultiRTUtils.postPrepare("Internal");
             }catch (IOException e) {
                 Log.e("JREAuto", "Internal JRE unpack failed", e);
             }

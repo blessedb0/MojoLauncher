@@ -15,7 +15,7 @@ import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.JAssetInfo;
 import git.artdeell.mojo.JAssets;
 import git.artdeell.mojo.JVersionList;
-import git.artdeell.mojo.NewJREUtil;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeUpdateCoordinator;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
@@ -303,7 +303,7 @@ public class MoJsonDownloader extends Downloader {
 
         try {
             if (assetManager != null)
-                NewJREUtil.installNewJreIfNeeded(assetManager, verInfo);
+                VoidRuntimeUpdateCoordinator.installNewJreIfNeeded(assetManager, verInfo);
         }catch (IOException e) {
             throw new PresentableException(R.string.mjdl_disk_error_title, R.string.mjdl_disk_error_subtitle_2);
         }

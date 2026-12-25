@@ -19,15 +19,15 @@ import androidx.core.content.ContextCompat;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.progresskeeper.ProgressKeeper;
-import git.artdeell.mojo.progresskeeper.TaskCountListener;
+import git.artdeell.voidlauncher.progress.VoidProgressManager;
+import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 import git.artdeell.mojo.utils.NotificationUtils;
 
 /**
  * Lazy service which allows the process not to get killed.
  * Can be created from context, can be killed statically
  */
-public class ProgressService extends Service implements TaskCountListener {
+public class ProgressService extends Service implements VoidTaskCountListener {
 
     private NotificationManagerCompat notificationManagerCompat;
 
@@ -65,15 +65,15 @@ public class ProgressService extends Service implements TaskCountListener {
             }
         }
         Log.d("ProgressService", "Started!");
-        mNotificationBuilder.setContentText(getString(R.string.progresslayout_tasks_in_progress, ProgressKeeper.getTaskCount()));
+        mNotificationBuilder.setContentText(getString(R.string.progresslayout_tasks_in_progress, VoidProgressManager.getTaskCount()));
         Notification notification = mNotificationBuilder.build();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NotificationUtils.NOTIFICATION_ID_PROGRESS_SERVICE, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST);
         } else {
             startForeground(NotificationUtils.NOTIFICATION_ID_PROGRESS_SERVICE, notification);
         }
-        if(ProgressKeeper.getTaskCount() < 1) stopSelf();
-        else ProgressKeeper.addTaskCountListener(this, false);
+        if(VoidProgressManager.getTaskCount() < 1) stopSelf();
+        else VoidProgressManager.addTaskCountListener(this, false);
 
         return START_NOT_STICKY;
     }
@@ -86,7 +86,7 @@ public class ProgressService extends Service implements TaskCountListener {
 
     @Override
     public void onDestroy() {
-        ProgressKeeper.removeTaskCountListener(this);
+        VoidProgressManager.removeTaskCountListener(this);
     }
 
     @Override

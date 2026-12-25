@@ -2,9 +2,9 @@ package git.artdeell.mojo.services;
 
 import android.content.Context;
 
-import git.artdeell.mojo.progresskeeper.TaskCountListener;
+import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 
-public class ProgressServiceKeeper implements TaskCountListener {
+public class ProgressServiceKeeper implements VoidTaskCountListener {
     private final Context context;
     public ProgressServiceKeeper(Context ctx) {
         this.context = ctx;
