@@ -247,7 +247,7 @@ public final class InstanceContentManager {
                 if (query.isEmpty()) return null;
                 String url = "https://api.modrinth.com/v2/search?query="
                         + java.net.URLEncoder.encode(query, "UTF-8")
-                        + "&facets=" + java.net.URLEncoder.encode("[[\\"project_type:" + type + "\\"]]", "UTF-8")
+                        + "&facets=" + java.net.URLEncoder.encode("[[\"project_type:" + type + "\"]]", "UTF-8")
                         + "&limit=10";
                 com.google.gson.JsonObject result = requestJson(url);
                 if (result == null || !result.has("hits")) return null;
