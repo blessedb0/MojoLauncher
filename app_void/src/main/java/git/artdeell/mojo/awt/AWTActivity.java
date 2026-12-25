@@ -27,8 +27,8 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.input.keyboard.TouchCharInput;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.AWTBackend;
-import git.artdeell.mojo.multirt.MultiRTUtils;
-import git.artdeell.mojo.multirt.Runtime;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MathUtils;
@@ -215,17 +215,18 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
         }
     }
 
-    public Runtime selectRuntime(int javaVersion) {
+    public VoidRuntimeDescriptor selectRuntime(int javaVersion) {
         if(javaVersion == -1) {
             finalErrorDialog(getString(R.string.execute_jar_failed_to_read_file));
             return null;
         }
-        String nearestRuntime = MultiRTUtils.getNearestJreName(javaVersion);
+        File runtimeRoot = new File(Tools.MULTIRT_HOME);
+        String nearestRuntime = VoidRuntimeManager.getNearestJreName(runtimeRoot, javaVersion);
         if(nearestRuntime == null) {
             finalErrorDialog(getString(R.string.multirt_nocompatiblert, javaVersion));
             return null;
         }
-        return MultiRTUtils.forceReread(nearestRuntime);
+        return VoidRuntimeManager.forceReread(runtimeRoot, nearestRuntime);
     }
 
     private static class JarFileProperties {
@@ -262,7 +263,7 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
             finalErrorDialog(getString(R.string.execute_jar_failed_to_read_file));
             return;
         }
-        Runtime selectedRuntime = selectRuntime(jarFileProperties.minJavaVersion);
+        VoidRuntimeDescriptor selectedRuntime = selectRuntime(jarFileProperties.minJavaVersion);
         launchJavaRuntime(selectedRuntime, javaArgs,  modFile, jarFileProperties.mainClass);
     }
 
@@ -369,7 +370,7 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
                 Toast.LENGTH_SHORT).show();
     }
 
-    public void launchJavaRuntime(Runtime runtime, List<String> javaArgs, File modFile, String mainClass) {
+    public void launchJavaRuntime(VoidRuntimeDescriptor runtime, List<String> javaArgs, File modFile, String mainClass) {
         JREUtils.redirectAndPrintJRELog();
         try {
             List<String> javaArgList = new ArrayList<>();
