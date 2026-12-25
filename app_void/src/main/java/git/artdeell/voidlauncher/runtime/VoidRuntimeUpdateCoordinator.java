@@ -166,7 +166,6 @@ public final class VoidRuntimeUpdateCoordinator {
                  FileInputStream platform = new FileInputStream(platformCache)) {
                 VoidRuntimeManager.installRuntimeNamedBinpack(runtimeRoot, Tools.NATIVE_LIB_DIR,
                         universal, platform, runtime.name, signedManifest);
-                VoidRuntimeManager.postPrepare(runtimeRoot, Tools.NATIVE_LIB_DIR, runtime.name);
                 VoidRuntimeManager.forceReread(runtimeRoot, runtime.name);
             }
         } catch (IOException e) {

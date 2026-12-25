@@ -109,6 +109,9 @@ public final class VoidRuntimeManager {
                     extractTarXz(platform, stagingDirectory);
                     unpack200(nativeLibraryDir, stagingDirectory);
                     writeText(new File(stagingDirectory, LEGACY_VERSION_MARKER), binpackVersion);
+                    // Complete all runtime preparation before activation so failure preserves
+                    // the previously installed runtime in the backup directory.
+                    prepareRuntimeDirectory(stagingDirectory, nativeLibraryDir, name);
                 }
             });
             forceReread(runtimeRoot, name);
@@ -198,11 +201,23 @@ public final class VoidRuntimeManager {
     public static void postPrepare(File runtimeRoot, String nativeLibraryDir, String name) throws IOException {
         File destination = VoidArchivePathPolicy.resolveRuntimeDirectory(runtimeRoot, name);
         if (!destination.exists()) return;
+        prepareRuntimeDirectory(destination, nativeLibraryDir, name);
+    }
 
-        VoidRuntimeDescriptor runtime = read(runtimeRoot, name);
-        File vmPath = JavaRunner.findVmPath(destination, runtime.arch);
+    private static void prepareRuntimeDirectory(File runtimeDirectory, String nativeLibraryDir,
+                                                String runtimeName) throws IOException {
+        VoidRuntimeDescriptor runtime = readFromDirectory(runtimeDirectory, runtimeName);
+        if (runtime.versionString == null || runtime.arch == null) {
+            throw new IOException("Runtime release metadata is missing or invalid");
+        }
+
+        File vmPath = JavaRunner.findVmPath(runtimeDirectory, runtime.arch);
         if (vmPath == null) throw new IOException("Could not find libjvm.so after extraction");
-        File libDir = Objects.requireNonNull(vmPath.getParentFile()).getParentFile();
+        File parent = vmPath.getParentFile();
+        if (parent == null || parent.getParentFile() == null) {
+            throw new IOException("Unexpected libjvm.so directory layout");
+        }
+        File libDir = parent.getParentFile();
 
         File freetypeWithVersion = new File(libDir, "libfreetype.so.6");
         File freetype = new File(libDir, "libfreetype.so");
@@ -212,7 +227,6 @@ public final class VoidRuntimeManager {
                 throw new IOException("Failed to normalize freetype library name");
             }
         }
-
         copyNativeCompatibilityLibrary(nativeLibraryDir, "libawt_xawt.so", libDir);
     }
 
@@ -297,21 +311,27 @@ public final class VoidRuntimeManager {
         if (!release.isFile()) return new VoidRuntimeDescriptor(name);
 
         try {
-            String content = readText(release);
-            String javaVersion = extractQuotedValue(content, JAVA_VERSION_PREFIX);
-            String osArch = extractQuotedValue(content, OS_ARCH_PREFIX);
-            if (javaVersion == null || osArch == null) {
-                return new VoidRuntimeDescriptor(name);
-            }
-
-            int javaVersionInt = parseJavaMajorVersion(javaVersion);
-            VoidRuntimeDescriptor descriptor =
-                    new VoidRuntimeDescriptor(name, javaVersion, osArch, javaVersionInt);
+            VoidRuntimeDescriptor descriptor = readFromDirectory(
+                    VoidArchivePathPolicy.resolveRuntimeDirectory(runtimeRoot, name), name);
             CACHE.put(key, descriptor);
             return descriptor;
         } catch (IOException | IllegalArgumentException e) {
             return new VoidRuntimeDescriptor(name);
         }
+    }
+
+    private static VoidRuntimeDescriptor readFromDirectory(File runtimeDirectory,
+                                                            String runtimeName) throws IOException {
+        File release = new File(runtimeDirectory, "release");
+        if (!release.isFile()) throw new IOException("Runtime release metadata is missing");
+        String content = readText(release);
+        String javaVersion = extractQuotedValue(content, JAVA_VERSION_PREFIX);
+        String osArch = extractQuotedValue(content, OS_ARCH_PREFIX);
+        if (javaVersion == null || osArch == null) {
+            throw new IOException("Runtime release metadata is invalid");
+        }
+        int javaVersionInt = parseJavaMajorVersion(javaVersion);
+        return new VoidRuntimeDescriptor(runtimeName, javaVersion, osArch, javaVersionInt);
     }
 
     private static String cacheKey(File runtimeRoot, String name) {
