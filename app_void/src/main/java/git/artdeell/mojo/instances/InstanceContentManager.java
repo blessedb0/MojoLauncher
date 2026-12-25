@@ -14,12 +14,14 @@ public final class InstanceContentManager {
     private InstanceContentManager() {}
 
     public static void show(Context context, Instance instance) {
-        String[] categories = {"Mods", "Texturas", "Shaders"};
-        new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
+        String[] categories = {"▦  Mods", "▧  Texturas", "◈  Shaders"};
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                 .setTitle("Conteúdo da instância")
-                .setItems(categories, (dialog, which) -> showCategory(context, instance, which))
-                .setNegativeButton("Fechar", null)
-                .show();
+                .setItems(categories, (dialog, which) -> showCategory(context, instance, which));
+        if (instance.sharedData) {
+            builder.setMessage("Esta instância usa a pasta de dados compartilhada. Remover conteúdo também afeta outras instâncias que usam essa mesma pasta.");
+        }
+        builder.setNegativeButton("Fechar", null).show();
     }
 
     private static File categoryDirectory(Instance instance, int category) {
