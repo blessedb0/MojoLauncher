@@ -1,6 +1,6 @@
 package git.artdeell.mojo.vulkan;
 
-import static git.artdeell.mojo.MojoApplication.sExecutorService;
+import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 import static git.artdeell.mojo.Tools.runOnUiThread;
 
 import android.content.Context;
