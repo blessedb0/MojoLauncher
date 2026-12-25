@@ -3,6 +3,10 @@ package git.artdeell.mojo.instances;
 import android.content.Context;
 import android.app.AlertDialog;
 import android.widget.Toast;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -14,7 +18,11 @@ public final class InstanceContentManager {
     private InstanceContentManager() {}
 
     public static void show(Context context, Instance instance) {
-        String[] categories = {"▦  Mods", "▧  Texturas", "◈  Shaders"};
+        CharSequence[] categories = {
+                iconLabel(context, git.artdeell.mojo.R.drawable.void_content_mod, "Mods"),
+                iconLabel(context, git.artdeell.mojo.R.drawable.void_content_texture, "Texturas"),
+                iconLabel(context, git.artdeell.mojo.R.drawable.void_content_shader, "Shaders")
+        };
         AlertDialog.Builder builder = new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
                 .setTitle("Conteúdo da instância")
                 .setItems(categories, (dialog, which) -> showCategory(context, instance, which));
@@ -22,6 +30,18 @@ public final class InstanceContentManager {
             builder.setMessage("Esta instância usa a pasta de dados compartilhada. Remover conteúdo também afeta outras instâncias que usam essa mesma pasta.");
         }
         builder.setNegativeButton("Fechar", null).show();
+    }
+
+
+    private static CharSequence iconLabel(Context context, int drawableId, String label) {
+        SpannableString text = new SpannableString("  " + label);
+        Drawable icon = context.getDrawable(drawableId);
+        if (icon != null) {
+            int size = (int) (context.getResources().getDisplayMetrics().density * 20);
+            icon.setBounds(0, 0, size, size);
+            text.setSpan(new ImageSpan(icon, ImageSpan.ALIGN_CENTER), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return text;
     }
 
     private static File categoryDirectory(Instance instance, int category) {
@@ -55,14 +75,17 @@ public final class InstanceContentManager {
             return;
         }
 
-        String[] labels = new String[files.size()];
+        CharSequence[] labels = new CharSequence[files.size()];
         boolean[] checked = new boolean[files.size()];
         for (int i = 0; i < files.size(); i++) {
             File file = files.get(i);
             String name = file.getName();
             if (category == 0 && name.endsWith(".jar.disabled")) name += "  •  Desativado";
             else if (category == 0) name += "  •  Ativo";
-            labels[i] = name;
+            int icon = category == 0 ? git.artdeell.mojo.R.drawable.void_content_mod
+                    : category == 1 ? git.artdeell.mojo.R.drawable.void_content_texture
+                    : git.artdeell.mojo.R.drawable.void_content_shader;
+            labels[i] = iconLabel(context, icon, name);
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(context, git.artdeell.mojo.R.style.VoidLauncher_AlertDialog)
