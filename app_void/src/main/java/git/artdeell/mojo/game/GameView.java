@@ -38,7 +38,7 @@ import git.artdeell.mojo.game.render.TextureViewSurfaceProvider;
 import git.artdeell.mojo.utils.MCOptionUtils;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojoexec.MojoExec;
+import git.artdeell.voidruntime.VoidRuntimeBridge;
 
 import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
 
@@ -286,7 +286,7 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
         Display current = mSurface.getDisplay();
         // Default to 60Hz update rate if we can't fetch Display object
         windowRate = current != null ? current.getRefreshRate() : 60f;
-        MojoExec.setDisplayParams(windowWidth, windowHeight, windowRate);
+        VoidRuntimeBridge.setDisplayParams(windowWidth, windowHeight, windowRate);
         mSurfaceProvider.updateSize();
     }
 
