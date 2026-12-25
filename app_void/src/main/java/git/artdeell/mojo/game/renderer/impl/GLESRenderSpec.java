@@ -15,6 +15,7 @@ import java.util.Map;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojoexec.MojoExec;
+import git.artdeell.voidruntime.VoidRuntimeBridge;
 
 /**
  * Base GLES RenderSpec. Represents a desktop OpenGL wrapper running on-top of {@link GLESProvider}
@@ -41,7 +42,10 @@ public abstract class GLESRenderSpec implements RenderSpec {
         envMap.put("LIBGL_NOERROR", "1");
     }
     public boolean setupRenderer() {
-        return MojoExec.prepareEgl(library(), nsBypass, true, glesVersion());
+        if (nsBypass) {
+            return MojoExec.prepareEgl(library(), true, true, glesVersion());
+        }
+        return VoidRuntimeBridge.prepareEgl(library());
     }
 
     public static class LTWRenderSpec extends GLESRenderSpec {

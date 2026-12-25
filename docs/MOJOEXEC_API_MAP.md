@@ -112,3 +112,10 @@ The active `GameRenderer` path now calls `VoidRuntimeBridge.configureCustomVulka
 The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvulkan.so`. This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The active app-facing MojoExec calls are now `prepareEgl` and `preloadVulkan`; their implementations remain pending replacement.
 
 No build or device validation has been run. The independence estimate remains 23%.
+
+
+## VOID-owned EGL preload for app-namespace providers (2026-12-25; implementation pending validation)
+
+The active GLES render-spec path now routes providers with `requiresNamespace() == false` through `VoidRuntimeBridge.prepareEgl()`. The new `void_runtime_egl` module opens the selected EGL path with `dlopen(RTLD_LOCAL | RTLD_NOW)`, retains the handle for process lifetime, and exposes it to the pinned GLFW Android backend. GLFW checks the VOID handle before falling back to MojoExec. Providers that require an isolated namespace (currently System ANGLE) continue through `MojoExec.prepareEgl()` unchanged.
+
+This is a bounded replacement of the ordinary EGL preload path, not a replacement for Android linker namespaces. It deliberately preserves the System ANGLE path and the existing Vulkan backend. A clean build must verify the patch applies to the pinned GLFW revision, all ABIs compile, native symbol resolution succeeds, and Native GLES / External ANGLE / System ANGLE startup behavior remains intact. No build or device test has yet been run; do not count this as validated independence until those checks pass.

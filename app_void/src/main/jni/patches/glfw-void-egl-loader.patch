@@ -1,0 +1,24 @@
+diff --git a/src/egl_context.c b/src/egl_context.c
+--- a/src/egl_context.c
++++ b/src/egl_context.c
+@@ -34,6 +34,7 @@
+ #include "internal.h"
+ #include "platform.h"
+ #include "egl_context.h"
++#include "void_runtime_egl.h"
+ 
+@@ -888,11 +889,14 @@
+ #if defined(_GLFW_ANDROID)
+-        // As a last resort try getting client handle from MojoExec
+-        // It might appear as a real client library
++        // VOID owns the ordinary app-namespace EGL preload path.
++        window->context.egl.client = void_runtime_acquire_egl_handle();
++        if (window->context.egl.client)
++            fprintf(stderr, "acquired EGL client handle through VOID runtime: %p\n",
++                    window->context.egl.client);
++        // System ANGLE still uses the isolated namespace backend until its replacement is validated.
+         if(!window->context.egl.client){
+             window->context.egl.client = mojoexec_acq_egl_handle();
+             fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);
+         }
+ #endif

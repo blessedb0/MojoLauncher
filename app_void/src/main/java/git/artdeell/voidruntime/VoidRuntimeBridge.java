@@ -19,6 +19,9 @@ public final class VoidRuntimeBridge {
      */
     public static native void setBigCoreAffinityEnabled(boolean enabled);
 
+    /** Load an EGL client library in the application linker namespace. */
+    public static native boolean prepareEgl(String libraryPath);
+
     /** Update the synthetic Android monitor mode used by GLFW. */
     public static native void setDisplayParams(int width, int height, float refreshRate);
 
