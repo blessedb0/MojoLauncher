@@ -78,3 +78,14 @@ This scan is static source/document inspection only. No clean Android build or d
 - Inspect all MojoExec call sites and its public headers.
 - Compare the GLFW fork against official upstream.
 - Update this report with exact file-level findings before modifying the native layer.
+
+
+## Follow-up implementation: VOID-owned display metadata (2026-12-25)
+
+One small MojoExec coupling was migrated at the app/GLFW boundary:
+- Java caller: `GameView.refreshSize()` now uses `VoidRuntimeBridge.setDisplayParams`.
+- Native implementation: `void_runtime_display_jni.c` and mutex-protected state in `void_runtime_display.c`.
+- GLFW Android monitor: CMake integration replaces the MojoExec render-spec include and display width/height/refresh reads with the VOID API; GLFW links to `voidruntime`.
+- The original MojoExec setter and render-spec fields remain in the third-party submodule but are no longer called/read by this app path.
+
+This is source-level decoupling, not full MojoExec replacement. EGL loading, Android linker namespace behavior, forced GLES state and custom Vulkan driver loading still require MojoExec. No build/device test was run; the migration is pending validation.
