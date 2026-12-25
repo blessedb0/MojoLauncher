@@ -12,15 +12,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 
 import java.util.List;
 
 public class RTSpinnerAdapter implements SpinnerAdapter {
     final Context mContext;
-    final List<Runtime> mRuntimes;
-    public RTSpinnerAdapter(@NonNull Context context, List<Runtime> runtimes) {
+    final List<VoidRuntimeDescriptor> mRuntimes;
+    public RTSpinnerAdapter(@NonNull Context context, List<VoidRuntimeDescriptor> runtimes) {
         mRuntimes = runtimes;
-        Runtime runtime = new Runtime("<Default>", "", null, 0);
+        VoidRuntimeDescriptor runtime = new VoidRuntimeDescriptor("<Default>", "", null, 0);
         mRuntimes.add(runtime);
         mContext = context;
     }
@@ -58,7 +59,7 @@ public class RTSpinnerAdapter implements SpinnerAdapter {
                 convertView:
                 LayoutInflater.from(mContext).inflate(R.layout.item_simple_list_1, parent,false);
 
-        Runtime runtime = mRuntimes.get(position);
+        VoidRuntimeDescriptor runtime = mRuntimes.get(position);
         if(position == mRuntimes.size() - 1 ){
             ((TextView) view).setText(runtime.name);
         }else{

@@ -28,9 +28,9 @@ import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.multirt.MultiRTUtils;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
-import git.artdeell.mojo.multirt.Runtime;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.instances.InstanceIconProvider;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.utils.CropperUtils;
@@ -158,10 +158,10 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         );
 
         // Runtime spinner
-        List<Runtime> runtimes = MultiRTUtils.getRuntimes();
+        List<VoidRuntimeDescriptor> runtimes = VoidRuntimeManager.getRuntimes(new java.io.File(Tools.MULTIRT_HOME));
         int jvmIndex = -1;
         if(instance.selectedRuntime != null) {
-            jvmIndex = runtimes.indexOf(new Runtime(instance.selectedRuntime));
+            jvmIndex = runtimes.indexOf(new VoidRuntimeDescriptor(instance.selectedRuntime));
         }
         mDefaultRuntime.setAdapter(new RTSpinnerAdapter(context, runtimes));
         if(jvmIndex == -1) jvmIndex = runtimes.size() - 1;
@@ -209,7 +209,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         if(mInstance.controlLayout.isEmpty()) mInstance.controlLayout = null;
         if(mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
 
-        Runtime selectedRuntime = (Runtime) mDefaultRuntime.getSelectedItem();
+        VoidRuntimeDescriptor selectedRuntime = (VoidRuntimeDescriptor) mDefaultRuntime.getSelectedItem();
         mInstance.selectedRuntime = (selectedRuntime.name.equals("<Default>") || selectedRuntime.versionString == null)
                 ? null : selectedRuntime.name;
 
