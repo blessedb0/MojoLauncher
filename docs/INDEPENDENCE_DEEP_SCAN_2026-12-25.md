@@ -101,3 +101,8 @@ The original scan above is a historical snapshot. Since it was written, the VOID
 The MojoExec target now links to `voidruntime` for compatibility adapters and excludes its original `affinity.c`; display and affinity JNI shims forward into VOID-owned modules. The remaining active MojoExec functions are EGL preparation, custom Vulkan driver configuration, QGL config path and Vulkan preload. Their implementation still depends on the third-party loader and has not been replaced.
 
 No clean build or Android device test has run. These are unvalidated source migrations; the independence estimate remains 23%.
+
+
+## Vulkan configuration ownership update (2026-12-25; unvalidated)
+
+The app's custom Vulkan driver library/search path and QGL config path have moved into `void_runtime_vulkan_config`. The app configures them through `VoidRuntimeBridge`; patched `vulkan_loader.c` reads VOID-owned snapshots. Legacy MojoExec JNI setters now forward to VOID state. The private driver namespace and loader SONAME were changed to VOID-specific names. This does not replace the linkerhook, namespace creation or Vulkan loading implementation; those remain the next major independence targets. No build/device validation has been run, and the 23% estimate remains unchanged.

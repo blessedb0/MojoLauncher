@@ -126,3 +126,17 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, alÃ
 ### Exact next engineering action
 
 Review the generated MojoExec patch against the pinned submodule source and run a clean manual Android build without publishing a release. If the build passes, test GL4ES, LTW, Mesa/Zink where supported, custom Vulkan driver setup, renderer fallback, game startup and display resizing on Android. Only after that should the EGL/Vulkan loader replacement continue. Do not delete MojoExec or change its pin yet.
+
+
+## Vulkan configuration migration â€” 2026-12-25
+
+- Added `void_runtime_vulkan_config.h/.c` and JNI bridge methods for custom Vulkan driver configuration and QGL config path.
+- `GameRenderer.overrideVulkanDriver()` now configures the driver through `VoidRuntimeBridge`; the app no longer calls MojoExec's configuration setters.
+- The pinned MojoExec patch removes its static `driver_lib`, `driver_path` and `config_override` state. The loader reads immutable VOID-owned snapshots; legacy JNI setters forward to the VOID provider.
+- Internal custom-driver namespace label is `void-runtime-vulkan-driver`; the private Vulkan loader SONAME is `libvoidvulkan.so`.
+- Active app-facing MojoExec Java calls are now `prepareEgl` and `preloadVulkan`. The actual loader implementation and linkerhook remain third-party.
+- Validation has NOT been run. Independence remains 23%; do not publish a release.
+
+### Updated continuation point
+
+Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5a736a` on `void-launcher`. Next, review the complete pinned patch and perform one clean Android build with release publishing disabled, then test EGL/Vulkan startup and renderer fallbacks on-device. Do not remove MojoExec or alter the submodule pin before those tests.

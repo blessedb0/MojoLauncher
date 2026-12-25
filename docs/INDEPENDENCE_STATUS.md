@@ -98,3 +98,10 @@ The next implementation batch moved more MojoExec-owned state into VOID without 
 - MojoExec remains for EGL/Vulkan loading, custom driver isolation, QGL config and preload operations.
 
 No build or device test has run. Keep the independence estimate at **23%** until a clean build and renderer regression tests validate these changes.
+
+
+## Vulkan configuration migration (2026-12-25; unvalidated)
+
+The app-facing Vulkan configuration setters moved from MojoExec into `void_runtime_vulkan_config`. `GameRenderer` now calls the VOID bridge for custom driver library/search path and QGL config path. The patched MojoExec loader reads VOID-owned snapshots, while legacy JNI methods forward into the same provider. The private Vulkan loader SONAME is now `libvoidvulkan.so`.
+
+The remaining app-facing MojoExec Java calls are EGL preparation and Vulkan preload; GLFW still calls the native EGL/Vulkan handle functions. The loader and linker-hook implementation itself is not yet independent. No build or device validation has run; keep the independence estimate at **23%**.

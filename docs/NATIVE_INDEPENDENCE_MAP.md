@@ -124,3 +124,12 @@ The GLFW Android window source no longer includes `mojoexec.h` or reads `mojoexe
 - Display metadata and CPU-affinity state remain in VOID-owned native modules. MojoExec's old JNI setters are compatibility adapters only, and its original `affinity.c` is excluded from the build.
 - The MojoExec shared library is linked against `voidruntime` for the path/display/affinity compatibility adapters. EGL and Vulkan loader functions remain the only active native dependency boundary that still requires MojoExec implementation work.
 - Source migration only; clean build and device validation are pending. Independence remains 23% until tests pass.
+
+
+## Vulkan state ownership update (2026-12-25; pending validation)
+
+- Custom Vulkan driver library name and search path are stored by `void_runtime_vulkan_config`, not static globals in MojoExec.
+- QGL config path is also stored in VOID-owned state.
+- `GameRenderer` uses `VoidRuntimeBridge` setters; patched MojoExec JNI setters remain compatibility adapters.
+- Patched `vulkan_loader.c` reads a mutex-protected snapshot and uses VOID-specific internal namespace / SONAME labels.
+- The actual Vulkan driver loader, linkerhook, namespace helper and QGL interception remain third-party implementation. This is a state migration, not a completed loader rewrite.

@@ -140,4 +140,11 @@ A version-pinned patch in `app_void/src/main/jni/patches/glfw-gles-env.patch` re
 
 The current patch removes `mojoexec_renderspec_t`, `mojoexec_renderspec`, `mojoexec_native_dir` and the affinity symbol from the built MojoExec header. The MojoExec namespace helper now calls `void_runtime_get_native_library_dir()`; its CMake target links to `voidruntime`. Legacy display/path/affinity JNI entry points are adapters into VOID-owned state, and the original MojoExec `affinity.c` is no longer compiled.
 
-The active application path now uses `VoidRuntimeBridge.setNativeLibraryDir()`, `setDisplayParams()` and `setBigCoreAffinityEnabled()`. Four MojoExec operations remain in active use: `prepareEgl`, `configureCustomVulkanDriver`, `setQglConfigPath` and `preloadVulkan`. The EGL/Vulkan loader itself remains third-party and is the next major replacement target. No build/device validation has been run.
+The active application path now uses `VoidRuntimeBridge.setNativeLibraryDir()`, `setDisplayParams()` and `setBigCoreAffinityEnabled()`. Two MojoExec Java operations remain in active app use: `prepareEgl` and `preloadVulkan`. The GLFW native path also consumes the EGL/Vulkan handle acquisition C ABI. The EGL/Vulkan loader itself remains third-party and is the next major replacement target. No build/device validation has been run.
+
+
+## Vulkan configuration ownership update (2026-12-25; unvalidated)
+
+Driver library, driver search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads immutable snapshots from VOID state. Legacy MojoExec JNI entry points forward to the same setters. The private namespace label is `void-runtime-vulkan-driver`, and the private SONAME is `libvoidvulkan.so`.
+
+This moves configuration state only. Driver loading, linker hooks, QGL file interception, namespace creation and Vulkan handle acquisition still depend on MojoExec implementation. Build/device validation is pending.

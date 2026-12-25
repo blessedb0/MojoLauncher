@@ -77,7 +77,7 @@ Do not copy the source into a new VOID file and merely rename symbols. For any a
 
 ## Current status
 
-The active app still uses four MojoExec operations: EGL preparation, custom Vulkan driver configuration, QGL config path and Vulkan preload. Display metadata, native-library path, GLES selection and CPU affinity now use VOID-owned state. Three legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The EGL/Vulkan loader implementation is still third-party and has not been replaced.
+The active app now calls only two MojoExec Java operations: EGL preparation and Vulkan preload. GLFW still consumes the two native loader functions for EGL/Vulkan handles. Custom Vulkan driver configuration and QGL path, like display metadata, native-library path, GLES selection and CPU affinity, are now VOID-owned. Five legacy JNI entry points remain as compatibility shims into `voidruntime`; the MojoExec render-spec struct/global and original affinity source are removed from the patched build. The underlying EGL/Vulkan loader implementation is still third-party and has not been replaced.
 
 
 ## Follow-up: display mode state moved to VOID (2026-12-25)
@@ -103,3 +103,12 @@ The pinned MojoExec patch removes the render-spec type/global and native-library
 The MojoExec build no longer compiles `affinity.c`. The old affinity JNI entry point, if called by legacy code, forwards to `void_runtime_set_big_core_affinity_enabled()`. The old display setter similarly forwards to VOID display state. The remaining active MojoExec operations are EGL preparation, custom Vulkan driver configuration, QGL config path and Vulkan preload. Their loader implementations are still third-party and not yet replaced.
 
 The patch is applied with `git apply --unidiff-zero` against the exact pinned submodule revision and guarded by reverse-check / forward-check logic. No clean native build or Android device validation has been run. Keep the independence estimate at 23% until that validation succeeds.
+
+
+## Vulkan configuration state moved to VOID (2026-12-25; source-level, pending build)
+
+The active `GameRenderer` path now calls `VoidRuntimeBridge.configureCustomVulkanDriver()` and `VoidRuntimeBridge.setQglConfigPath()`. The new `void_runtime_vulkan_config` module owns the driver library name, search path and optional QGL config path behind a mutex-protected snapshot API. The patched `vulkan_loader.c` reads that VOID state; legacy MojoExec JNI setters forward to the same provider.
+
+The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvulkan.so`. This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The active app-facing MojoExec calls are now `prepareEgl` and `preloadVulkan`; their implementations remain pending replacement.
+
+No build or device validation has been run. The independence estimate remains 23%.
