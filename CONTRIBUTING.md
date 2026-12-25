@@ -1,29 +1,36 @@
-# Contribuindo com o VOID Launcher
+# Contribuindo com o Void Laucher
 
-Obrigado pelo interesse em contribuir.
+Obrigado por considerar uma contribuição.
 
 ## Antes de começar
 
-- Confira as [Issues abertas](https://github.com/blessedb0/VoidLauncher/issues) para evitar trabalho duplicado.
-- Para mudanças grandes, abra uma Issue primeiro e descreva a proposta.
-- Faça alterações pequenas e com um objetivo claro.
-- Preserve os avisos de copyright e as licenças dos componentes de terceiros.
+- Consulte as [Issues abertas](https://github.com/blessedb0/VoidLauncher/issues).
+- Para mudanças grandes, descreva a proposta em uma Issue antes de começar.
+- Mantenha cada pull request focado em um objetivo.
+- Preserve avisos de copyright, atribuições e licenças de todos os componentes.
+
+## Diretrizes técnicas
+
+- Não altere inicialização do Minecraft, autenticação, instâncias, renderizadores ou controles sem identificar os fluxos afetados.
+- Mudanças em JNI, GLFW, SDL, EGL, runtime ou bibliotecas nativas exigem validação de build e, quando possível, teste em dispositivo Android.
+- Não renomeie pacotes, símbolos JNI, autoridades Android ou identificadores sem atualizar todos os pontos de referência e planejar a migração.
+- Não substitua URLs de dependências por endereços presumidos. O artefato substituto precisa existir, ser versionado e ter origem/licença verificadas.
+- Não remova dependências antes de comprovar que a alternativa mantém o comportamento.
+- Não inclua APKs gerados, keystores, senhas, tokens ou dados pessoais.
 
 ## Pull requests
 
-Inclua na descrição:
-
-1. O que foi alterado e por quê.
-2. Como testar a mudança.
-3. Dispositivos, versões do Android ou versões do Minecraft relevantes.
-4. Capturas de tela para alterações visuais, quando aplicável.
-
-Verifique se o projeto compila antes de enviar o pull request. Não inclua APKs gerados, arquivos locais, credenciais, tokens ou chaves de assinatura.
+Inclua:
+1. Resumo da mudança e motivação.
+2. Arquivos ou módulos afetados.
+3. Comandos de build/teste executados e resultados.
+4. Dispositivo/Android/Minecraft usados nos testes, quando aplicável.
+5. Capturas de tela para alterações visuais.
 
 ## Relatos de bugs
 
-Use o formulário de bug do GitHub e informe os passos para reproduzir o problema. Remova nomes de usuário, tokens, e-mails e outros dados pessoais de logs e capturas de tela.
+Informe dispositivo, versão do Android, build do Void Laucher, versão do Minecraft, loader, passos para reproduzir e logs sem dados pessoais.
 
 ## Licença
 
-Ao contribuir, você concorda que sua contribuição será distribuída sob os termos de licença aplicáveis ao projeto e aos arquivos modificados. Consulte [LICENSE](LICENSE) e os avisos de terceiros.
+As contribuições permanecem sujeitas às licenças aplicáveis ao projeto e aos arquivos modificados. Consulte [LICENSE](LICENSE) e os avisos de terceiros.
