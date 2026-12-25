@@ -328,3 +328,15 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Independence estimate after this batch: **29% overall**, **45% Java application layer**. These are engineering estimates, not evidence of Uptodown acceptance. The targets remain 40% overall and 80% overall.
 - Remaining key dependency: the Java 17/21/25 runtime feed and signing certificate are still MojoLauncher-hosted; Java 8 runtime artifact is also still Mojo-hosted. Do not change the production feed or certificate before a VOID-controlled, reproducible signing and distribution pipeline and backward-compatible transition are in place.
 - Next targets: audit and migrate the remaining download/cache helpers only where callers justify it; prioritize a reproducible VOID Java runtime supply chain and then native/Android identity work. Preserve all third-party licensing and avoid unvalidated submodule changes.
+
+
+## Current continuation point — 2026-12-25, SDP/SSP resource dependency migration
+
+- Confirmed code HEAD before this batch: `9a5f372dbfce2626c6efc7d13bf076b262fb6f3a`.
+- Audited the 351 Java source files and 228 app XML resources for static SDP/SSP references. The active uses are Android dimensions and text sizes in XML/Java, not third-party Java classes.
+- Verified all four activities in `AndroidManifest.xml` use `sensorLandscape`.
+- Inspected the pinned PojavLauncherTeam resource forks: `portrait-sdp` commit `ed33e89cbc7b8384ab19c064acf822a1e69de023`; `portrait-ssp` commit `6c02fd739b9dbe756073e5e519d89d4f2a4f7778`. Their Gradle resource generators label the base `values/` entries as landscape fallback (`Ndp` and `Nsp`); the scaled `values-sw...dp-port` files are portrait-only.
+- Planned change removes the two JitPack artifacts and defines the exact base fallback keys locally in `values/void_scalable_dimensions.xml`; all existing layout/Java resource names remain compatible. Intuit's MIT notice is retained under app assets/licenses.
+- CI workflow path filters now include app resources, manifest, Gradle and app license notices, in addition to Java files.
+- Validation is pending the new commit's GitHub Actions run. Do not state that a full APK or Android device test was performed.
+- Independence estimate held at **29% overall**, **45% Java layer** until CI confirms the resource merge/compilation.

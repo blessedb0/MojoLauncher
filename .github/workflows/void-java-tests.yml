@@ -6,6 +6,10 @@ on:
       - void-launcher
     paths:
       - ".github/workflows/void-java-tests.yml"
+      - "app_void/build.gradle"
+      - "app_void/src/main/res/**"
+      - "app_void/src/main/assets/licenses/**"
+      - "app_void/src/main/AndroidManifest.xml"
       - "app_void/src/main/java/git/artdeell/voidlauncher/**"
       - "app_void/src/main/java/git/artdeell/mojo/progresskeeper/**"
       - "app_void/src/main/java/git/artdeell/mojo/**"

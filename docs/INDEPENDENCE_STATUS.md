@@ -16,7 +16,7 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Java application layer | 45% | The progress and runtime subsystems, production runtime consumers, shared HTTP transport and SHA-1 file-integrity logic are implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
-| Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
+| Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the PojavLauncherTeam layout-dimension dependencies have been replaced with VOID-owned landscape resources. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
@@ -25,7 +25,7 @@ The overall estimate is rounded to **29%** because the largest technical areas (
 ## Confirmed remaining coupling
 
 - Git submodules: `glfw` and `mojoexec` still use MojoLauncher URLs. `sdl` now points to `libsdl-org/SDL` at a pinned official revision with a VOID-maintained Android gamepad patch. `NoBlocklist` was removed from the tree and build graph.
-- Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure; portrait layout libraries remain on PojavLauncherTeam coordinates.
+- Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure. The two PojavLauncherTeam portrait SDP/SSP resource artifacts no longer resolve through Gradle; their landscape fallback dimensions are now local resources with the Intuit MIT notice preserved.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
 - Runtime distribution: the deprecated `NewJREUtil` facade now delegates to `VoidRuntimeUpdateCoordinator`, but that coordinator intentionally still points at the MojoLauncher JRE feed and verifies artifacts using the MojoLauncher certificate.
@@ -203,3 +203,15 @@ Validation:
 - This validates Java application/test compilation and unit tests only. It is not an APK assembly, Android NDK/CMake build, or device test.
 
 The Java application-layer estimate increases from 42% to **45%**. The overall engineering estimate increases conservatively from 28% to **29%**. The runtime distribution source and signing trust root are still MojoLauncher-hosted, and the remainder of the native layer, Android identity and many Java packages are still inherited. Do not claim 40% overall or Uptodown acceptance.
+
+
+## Pojav portrait SDP/SSP dependency removal — 2026-12-25
+
+- Audited all 351 Java source files and 228 app XML resources for static `_Nsdp` / `_Nssp` references. The uses were limited to Android dimensions and text-size resources; no Java classes or runtime APIs from either artifact were used.
+- Confirmed the four manifest-declared launcher activities use `sensorLandscape`.
+- Inspected the exact pinned PojavLauncherTeam source commits. Their generated resource tables mark the `values/` set as the default fallback used in landscape: `_Nsdp = Ndp`, `_minusNsdp = -Ndp`, and `_Nssp = Nsp`. The responsive `values-sw...dp-port` resource sets apply only in portrait.
+- Replaced both JitPack dependencies with the local resource table `app_void/src/main/res/values/void_scalable_dimensions.xml`, preserving the entire positive SDP, negative SDP and positive SSP fallback resource-key ranges. Existing XML and Java call sites remain unchanged, so the landscape values remain equivalent.
+- Preserved the upstream Intuit MIT license notice in `app_void/src/main/assets/licenses/LICENSE-intuit-sdp-ssp`.
+- Expanded the Java unit-test workflow path filters to include app Gradle changes, resources, manifest and license notices, so this type of change is validated by CI.
+- Validation for this migration: pending on the resulting code commit. No APK build or Android device test is claimed.
+- Overall independence estimate remains **29%**, Java application layer **45%** until the resource merge and Java compile validation complete; the larger inherited native/runtime/build dependencies dominate the remaining score.

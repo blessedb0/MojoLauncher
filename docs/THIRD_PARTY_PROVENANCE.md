@@ -14,7 +14,7 @@ This inventory separates upstream components from VOID-authored integration code
 | CacioCavallo17 | JitPack coordinate `com.github.MojoLauncher:caciocavallo17:cacio-tta:-411454b006-1` | Source repository metadata declares GPL-2.0 | Confirm exact source project and artifact composition; review GPL obligations before redistribution. |
 | OpenAL Soft Android AAR | `com.github.MojoLauncher:alsoft-android-aar:f369161d5f` | Not confirmed from repository metadata | Obtain source, license, build recipe and binary hash before replacing or mirroring. |
 | Java 8 runtime | `MojoLauncher/android-openjdk-build-multiarch`, rolling release asset | Runtime distribution licensing must be checked against the bundled OpenJDK build and its notices | Current archive hash is pinned in Gradle, but origin remains external. Establish reproducible build/provenance and compliant distribution before hosting under VOID. |
-| Portrait SDP / SSP | `com.github.PojavLauncherTeam:portrait-sdp`, `portrait-ssp` | Not reviewed in this pass | These are not Mojo components; retain attribution and review their licenses independently. |
+| Portrait SDP / SSP (historical) | `PojavLauncherTeam/portrait-sdp` commit `ed33e89cbc7b8384ab19c064acf822a1e69de023`; `portrait-ssp` commit `6c02fd739b9dbe756073e5e519d89d4f2a4f7778` | MIT, copyright Intuit Inc. (verified from both LICENSE files) | Migrated to local VOID landscape fallback dimensions; full MIT notice retained in `app_void/src/main/assets/licenses/LICENSE-intuit-sdp-ssp`. No active Gradle dependency remains. |
 
 ## Important distinction
 
@@ -49,3 +49,10 @@ A component is ready to leave the Mojo-hosted dependency path only when all of t
 6. A full APK build succeeds and device tests cover the affected runtime path.
 
 Until these conditions pass, do not mark that component as migrated.
+
+
+## SDP/SSP resource migration (2026-12-25)
+
+The launcher used only the default landscape fallback values from the two PojavLauncherTeam resource artifacts. Their Gradle scripts explicitly identify the default `values/` resources as the fallback used in landscape; all app activities are `sensorLandscape`. The generated portrait-specific resource folders therefore were not selected by the active launcher activities.
+
+VOID replaced the resource artifacts with its own `void_scalable_dimensions.xml` fallback resource table. Existing resource names are retained to avoid disturbing XML/Java callers. The Intuit MIT notice is preserved in the app's license assets. The full source commits and migration rationale are recorded in `docs/EXTERNAL_DEPENDENCIES.md`.

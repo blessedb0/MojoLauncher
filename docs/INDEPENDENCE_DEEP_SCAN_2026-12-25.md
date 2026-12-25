@@ -116,3 +116,8 @@ The app's custom Vulkan driver and QGL config state moved to `void_runtime_vulka
 ## CI attempt after native state migration (2026-12-25)
 
 The build-only workflow run `51836753091` stopped before compilation at the Mesa artifact download because the repository secret `MESA_ACTIONS` was missing. This is an external CI configuration blocker; no compiler diagnostics were produced. The release gate was not enabled, so no release was published. Native patch validation remains pending.
+
+
+## Follow-up: portrait SDP/SSP resource dependencies removed (2026-12-25)
+
+The earlier scan correctly identified the two PojavLauncherTeam JitPack artifacts as active at that revision. They have since been removed after an exact reference and orientation audit. All four manifest-declared app activities use `sensorLandscape`; the dependency generators document their plain `values/` dimension definitions as the landscape fallback and their `values-sw...dp-port` directories as portrait-only. VOID now carries the equivalent fallback keys locally, with the Intuit MIT notice retained. See `docs/EXTERNAL_DEPENDENCIES.md` and `docs/THIRD_PARTY_PROVENANCE.md` for pinned upstream commits and details.

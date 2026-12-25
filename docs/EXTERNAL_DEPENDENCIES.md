@@ -21,7 +21,7 @@ This file lists active third-party and upstream-hosted components observed in th
 | CacioCavallo `cacio-androidnw` | MojoLauncher JitPack coordinates | Android native window integration |
 | CacioCavallo17 `cacio-tta` | MojoLauncher JitPack coordinates | Java 17+ compatibility path |
 | OpenAL Android AAR | `MojoLauncher/alsoft-android-aar` | Audio native library |
-| Portrait SDP/SSP | `PojavLauncherTeam` JitPack coordinates | Layout dimensions and text scaling |
+| ~~Portrait SDP/SSP~~ | `PojavLauncherTeam` JitPack coordinates (removed 2026-12-25) | Replaced by local VOID landscape fallback dimensions; Intuit MIT notice retained |
 | LTW AAR | Downloaded from `MojoLauncher/LTW` Actions artifact | Runtime renderer integration; CI patches one native branding string |
 | Mesa AAR | Currently downloaded from `MojoLauncher/mesa-unified2` Actions artifact | Mesa renderer binaries; Mesa itself is independent open-source software, while this prebuilt artifact's hosting/build pipeline is Mojo-controlled |
 
@@ -163,3 +163,17 @@ The network implementation is separate from the upstream service/artifact source
 File SHA-1 verification and the existing five-attempt retry behavior are implemented by `VoidFileIntegrity`. The runtime/installer/modpack/version metadata consumers now use the VOID implementation directly. `DownloadUtils` remains as a compatibility facade for older call sites; new VOID code should depend on the `git.artdeell.voidlauncher.net` APIs and `VoidDownloadFeedback`.
 
 The Java unit-test workflow was expanded to run for every change under `app_void/src/main/java/git/artdeell/voidlauncher/**` and `app_void/src/test/java/git/artdeell/voidlauncher/**`, preventing future network/integrity code from falling outside the test workflow's path filters.
+
+
+## Portrait SDP/SSP dependency migration (2026-12-25)
+
+The two PojavLauncherTeam JitPack artifacts were removed from `app_void/build.gradle` after auditing every app Java source and XML resource for their dimension keys.
+
+The pinned forks contain generated XML dimension values, not Java runtime classes used by the launcher. Their Gradle generators document that the default `values/` resources are the landscape fallback (`_Nsdp = Ndp`, `_Nssp = Nsp`); the scaled `values-sw...dp-port` resources are portrait-only. All four activities declared in the VOID manifest use `sensorLandscape`.
+
+VOID now provides the full landscape fallback key ranges locally in `app_void/src/main/res/values/void_scalable_dimensions.xml`:
+- positive SDP values `_1sdp` through `_600sdp`;
+- negative SDP values `_minus1sdp` through `_minus60sdp`;
+- positive SSP values `_1ssp` through `_100ssp`.
+
+This preserves the current resolved dp/sp values without changing existing XML or Java call sites. The upstream license is MIT, copyright Intuit Inc.; the complete notice is retained at `app_void/src/main/assets/licenses/LICENSE-intuit-sdp-ssp`. The original PojavLauncherTeam forks are recorded as historical provenance, not active Gradle dependencies.
