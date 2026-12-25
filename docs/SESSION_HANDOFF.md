@@ -86,3 +86,11 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - This is one isolated MojoExec API migration. The upstream JNI setter and old render-spec fields remain in the submodule, but the app no longer calls the setter and GLFW no longer uses those three fields for monitor mode.
 - No build/device test has been run. Do not call this a confirmed success or remove MojoExec.
 - Next: clean CMake/Gradle build; verify JNI symbol load, F3 monitor dimensions/refresh, renderer startup, surface resize and all supported ABIs. If the user confirms success, record the method/commit as a validated migration in memory.
+
+
+## Additional build-configuration cleanup (2026-12-25)
+
+- Fixed a malformed adjacent pair of Gradle project declarations in root `settings.gradle`: `include ':forge_installer'include ':glfw:jni_bindings'` is now two separate `include` statements.
+- This was a source-level syntax correction discovered while reviewing the integrated build configuration after adding the VOID display JNI bridge.
+- No Gradle build was run from this session; the correction remains pending CI/build validation.
+- Latest commit after this correction: `938dad365c66af3513e78790cc3fbeba149feb13`.
