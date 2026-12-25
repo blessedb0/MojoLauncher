@@ -195,7 +195,7 @@ class AssetTaskRegistrar {
         return new File(targetAssetsDir, relativePath)
     }
 
-    private def onlineUnzipTask(String downloadUrl, String name, File targetExtractionDir) {
+    private def onlineUnzipTask(String downloadUrl, String name, File targetExtractionDir, String expectedSha256 = null) {
         createDirectories targetExtractionDir
 
         def downloadTarget = new File(targetDownloadDir, name)
@@ -205,6 +205,18 @@ class AssetTaskRegistrar {
             src downloadUrl
             dest downloadTarget
             overwrite false
+            if (expectedSha256 != null) {
+                doLast {
+                    def digest = java.security.MessageDigest.getInstance("SHA-256")
+                    def actualSha256 = digest.digest(downloadTarget.bytes).collect {
+                        String.format("%02x", it & 0xff)
+                    }.join()
+                    if (!actualSha256.equalsIgnoreCase(expectedSha256)) {
+                        throw new GradleException("Checksum mismatch for ${name}: expected ${expectedSha256}, got ${actualSha256}")
+                    }
+                    logger.lifecycle("Verified SHA-256 for ${name}: ${actualSha256}")
+                }
+            }
         }
 
         def unzipTask = project.tasks.register("unzip${dependencySuffix}", Copy) {
@@ -215,8 +227,8 @@ class AssetTaskRegistrar {
         return unzipTask
     }
 
-    def onlineZipDependency(String downloadUrl, String name, String relativePath) {
-        mergeAssetsTask.dependsOn(onlineUnzipTask downloadUrl, name, assetDestination(relativePath))
+    def onlineZipDependency(String downloadUrl, String name, String relativePath, String expectedSha256 = null) {
+        mergeAssetsTask.dependsOn(onlineUnzipTask(downloadUrl, name, assetDestination(relativePath), expectedSha256))
     }
 
     def projectJarDependency(Project targetProject, String relativePath) {
@@ -262,8 +274,15 @@ class AssetTaskRegistrar {
     }
 
     def jreRuntimeDependency(int version, String relPath) {
+        // Pin the currently used Java 8 runtime artifact by SHA-256 while a VOID-hosted
+        // replacement is prepared. The upstream rolling tag can move; checksum failure
+        // prevents silently packaging an unexpected runtime.
+        if (version != 8) {
+            throw new GradleException("No verified runtime checksum is configured for Java ${version}")
+        }
         def jreUrl = "https://github.com/MojoLauncher/android-openjdk-build-multiarch/releases/download/rolling/jre%d-pojav.zip"
-        onlineZipDependency(String.format(jreUrl, version), "ComponentRuntime$version", relPath)
+        def expectedSha256 = "a97cf40dc2eb1e642c3b5188260d7c42908a8f603556cc52492bf29d03eab6b3"
+        onlineZipDependency(String.format(jreUrl, version), "ComponentRuntime$version", relPath, expectedSha256)
     }
 }
 
