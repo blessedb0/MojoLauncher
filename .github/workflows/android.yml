@@ -134,11 +134,6 @@ jobs:
 
       - name: Create out directory
         run: mkdir out
-      - name: Build Publishing .aab
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        run: |
-          gradle :app_void:bundleFullGplay
-          mv app_void/build/outputs/bundle/fullGplay/app_void-full-gplay.aab out/app-gplay.aab
 
       - name: Build Debug .apk
         run: |
@@ -150,11 +145,6 @@ jobs:
         run: |
           gradle :app_void:assembleNoruntimeDebug
           mv app_void/build/outputs/apk/noruntime/debug/app_void-noruntime-debug.apk out/app-debug-noruntime.apk
-      - name: Build Nightly Release .apk
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        run: |
-          gradle :app_void:assembleFullPubRelease
-          mv app_void/build/outputs/apk/full/pubRelease/app_void-full-pubRelease.apk out/MojoLauncher-release.apk
       - name: Gen md5sums
         run: |
           md5sum out/app-debug-full.apk > out/app-debug-full.md5
@@ -193,32 +183,4 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "APK publicado em Releases: https://github.com/${{ github.repository }}/releases/tag/void-build-${{ github.run_number }}-${{ github.run_attempt }}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Release Nightly APK
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        uses: softprops/action-gh-release@v3
-        with:
-          name: MojoLauncher Nightly Builds
-          prerelease: true
-          tag_name: nightly
-          body: |
-            MojoLauncher nightly build.
-            Commit hash: ${{ github.sha }}
-          files: |
-            out/MojoLauncher-release.apk
 
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release-aab
-          path: out/app-gplay.aab
-
-      - name: Upload onto the Google Play testing track
-        continue-on-error: true
-        if: github.repository_owner == 'MojoLauncher' && github.ref_name == 'v3_openjdk'
-        uses: r0adkll/upload-google-play@v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.SERVICE_JSON }}
-          packageName: git.artdeell.mjlaunch
-          releaseFiles: out/app-gplay.aab
-          track: internal
-          inAppUpdatePriority: 5
