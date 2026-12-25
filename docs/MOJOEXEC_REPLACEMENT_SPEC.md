@@ -156,3 +156,48 @@ This moves configuration state only. Driver loading, linker hooks, QGL file inte
 Vulkan driver library/search path and QGL config path now live in `void_runtime_vulkan_config`. `GameRenderer` configures them through `VoidRuntimeBridge`; the patched `vulkan_loader.c` reads VOID-owned snapshots. The old MojoExec JNI setters are compatibility adapters only. The private driver namespace label is `void-runtime-vulkan-driver` and the isolated loader SONAME is `libvoidvulkan.so`.
 
 The active app-facing MojoExec Java calls are now `prepareEgl` and `preloadVulkan`; the GLFW C ABI still uses the EGL/Vulkan handle functions. The actual loader, Android namespace implementation, linkerhook and QGL interception remain third-party. No build or device validation has run.
+
+
+## Android linker namespace research — 2026-12-25
+
+### Platform contract confirmed
+
+The Android NDK documents `android_dlopen_ext()` and the `android_dlextinfo` structure, but explicitly marks `ANDROID_DLEXT_USE_NAMESPACE` as internal and states that there is no NDK API for creating or managing linker namespaces. The namespace pointer is opaque to ordinary NDK applications.
+
+AOSP's Bionic source declares the namespace operations and exports symbols such as `android_create_namespace` and `android_link_namespaces` through `libdl_android`. Those are platform-internal interfaces, not a stable public NDK contract for third-party apps. Their presence in AOSP source must not be mistaken for a compatibility guarantee across Android releases or OEM builds.
+
+References:
+- Android NDK Dynamic Linker reference: https://developer.android.com/ndk/reference/group/libdl
+- AOSP Bionic `android/dlext.h`: https://android.googlesource.com/platform/bionic/+/d90d067/libc/include/android/dlext.h
+- AOSP `libdl_android` export map: https://android.googlesource.com/platform/bionic/+/667457767e873eeb9017ffa1ed0a62d27b0c64d1/libdl/libdl_android.map.txt
+- AOSP Bionic namespace tests: https://android.googlesource.com/platform/bionic/+/refs/heads/main/tests/dlext_test.cpp
+
+### What the pinned MojoExec backend actually does
+
+The reviewed source at `MojoLauncher/mojoexec@9ec4b836e93900135bad823eaac16ebc81cf6b98` does not use only public NDK loader calls. Its namespace backend locates internal linker entry points, including through a custom ELF symbol reader that scans `/proc/self/maps`; on arm64 it also has an alternate locator. It then creates namespaces, links selected platform libraries, and calls `android_dlopen_ext()` with the resulting opaque namespace handle.
+
+The namespace setup deliberately links `ld-android.so` and the native-loader libraries. The upstream source comments describe these links as necessary for internal loader symbol resolution and to avoid an OEM-specific deadlock. These are compatibility behaviors that need to be understood and tested, not copied blindly or deleted.
+
+The existing implementation is therefore more than a wrapper around `dlopen`. Replacing it with plain `dlopen()`, or calling `android_dlopen_ext()` with a fabricated/null namespace, would not preserve custom-driver isolation.
+
+### VOID implementation decision
+
+Do not port `fake_dlfcn.c`, the arm64 locator, or MojoExec's namespace implementation by renaming files or symbols.
+
+The VOID replacement must be a separately designed backend with:
+1. A narrow VOID-owned namespace interface and explicit capability detection.
+2. A documented-symbol path where available, with runtime validation of required symbols and function signatures.
+3. A deliberate compatibility boundary for Android/OEM versions where those internal interfaces are unavailable; no blind memory scanning or unsafe guessed offsets.
+4. Explicit failure when an isolated namespace is mandatory but cannot be created. Never silently load a custom driver into the app namespace.
+5. A safe system-driver fallback only where the caller's renderer semantics permit it.
+6. Device coverage across Android API levels and OEM linker implementations before removing the old backend.
+
+### Call-site implication
+
+`GLESRenderSpec.setupRenderer()` currently calls `MojoExec.prepareEgl()`. Its namespace requirement comes from the selected `GLESProvider`: the native provider and external ANGLE provider report that they do not require a separate namespace, while the system ANGLE provider reports that it does. A future fallback must preserve this distinction; it cannot simply disable namespace bypass globally.
+
+The Vulkan custom-driver path has a stricter isolation requirement and must be treated separately from ordinary system Vulkan loading. The custom driver must not be loaded in the launcher's namespace merely to make initialization appear successful.
+
+### Current engineering gate
+
+This research establishes the platform constraint and replacement boundary; it does not implement or validate a new loader. The next code work is to define the VOID namespace capability API and test matrix, then build an independent implementation without copying MojoExec's ELF scanning or private linker hacks. Keep MojoExec in the build until EGL, system ANGLE, custom Vulkan driver isolation, and fallback behavior are covered by integrated Android tests.
