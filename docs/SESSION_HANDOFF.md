@@ -240,3 +240,13 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Added the Java 8 source/build provenance, reproducibility gaps and VOID migration design to `docs/JRE_RUNTIME_FEED_MIGRATION.md` in commit `c28e898a10ff9c44ca7b894b0c42571903bc99d8`.
 - No app code, runtime URL, checksum, archive or dependency was changed. No build or device test was run. Independence remains 23%.
 - Next: design the VOID-owned reproducible OpenJDK 8 build pipeline with pinned source commits, pinned toolchain/NDK, strict patch application, explicit notices and multi-ABI archive validation. Preserve the current verified artifact as baseline until replacement passes Java startup and Minecraft compatibility tests.
+
+## AWT/audio dependency audit continuation — 2026-12-25
+
+- Audited the Gradle coordinates and public upstream metadata for CacioCavallo, CacioCavallo17, OpenAL Android AAR, and the portrait SDP/SSP libraries.
+- Confirmed the CacioCavallo dependency is a GPL-2.0 MojoLauncher fork of PojavLauncherTeam's CacioCavallo. The exact pinned commit includes the `libpojavexec_awt.so` → `libmojoawt.so` rename; the fork history also contains functional Android AWT/window/native-library changes, so an older upstream JAR is not a safe drop-in replacement.
+- Confirmed the OpenAL Android packaging repo uses official OpenAL Soft and Google Oboe submodules at pinned commits. The coupling is primarily its Android AAR wrapper/build distribution, so reproducing that wrapper is more appropriate than replacing OpenAL Soft itself.
+- Confirmed `portrait-sdp` and `portrait-ssp` are archived MIT forks of Intuit's projects and are portrait-specific. They are only removable after a full resource-reference search proves no remaining use.
+- Added the findings and migration gates to `docs/EXTERNAL_DEPENDENCIES.md` in commit `7f46056b76f9fd1cb0dee513d4a1df7bbf10003d`.
+- No app dependency or source code was changed; no build/device test was run. Independence remains 23%.
+- Next: map all Cacio AWT/JNI entry points and native library dependencies, then inspect the OpenAL wrapper build/ABI outputs. Do not swap JAR/AAR artifacts until the replacement is functionally and license-compatible.
