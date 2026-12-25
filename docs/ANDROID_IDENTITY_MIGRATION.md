@@ -38,3 +38,14 @@ Before changing these queries, trace each package through renderer discovery, in
 The manifest already points the application entry point to `git.artdeell.voidlauncher.VoidApplication`, so the actual Application class is VOID-owned. However, the namespace, application ID, provider authorities and majority of Java source packages still carry legacy identifiers.
 
 **Do not perform a global text replacement.** That could break installed-app updates, generated resources, provider access, native loading or companion renderer detection.
+
+
+## Follow-up: executor ownership after legacy Application bridge removal
+
+The previous cleanup removed `MojoApplication.java`. A follow-up source check found that `Tools.java` still imported the shared executor statically from the removed class. That stale import has now been corrected to:
+
+`git.artdeell.voidlauncher.VoidApplication.sExecutorService`
+
+This preserves the existing executor instance and behavior while making its ownership point to the actual VOID Application class. It is a compile-time reference correction, not a change to thread-pool sizing or scheduling.
+
+A full Android build has intentionally not been run during this source-cleanup phase, so the repository still requires a consolidated compile and device validation before this migration can be called verified.
