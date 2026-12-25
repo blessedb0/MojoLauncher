@@ -99,10 +99,16 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
         mRecyclerview.addOnScrollListener(mOverlayPositionListener);
 
+        mSearchEditText.setSingleLine(true);
+        mSearchEditText.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         mSearchEditText.setOnEditorActionListener((v, actionId, event) -> {
             searchMods(mSearchEditText.getText().toString());
             mSearchEditText.clearFocus();
-            return false;
+            android.view.inputmethod.InputMethodManager imm =
+                    (android.view.inputmethod.InputMethodManager) requireContext()
+                            .getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.hideSoftInputFromWindow(mSearchEditText.getWindowToken(), 0);
+            return true;
         });
 
         mOverlay.post(()->{
@@ -126,6 +132,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 mSearchFilters.projectType = mCategoryTypes[categoryIndex];
                 mSearchFilters.isModpack = categoryIndex == 3;
                 updateCategoryAppearance(categoryIndex);
+                updateSearchHint();
                 searchMods(mSearchEditText.getText().toString());
             });
         }
@@ -158,6 +165,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mSearchFilters.projectType = mCategoryTypes[initialCategoryIndex];
         mSearchFilters.isModpack = initialCategoryIndex == 3;
         updateCategoryAppearance(initialCategoryIndex);
+        updateSearchHint();
         searchMods(null);
     }
 
@@ -204,6 +212,18 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         }
     }
 
+    private void updateSearchHint() {
+        if (mSearchEditText == null || mSearchFilters == null) return;
+        String category;
+        switch (mSearchFilters.projectType) {
+            case "shader": category = "shaders"; break;
+            case "resourcepack": category = "texturas"; break;
+            case "modpack": category = "modpacks"; break;
+            default: category = "mods"; break;
+        }
+        mSearchEditText.setHint("Procurar por " + category);
+    }
+
     private void searchMods(String name) {
         mSearchProgressBar.setVisibility(View.VISIBLE);
         mSearchFilters.name = name == null ? "" : name;
@@ -229,8 +249,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             String[] loaderLabels = {"Qualquer instalador", "Fabric", "Forge", "Quilt", "NeoForge"};
             String[] loaderValues = {"", "fabric", "forge", "quilt", "neoforge"};
             android.widget.ArrayAdapter<String> loaderAdapter = new android.widget.ArrayAdapter<>(
-                    requireContext(), android.R.layout.simple_spinner_item, loaderLabels);
-            loaderAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    requireContext(), R.layout.void_spinner_item, loaderLabels);
+            loaderAdapter.setDropDownViewResource(R.layout.void_spinner_dropdown_item);
             loaderSpinner.setAdapter(loaderAdapter);
             int selectedLoader = 0;
             for (int i = 0; i < loaderValues.length; i++) {
