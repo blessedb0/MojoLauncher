@@ -51,7 +51,7 @@ public class VersionSelectorDialog {
         Context themedContext = new ContextThemeWrapper(context, R.style.VoidLauncher_AlertDialog);
         AlertDialog dialog = new AlertDialog.Builder(themedContext)
                 .setTitle("Versão do Minecraft")
-                .setItems(labels, (which, selected) -> {
+                .setItems(labels, (selectionDialog, which) -> {
                     JVersionList.Version version = versions.get(which);
                     boolean snapshot = "snapshot".equals(version.type);
                     listener.onVersionSelected(version.id, snapshot);
