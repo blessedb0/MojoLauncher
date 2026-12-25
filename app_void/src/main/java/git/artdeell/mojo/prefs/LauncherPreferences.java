@@ -15,10 +15,11 @@ import android.util.Log;
 import git.artdeell.mojo.*;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.multirt.MultiRTUtils;
+import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.JREUtils;
 
+import java.io.File;
 import java.io.IOException;
 
 import git.artdeell.mojo.R;
@@ -142,11 +143,11 @@ public class LauncherPreferences {
         if(DEFAULT_PREF.contains("defaultRuntime")) {
             PREF_DEFAULT_RUNTIME = DEFAULT_PREF.getString("defaultRuntime","");
         }else{
-            if(MultiRTUtils.getRuntimes().isEmpty()) {
+            if(VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).isEmpty()) {
                 PREF_DEFAULT_RUNTIME = "";
                 return;
             }
-            PREF_DEFAULT_RUNTIME = MultiRTUtils.getRuntimes().get(0).name;
+            PREF_DEFAULT_RUNTIME = VoidRuntimeManager.getRuntimes(new File(Tools.MULTIRT_HOME)).get(0).name;
             LauncherPreferences.DEFAULT_PREF.edit().putString("defaultRuntime",LauncherPreferences.PREF_DEFAULT_RUNTIME).apply();
         }
     }
