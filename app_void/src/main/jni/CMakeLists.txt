@@ -80,7 +80,8 @@ add_subdirectory(mojoexec)
 # the bridge only applies affinity when GLFW makes the EGL context current.
 add_library(voidruntime SHARED
         voidruntime/void_runtime_affinity.c
-        voidruntime/void_runtime_egl.c
+        voidruntime/void_runtime_gles_client.c
+        voidruntime/void_runtime_gles_client_jni.c
         voidruntime/void_runtime_display.c
         voidruntime/void_runtime_display_jni.c
         voidruntime/void_runtime_paths.c
@@ -297,32 +298,32 @@ message(STATUS "VOID: GLFW GLES context selection uses VOID process configuratio
 
 # Replace the non-isolated EGL preload path with the VOID-owned loader.
 # System ANGLE keeps the MojoExec namespace path until the namespace backend is replaced.
-set(VOID_GLFW_EGL_LOADER_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/glfw-void-egl-loader.patch")
+set(VOID_GLFW_GLES_CLIENT_PATCH_FILE "${CMAKE_CURRENT_LIST_DIR}/patches/glfw-void-gles-client-loader.patch")
 execute_process(
     COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --reverse --check "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
-    RESULT_VARIABLE VOID_GLFW_EGL_LOADER_PATCH_ALREADY_APPLIED
+    RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_ALREADY_APPLIED
     OUTPUT_QUIET
     ERROR_QUIET
 )
 if(NOT VOID_GLFW_EGL_LOADER_PATCH_ALREADY_APPLIED EQUAL 0)
     execute_process(
         COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply --check "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
-        RESULT_VARIABLE VOID_GLFW_EGL_LOADER_PATCH_CHECK
+        RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_CHECK
         OUTPUT_QUIET
         ERROR_QUIET
     )
     if(NOT VOID_GLFW_EGL_LOADER_PATCH_CHECK EQUAL 0)
-        message(FATAL_ERROR "VOID EGL loader patch does not apply to the pinned GLFW revision")
+        message(FATAL_ERROR "VOID GLES client patch does not apply to the pinned GLFW revision")
     endif()
     execute_process(
         COMMAND git -C "${CMAKE_CURRENT_LIST_DIR}/glfw" apply "${VOID_GLFW_EGL_LOADER_PATCH_FILE}"
-        RESULT_VARIABLE VOID_GLFW_EGL_LOADER_PATCH_RESULT
+        RESULT_VARIABLE VOID_GLFW_GLES_CLIENT_PATCH_RESULT
     )
     if(NOT VOID_GLFW_EGL_LOADER_PATCH_RESULT EQUAL 0)
         message(FATAL_ERROR "Failed to apply VOID EGL loader patch")
     endif()
 endif()
-message(STATUS "VOID: GLFW can acquire EGL through the VOID runtime bridge")
+message(STATUS "VOID: GLFW can acquire the GLES client through the VOID runtime bridge")
 
 
 

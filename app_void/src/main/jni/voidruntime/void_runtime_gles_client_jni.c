@@ -1,9 +1,9 @@
-#include "void_runtime_egl.h"
+#include "void_runtime_gles_client.h"
 
 #include <jni.h>
 
 JNIEXPORT jboolean JNICALL
-Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareEgl(
+Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareGlesClient(
         JNIEnv *env, jclass clazz, jstring library_path)
 {
     (void) clazz;
@@ -14,7 +14,7 @@ Java_git_artdeell_voidruntime_VoidRuntimeBridge_prepareEgl(
     if (path == NULL)
         return JNI_FALSE;
 
-    const int loaded = void_runtime_prepare_egl(path);
+    const int loaded = void_runtime_prepare_gles_client(path);
     (*env)->ReleaseStringUTFChars(env, library_path, path);
     return loaded ? JNI_TRUE : JNI_FALSE;
 }

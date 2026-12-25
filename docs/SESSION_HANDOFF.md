@@ -192,9 +192,9 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 ## 2026-12-25 — VOID-owned EGL preload implementation added (pending validation)
 
 - Current branch at start: `void-launcher`, HEAD `aee45d02024e8f12aa6c31097c1280e6438a9186`.
-- Added a VOID-owned EGL preload module for GLES providers that do not require an isolated linker namespace.
-- `GLESRenderSpec.setupRenderer()` now uses `VoidRuntimeBridge.prepareEgl()` when `requiresNamespace() == false`; System ANGLE continues using the existing MojoExec namespace path.
-- GLFW's Android EGL client lookup is patched to prefer the retained VOID handle, then fall back to MojoExec for the isolated-namespace case.
+- Added a VOID-owned GLES client loader for providers that do not require an isolated linker namespace.
+- `GLESRenderSpec.setupRenderer()` now uses `VoidRuntimeBridge.prepareGlesClient()` when `requiresNamespace() == false`; System ANGLE continues using the existing MojoExec namespace path.
+- GLFW's Android EGL client lookup is patched to prefer the retained VOID GLES client handle, then fall back to MojoExec for the isolated-namespace case.
 - Added CMake patch application guarded by reverse-check / forward-check against the pinned GLFW submodule.
 - Scope is intentionally limited: no change to Vulkan, namespace creation, renderer selection, or Minecraft graphics settings.
 - Status: source changes prepared; clean build, patch application, ABI compile, and Android renderer tests are still required. Independence remains 23% until validation.

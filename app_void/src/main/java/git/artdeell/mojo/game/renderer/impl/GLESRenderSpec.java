@@ -45,7 +45,7 @@ public abstract class GLESRenderSpec implements RenderSpec {
         if (nsBypass) {
             return MojoExec.prepareEgl(library(), true, true, glesVersion());
         }
-        return VoidRuntimeBridge.prepareEgl(library());
+        return VoidRuntimeBridge.prepareGlesClient(library());
     }
 
     public static class LTWRenderSpec extends GLESRenderSpec {
