@@ -12,41 +12,34 @@ The app imports `git.artdeell.mojoexec.MojoExec` from the MojoExec submodule thr
 
 | Java method | Current role | Migration requirement |
 |---|---|---|
-| `prepareEgl(String eglPath, boolean useBypass, boolean useGles, int glesVersion)` | Stores EGL library path, optionally obtains Android primary linker namespace, preloads EGL, and sets GLES flags | Preserve exact boolean/error behavior, namespace handling, and EGL preload ordering |
-| `setDisplayParams(int width, int height, float hz)` | Stores display dimensions and refresh rate | Preserve values and units; do not derive or modify screen resolution |
+| `prepareEgl(String eglPath, boolean useBypass, boolean useGles, int glesVersion)` | Stores EGL library path, optionally obtains Android primary linker namespace and preloads EGL; legacy GLES args are ignored | Preserve exact boolean/error behavior, namespace handling, and EGL preload ordering |
+| `setDisplayParams(int width, int height, float hz)` | Compatibility JNI shim forwards to VOID display state; active caller uses `VoidRuntimeBridge` | Preserve values and units; do not derive or modify screen resolution |
 | `configureCustomVulkanDriver(String libraryName, String librarySearchPath)` | Configures custom Vulkan driver | Trace callers and loader behavior before replacement |
 | `setQglConfigPath(String configPath)` | Sets QGL config path | Trace callers and path lifetime |
 | `preloadVulkan()` | Preloads Vulkan | Preserve loader namespace and error semantics |
-| `setNativeLibraryDir(String dir)` | Stores native library directory | Preserve path lifetime and ownership |
-| `setUseBigCoreAffinity(boolean enable)` | Legacy MojoExec affinity toggle | Replaced in the app by the VOID-owned `VoidRuntimeBridge.setBigCoreAffinityEnabled`; the old setter remains unused in the upstream submodule |
+| `setNativeLibraryDir(String dir)` | Compatibility JNI shim forwards to VOID path provider; active caller uses `VoidRuntimeBridge` | Preserve path lifetime and ownership |
+| `setUseBigCoreAffinity(boolean enable)` | Compatibility JNI shim forwards to `void_runtime_set_big_core_affinity_enabled`; MojoExec no longer builds `affinity.c` | Preserve preference semantics and thread-only affinity behavior |
 
-## Native render-spec contract
+## Native state contract after VOID migration
 
-The current C header exposes a process-global structure:
+The pinned VOID patch removes the MojoExec render-spec structure/global from the built header and implementation. The replacement ownership is:
 
-```c
-typedef struct {
-    int force_gles_context;
-    int override_major_version;
-    int disp_width;
-    int disp_height;
-    float disp_hz;
-} mojoexec_renderspec_t;
-```
+- GLES client and API version: process variables `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION`, applied by `GameRenderer.setupEnvironment()` after version/mod variables and before native renderer setup.
+- Display dimensions and refresh rate: mutex-protected `void_runtime_display` state, exposed through `VoidRuntimeBridge.setDisplayParams()`.
+- Native library search path: `void_runtime_paths` state, exposed through `VoidRuntimeBridge.setNativeLibraryDir()` and consumed by the namespace helper.
+- CPU affinity: `void_runtime_affinity`; MojoExec no longer compiles its original `affinity.c`.
 
-Current observed consumers:
-- GLFW Android window creation reads `force_gles_context` and `override_major_version`.
-- VOID's CMake integration exports GLES settings to process environment variables to handle Android linker namespace separation.
-- Display dimensions and refresh rate are populated by `setDisplayParams`; all consumers must be traced before deciding whether the fields can be removed.
-- SDL is linked against the MojoExec target in the current native CMake graph.
+The old MojoExec JNI setters are retained as compatibility adapters that forward to these VOID-owned APIs. They no longer own independent state.
+
+
 
 ## Important behavior in the current implementation
 
 - `prepareEgl` copies the Java EGL path into native-owned storage.
 - With namespace bypass enabled, it requires a primary Android linker namespace before continuing.
 - It opens the EGL library with `RTLD_LOCAL | RTLD_NOW`.
-- It sets the GLES force/version fields only after EGL preload succeeds.
-- `setDisplayParams` writes width, height and refresh rate directly; it currently has no validation.
+- The legacy GLES/version parameters remain in the JNI signature but are ignored; renderer requirements are configured before this call through VOID process environment.
+- `setDisplayParams` is now a compatibility adapter to the VOID-owned display state.
 - The current source logs the upstream component name. VOID may replace product-facing logs only after the new implementation is integrated and diagnostics remain useful.
 
 ## Proposed VOID-owned API
@@ -85,7 +78,7 @@ For each call, record caller, thread, initialization order, native library load 
 2. Identify which functions are generic Android loader functionality and which depend on Mojo-specific code or patches.
 3. Implement VOID-owned C interface and Java wrapper without changing existing call sites.
 4. Add a temporary adapter that forwards to the existing MojoExec implementation, allowing side-by-side comparison.
-5. Move one function at a time, starting with display parameter storage and native library directory storage; move EGL/Vulkan namespace handling only after ABI and loader behavior are fully understood.
+5. Display state, native-library path state, GLES selection and affinity have moved to VOID-owned implementations. The remaining replacement work is the EGL/Vulkan loader boundary, which must preserve Android namespace, SONAME, hook and failure semantics.
 6. Build all supported ABIs and test LTW, GL4ES, Vulkan/Zink where supported, login-to-world startup, window resize, display metrics, and F3.
 7. Remove the MojoExec submodule only after no app/native references or unresolved dynamic symbols remain and the new bridge passes device tests.
 
@@ -141,3 +134,10 @@ No build or device test has been run yet. Treat this as implemented, not validat
 The full caller order was inspected and made explicit: `GameRunner.launchGame()` applies version/mod variables through `JREUtils.setGameEnvironment()` first, then invokes `gameRenderer.setupEnvironment()` before `maybeSetupRenderer()`. The GLES render spec inserts `VOID_FORCE_GLES_CONTEXT=1` and `VOID_GLES_VERSION` into its environment map; `GameRenderer.setupEnvironment()` applies them with Android `Os.setenv`, ensuring renderer requirements take precedence over any same-named version variable. The GLFW Android window backend can therefore consume these values directly without reading MojoExec's render-spec struct.
 
 A version-pinned patch in `app_void/src/main/jni/patches/glfw-gles-env.patch` removes `#include <mojoexec.h>` from `android_window.c` and selects the GLES client/version from the process environment. The CMake-time rewrite of `mojoexec.c` that duplicated these environment exports was removed. This is a narrow API decoupling, not a replacement for MojoExec's EGL/Vulkan loader or Android linker namespace implementation. Build/device validation remains pending.
+
+
+## Implementation update: native state moved into VOID (2026-12-25; unvalidated)
+
+The current patch removes `mojoexec_renderspec_t`, `mojoexec_renderspec`, `mojoexec_native_dir` and the affinity symbol from the built MojoExec header. The MojoExec namespace helper now calls `void_runtime_get_native_library_dir()`; its CMake target links to `voidruntime`. Legacy display/path/affinity JNI entry points are adapters into VOID-owned state, and the original MojoExec `affinity.c` is no longer compiled.
+
+The active application path now uses `VoidRuntimeBridge.setNativeLibraryDir()`, `setDisplayParams()` and `setBigCoreAffinityEnabled()`. Four MojoExec operations remain in active use: `prepareEgl`, `configureCustomVulkanDriver`, `setQglConfigPath` and `preloadVulkan`. The EGL/Vulkan loader itself remains third-party and is the next major replacement target. No build/device validation has been run.

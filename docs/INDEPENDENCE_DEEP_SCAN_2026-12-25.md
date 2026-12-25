@@ -89,3 +89,15 @@ One small MojoExec coupling was migrated at the app/GLFW boundary:
 - The original MojoExec setter and render-spec fields remain in the third-party submodule but are no longer called/read by this app path.
 
 This is source-level decoupling, not full MojoExec replacement. EGL loading, Android linker namespace behavior, forced GLES state and custom Vulkan driver loading still require MojoExec. No build/device test was run; the migration is pending validation.
+
+
+## Implementation update after the scan (2026-12-25; unvalidated)
+
+The original scan above is a historical snapshot. Since it was written, the VOID branch added source-level migrations:
+
+1. GLFW's Android window context selection now uses `VOID_FORCE_GLES_CONTEXT` / `VOID_GLES_VERSION`; it no longer includes MojoExec or reads the MojoExec render-spec fields.
+2. A version-pinned MojoExec patch removes the render-spec structure/global and native-directory global from the built interface. The namespace helper consumes `void_runtime_get_native_library_dir()`; the active app setter is `VoidRuntimeBridge.setNativeLibraryDir()`. The old JNI setter remains only as a compatibility adapter.
+
+The MojoExec target now links to `voidruntime` for compatibility adapters and excludes its original `affinity.c`; display and affinity JNI shims forward into VOID-owned modules. The remaining active MojoExec functions are EGL preparation, custom Vulkan driver configuration, QGL config path and Vulkan preload. Their implementation still depends on the third-party loader and has not been replaced.
+
+No clean build or Android device test has run. These are unvalidated source migrations; the independence estimate remains 23%.

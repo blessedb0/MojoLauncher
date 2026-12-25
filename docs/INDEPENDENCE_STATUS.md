@@ -86,3 +86,15 @@ The app-level display metadata path has been moved to the VOID-owned runtime bri
 ## Additional native decoupling: GLES context specification (2026-12-25; unvalidated)
 
 GLFW's Android window backend now receives forced GLES selection/version through VOID process configuration instead of MojoExec's render-spec structure. The ordering is confirmed in the Java caller: renderer environment setup runs before native renderer initialization. This removes the GLFW context-selection dependency on two MojoExec state fields and removes a CMake-time source rewrite inside the MojoExec submodule. The migration is source-level only; the 23% estimate is unchanged until integrated build and device validation.
+
+
+## Native state migration update (2026-12-25; unvalidated)
+
+The next implementation batch moved more MojoExec-owned state into VOID without removing the loader prematurely:
+
+- Native-library path storage now lives in `void_runtime_paths.c`; `GameRenderer` calls `VoidRuntimeBridge.setNativeLibraryDir`, and MojoExec's namespace helper reads the VOID provider.
+- The MojoExec render-spec struct/global is removed from the patched build. GLFW gets GLES selection from VOID environment and display metrics from VOID display state.
+- The MojoExec target no longer compiles `affinity.c`; compatibility JNI setters forward to VOID display, path and affinity APIs.
+- MojoExec remains for EGL/Vulkan loading, custom driver isolation, QGL config and preload operations.
+
+No build or device test has run. Keep the independence estimate at **23%** until a clean build and renderer regression tests validate these changes.

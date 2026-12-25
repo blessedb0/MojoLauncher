@@ -114,3 +114,13 @@ All generated hunk contexts matched the pinned source revision. This is static s
 ## GLES context selection decoupled (source-level; pending validation)
 
 The GLFW Android window source no longer includes `mojoexec.h` or reads `mojoexec_renderspec.force_gles_context` / `override_major_version`. The VOID patch reads `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION`, which are applied to libc's process environment by `GameRenderer.setupEnvironment()` before the renderer's EGL setup. CMake no longer mutates MojoExec's source to repeat those environment writes. MojoExec remains required for EGL/Vulkan loading and namespace behavior.
+
+
+## Current native ownership update (2026-12-25; source-level, pending validation)
+
+- GLFW GLES context selection reads VOID process environment; the Android window source no longer includes MojoExec.
+- MojoExec's render-spec struct/global and native-directory global are removed from the patched build.
+- The namespace helper consumes the native-library search path from `void_runtime_paths`; the active Java caller uses `VoidRuntimeBridge.setNativeLibraryDir`.
+- Display metadata and CPU-affinity state remain in VOID-owned native modules. MojoExec's old JNI setters are compatibility adapters only, and its original `affinity.c` is excluded from the build.
+- The MojoExec shared library is linked against `voidruntime` for the path/display/affinity compatibility adapters. EGL and Vulkan loader functions remain the only active native dependency boundary that still requires MojoExec implementation work.
+- Source migration only; clean build and device validation are pending. Independence remains 23% until tests pass.

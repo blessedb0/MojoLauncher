@@ -85,7 +85,7 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - CMake now patches GLFW's Android monitor source to use the VOID display metadata API rather than `mojoexec_renderspec` for width, height and refresh rate; GLFW links against `voidruntime`.
 - This is one isolated MojoExec API migration. The upstream JNI setter and old render-spec fields remain in the submodule, but the app no longer calls the setter and GLFW no longer uses those three fields for monitor mode.
 - No build/device test has been run. Do not call this a confirmed success or remove MojoExec.
-- Next: clean CMake/Gradle build; verify JNI symbol load, F3 monitor dimensions/refresh, renderer startup, surface resize and all supported ABIs. If the user confirms success, record the method/commit as a validated migration in memory.
+- Next: clean CMake/Gradle build; verify JNI symbol load, GLFW monitor dimensions/refresh, renderer startup, surface resize and all supported ABIs. If the user confirms success, record the method/commit as a validated migration in memory.
 
 
 ## Additional build-configuration cleanup (2026-12-25)
@@ -110,3 +110,19 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al√
 - `GameRunner.launchGame()` now applies version/mod-specific environment first, then applies the selected renderer environment.
 - This guarantees `VOID_FORCE_GLES_CONTEXT` and `VOID_GLES_VERSION` are not accidentally overridden by a same-named value from a version manifest before GLFW creates the context.
 - This ordering is part of the GLES decoupling contract; runtime validation remains pending.
+
+
+## Current continuation point ‚Äî 2026-12-25
+
+- Code state before this documentation synchronization: `f41db920eb7df3b0310ee67b1ec03d0ffe65b9a7`, branch `void-launcher`.
+- Added `app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch`, pinned to MojoExec revision `9ec4b836e93900135bad823eaac16ebc81cf6b98`.
+- The patch removes the MojoExec render-spec structure/global and native-directory global from the built interface; its namespace helper now obtains the path from `void_runtime_paths`.
+- `GameRenderer.setRendererLibraryPath()` now calls `VoidRuntimeBridge.setNativeLibraryDir()`. The MojoExec target links to `voidruntime` for compatibility JNI adapters.
+- Legacy display/path/affinity JNI entry points forward to VOID-owned state; MojoExec's original `affinity.c` is excluded from its native target.
+- The MojoExec `prepareEgl` legacy GLES/version parameters are retained for JNI compatibility but ignored. GLFW uses VOID process environment configured before native renderer setup.
+- The GLFW patch `glfw-gles-env.patch` removes MojoExec's header dependency from Android window context selection.
+- Validation has NOT been run. Do not claim a successful build, do not update the 23% estimate, and do not create a release.
+
+### Exact next engineering action
+
+Review the generated MojoExec patch against the pinned submodule source and run a clean manual Android build without publishing a release. If the build passes, test GL4ES, LTW, Mesa/Zink where supported, custom Vulkan driver setup, renderer fallback, game startup and display resizing on Android. Only after that should the EGL/Vulkan loader replacement continue. Do not delete MojoExec or change its pin yet.
