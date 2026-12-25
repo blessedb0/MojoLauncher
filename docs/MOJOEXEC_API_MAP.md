@@ -109,7 +109,7 @@ The patch is applied with `git apply --unidiff-zero` against the exact pinned su
 
 The active `GameRenderer` path now calls `VoidRuntimeBridge.configureCustomVulkanDriver()` and `VoidRuntimeBridge.setQglConfigPath()`. The new `void_runtime_vulkan_config` module owns the driver library name, search path and optional QGL config path behind a mutex-protected snapshot API. The patched `vulkan_loader.c` reads that VOID state; legacy MojoExec JNI setters forward to the same provider.
 
-The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvulkan.so`. This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The active app-facing MojoExec calls are now `prepareEgl` and `preloadVulkan`; their implementations remain pending replacement.
+The custom driver namespace is now named `void-runtime-vulkan-driver`, and the isolated Vulkan loader SONAME is `libvoidvulkan.so`. This changes internal names only; the loader still relies on MojoExec's namespace, hook and dynamic-loading implementation. The remaining active MojoExec runtime paths are isolated-namespace EGL/System ANGLE and custom Vulkan driver loading. Native GLES/External ANGLE use the VOID-owned GLES client loader; the system Vulkan preference uses GLFW's normal `libvulkan.so` loader. The remaining MojoExec paths are still pending replacement.
 
 No build or device validation has been run. The independence estimate remains 23%.
 
