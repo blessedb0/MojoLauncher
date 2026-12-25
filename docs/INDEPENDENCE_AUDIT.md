@@ -18,7 +18,7 @@ This document tracks upstream-derived components that are still present in the r
 - Java source package `git.artdeell.mojo` remains in the Android app. It contains core launcher functionality and must be migrated file-by-file, with all imports, reflection strings, JNI bindings, manifest authorities and resource references updated together.
 - Android namespace/application ID still use inherited identifiers. Changing the application ID can make Android treat the app as a different package and can break in-place updates or access to existing app data. Plan an explicit migration before changing it.
 - Build scripts still reference upstream-hosted runtime and library artifacts. Each artifact needs an origin, version, checksum, license and replacement/hosting plan.
-- The Android app also uses third-party libraries whose licenses and attribution must be checked independently of the four native submodules.
+- The Android app also uses third-party libraries whose licenses and attribution must be checked independently of the three remaining native submodules.
 
 ## Required migration gates
 

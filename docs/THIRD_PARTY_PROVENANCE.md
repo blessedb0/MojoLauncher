@@ -35,7 +35,7 @@ A second inspection of the upstream repository trees found:
 - `MojoLauncher/alsoft-android-aar` likewise has no root license/notice file in the inspected tree. The AAR artifact coordinate alone does not establish the license of the Android wrapper or the bundled native OpenAL Soft binaries. Obtain the exact source commit, upstream OpenAL Soft license notices, wrapper license and binary provenance before mirroring.
 - `MojoLauncher/android-openjdk-build-multiarch` exposes a build script and README on the inspected `buildjre8` branch, but the downloadable rolling runtime still needs its exact source commit/build provenance and bundled OpenJDK notices tied to the archive checksum.
 
-No unlicensed source has been copied into VOID as part of this audit.
+No unlicensed source has been copied into VOID as part of this audit. The NoBlocklist component was subsequently removed from the VOID tree without copying or redistributing its source.
 
 ## Migration acceptance criteria
 

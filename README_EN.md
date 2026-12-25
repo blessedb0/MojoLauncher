@@ -8,7 +8,7 @@
 
 An Android launcher for Minecraft Java, with its own visual identity, instance management and a mobile-focused experience.
 
-[Português](README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Dependencies](docs/EXTERNAL_DEPENDENCIES.md)
+[Português](README.md) · [Downloads](#downloads) · [Build](#development) · [Licensing](#licensing) · [Independence](docs/INDEPENDENCE_STATUS.md) · [Dependencies](docs/EXTERNAL_DEPENDENCIES.md) · [Performance](docs/PERFORMANCE_OPTIMIZATION_AUDIT.md)
 
 [![Android CI](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml/badge.svg?branch=void-launcher)](https://github.com/blessedb0/VoidLauncher/actions/workflows/android.yml)
 [![Main branch](https://img.shields.io/badge/branch-void--launcher-white)](https://github.com/blessedb0/VoidLauncher/tree/void-launcher)

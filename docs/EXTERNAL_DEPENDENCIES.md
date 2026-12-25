@@ -95,3 +95,8 @@ The `NoBlocklist` submodule was removed from the repository and build graph:
 The upstream component's stated purpose is to prevent Mojang's server blocklist from loading. VOID no longer packages this bypass component; Minecraft's normal server blocklist behavior is restored. This deliberately removes a non-essential inherited behavior rather than reimplementing it under a new name.
 
 Verification performed against the branch tree: no `NoBlocklist` project inclusion, packaging reference, .gitmodules entry, or submodule gitlink remains. A full Gradle build and device test are still required to verify integration.
+
+
+## Removed component
+
+`NoBlocklist` was removed from `void-launcher` on 2026-12-25. Its Gradle project inclusion, packaging task, `.gitmodules` entry, gitlink and stale CMake revision guard were removed. The launcher no longer packages the blocklist-bypass component, so Minecraft's normal server blocklist behavior applies. It is not an active dependency and should not be counted among remaining submodules.

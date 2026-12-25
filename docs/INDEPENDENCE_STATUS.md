@@ -15,7 +15,7 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
 | Java application layer | 25% | Some VOID-owned code and integrations exist, but the majority of source remains under the legacy `git.artdeell.mojo` package. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
-| Native layer | 5% | VOID-specific changes exist, but GLFW, MojoExec, SDL and NoBlocklist remain pinned submodules hosted under MojoLauncher; LTW/Mesa binaries are also fetched from Mojo Actions. |
+| Native layer | 5% | VOID-specific changes exist, but GLFW, MojoExec and SDL remain pinned submodules hosted under MojoLauncher; LTW/Mesa binaries are also fetched from Mojo Actions. |
 | Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; PojavLauncherTeam layout libraries remain. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
@@ -24,7 +24,7 @@ The overall estimate is rounded to **22%** because the largest technical areas (
 
 ## Confirmed remaining coupling
 
-- Git submodules: `glfw`, `mojoexec`, `sdl`, `NoBlocklist`, all currently using MojoLauncher URLs.
+- Git submodules: `glfw`, `mojoexec` and `sdl` still use MojoLauncher URLs. `NoBlocklist` was removed from the tree and build graph.
 - Gradle/CI artifacts: Java 8 runtime, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still resolve from MojoLauncher infrastructure; portrait layout libraries remain on PojavLauncherTeam coordinates.
 - Android identifiers: `namespace git.artdeell.mojo`, `applicationId git.artdeell.mjlaunch`, legacy Java package and provider authorities.
 - Legacy game storage fallback: `/games/PojavLauncher`, which needs a safe data migration strategy.
@@ -37,6 +37,8 @@ The overall estimate is rounded to **22%** because the largest technical areas (
 - Updated the application log tag to `Void Laucher`.
 - Added native submodule revision guards to avoid silently applying reviewed integration assumptions to unexpected source revisions.
 - Added provenance, Android identity, package visibility and dependency migration audits.
+- Removed the non-essential NoBlocklist submodule and all known Gradle/settings/CMake references; normal Minecraft server blocklist behavior is restored.
+- Made the native EGL swap-rate counter opt-in (`VOID_ENABLE_FPS_COUNTER=OFF` by default), avoiding its per-frame timing overhead in normal builds.
 
 ## Definition of 100%
 

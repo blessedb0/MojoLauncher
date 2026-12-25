@@ -79,3 +79,8 @@ This is a consistency fix for the previous removal, not a native backend replace
 A detailed staged migration contract is now available in [MOJOEXEC_REPLACEMENT_SPEC.md](MOJOEXEC_REPLACEMENT_SPEC.md). It records the current Java JNI methods, native render-spec fields, observed EGL initialization semantics, proposed VOID-owned Java/C namespaces, call-site audit requirements, and a migration sequence that preserves the existing renderer path until the replacement is proven.
 
 No runtime code or renderer behavior was changed in this documentation step. The next code-level task is to complete the repository-wide caller and native-symbol audit before implementing the VOID bridge.
+
+
+## Performance instrumentation update (2026-12-25)
+
+The native EGL swap-rate counter is now opt-in. CMake defines `VOID_ENABLE_FPS_COUNTER` with a default of `OFF`; the GLFW target receives the compile definition only when explicitly enabled. The injected `clock_gettime`, counter arithmetic and log call are wrapped in `#if defined(VOID_ENABLE_FPS_COUNTER)`. Normal builds therefore do not execute the timing code on every buffer swap. This removes measurement overhead; it does not itself increase the Minecraft renderer's intrinsic FPS.
