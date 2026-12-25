@@ -97,3 +97,15 @@ The application preference `PREF_BIG_CORE_AFFINITY` now calls `VoidRuntimeBridge
 ## SDL source migration (2026-12-25)
 
 The SDL gitlink was moved from the MojoLauncher downstream commit to its exact parent commit in the official `libsdl-org/SDL` repository. The single downstream behavior needed by VOID (disable emulated touch gamepad only when a physical joystick is actually opened) is carried in `app_void/src/main/jni/patches/sdl-android-gamepad.patch`. CMake verifies the patch can be applied or detects that it is already applied, and stops if the patch no longer matches the pinned SDL base. The old direct link from `SDL3-shared` to MojoExec was removed; SDL is no longer intentionally coupled to MojoExec. A clean build is required to prove there are no unresolved symbols.
+
+
+## SDL patch preimage verification (2026-12-25)
+
+The SDL patch was reconstructed from the exact pinned upstream source files and its unified-diff preimage/context hunks were checked against those files:
+
+- `jni_bindings/src/main/java/git/mojo/sdl/SDLControllerManager.java`
+- `src/core/android/SDL_android.c`
+- `src/core/android/SDL_android.h`
+- `src/joystick/android/SDL_sysjoystick.c`
+
+All generated hunk contexts matched the pinned source revision. This is static source-context validation only; a clean CMake run must still execute `git apply --check`/apply and compile the SDL JNI/native targets before the migration is considered build-validated.
