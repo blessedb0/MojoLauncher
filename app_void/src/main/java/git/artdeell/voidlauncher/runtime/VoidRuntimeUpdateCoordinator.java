@@ -10,7 +10,6 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
@@ -95,7 +94,7 @@ public final class VoidRuntimeUpdateCoordinator {
     }
 
     private static String getRemoteRuntimeVersion(InternalRuntime runtime) throws IOException {
-        return DownloadUtils.downloadString(LEGACY_RUNTIME_FEED + runtime.path + "/version");
+        return VoidRuntimeDownloader.downloadString(LEGACY_RUNTIME_FEED + runtime.path + "/version");
     }
 
     private static boolean isUpdateCheckRecent(File runtimeRoot, InternalRuntime runtime) {
@@ -254,7 +253,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
         boolean downloadAndVerify(String component, File output, int progressString)
                 throws IOException {
-            DownloadUtils.downloadFileMonitored(runtimePath + component, output, downloadBuffer,
+            VoidRuntimeDownloader.downloadFileMonitored(runtimePath + component, output, downloadBuffer,
                     new RuntimeDownloadProgress(progressString, ProgressLayout.UNPACK_RUNTIME));
             try (FileInputStream input = new FileInputStream(output)) {
                 return verifier.verify(input, signatures.get(component));
@@ -262,7 +261,7 @@ public final class VoidRuntimeUpdateCoordinator {
         }
     }
 
-    private static final class RuntimeDownloadProgress implements Tools.DownloaderFeedback {
+    private static final class RuntimeDownloadProgress implements VoidRuntimeDownloader.ProgressListener {
         private final int progressString;
         private final String progressRecord;
 
@@ -274,8 +273,8 @@ public final class VoidRuntimeUpdateCoordinator {
         @Override
         public void updateProgress(int current, int maximum) {
             Object[] values = new Object[] {
-                    current / Tools.BYTE_TO_MB,
-                    maximum <= 0 ? 0 : maximum / Tools.BYTE_TO_MB
+                    current / (1024f * 1024f),
+                    maximum <= 0 ? 0 : maximum / (1024f * 1024f)
             };
             int percentage = maximum <= 0 ? 0
                     : (int) Math.max((float) current / maximum * 100f, 0f);
