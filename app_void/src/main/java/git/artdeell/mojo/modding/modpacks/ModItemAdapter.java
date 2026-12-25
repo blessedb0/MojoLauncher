@@ -182,7 +182,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedButton.setOnClickListener(v1 -> mModpackApi.handleModpackInstallation(
                             mExtendedButton.getContext().getApplicationContext(),
                             mModDetail,
-                            mExtendedSpinner.getSelectedItemPosition()));
+                            getSelectedInstallVersion()));
                     mExtendedSpinner.setAdapter(mLoadingAdapter);
                 } else {
                     if(isExtended()) closeDetailedView();
@@ -276,6 +276,24 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mExtendedErrorTextView.setVisibility(View.GONE);
                 mVersionAdapter.setObjects(Arrays.asList(detailedItem.versionNames));
                 mExtendedSpinner.setAdapter(mVersionAdapter);
+                SearchFilters filters = mSearchFilters;
+                if (filters != null && filters.mcVersion != null && !filters.mcVersion.isEmpty()
+                        && filters.loader != null && !filters.loader.isEmpty()) {
+                    int matchingVersion = findMatchingVersion(detailedItem, filters);
+                    mExtendedSpinner.setVisibility(View.GONE);
+                    if (matchingVersion >= 0) {
+                        mExtendedSpinner.setSelection(matchingVersion);
+                        mExtendedButton.setText("Instalar");
+                    } else {
+                        mExtendedErrorTextView.setVisibility(View.VISIBLE);
+                        mExtendedErrorTextView.setText("Sem arquivo compatível com "
+                                + filters.loader + " / " + filters.mcVersion + ".");
+                        setInstallEnabled(false);
+                    }
+                } else {
+                    mExtendedSpinner.setVisibility(View.VISIBLE);
+                    mExtendedButton.setText("Selecionar versão e instalar");
+                }
             } else {
                 // Keep the expanded panel visible so the user can actually read the
                 // unavailable/error message instead of silently collapsing the row.
@@ -285,6 +303,25 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 mExtendedErrorTextView.setVisibility(View.VISIBLE);
                 openDetailedView();
             }
+        }
+
+        private int getSelectedInstallVersion() {
+            if (mModDetail == null) return -1;
+            SearchFilters filters = mSearchFilters;
+            if (filters != null && filters.mcVersion != null && !filters.mcVersion.isEmpty()
+                    && filters.loader != null && !filters.loader.isEmpty())
+                return findMatchingVersion(mModDetail, filters);
+            return mExtendedSpinner.getSelectedItemPosition();
+        }
+
+        private int findMatchingVersion(ModDetail detail, SearchFilters filters) {
+            for (int i = 0; i < detail.mcVersionNames.length; i++) {
+                if (!filters.mcVersion.equals(detail.mcVersionNames[i])) continue;
+                String[] supported = detail.versionLoaders != null && i < detail.versionLoaders.length
+                        ? detail.versionLoaders[i] : null;
+                if (supported != null && Arrays.asList(supported).contains(filters.loader)) return i;
+            }
+            return -1;
         }
 
         private void openDetailedView() {

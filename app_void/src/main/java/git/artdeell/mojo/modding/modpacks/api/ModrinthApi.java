@@ -68,6 +68,8 @@ public class ModrinthApi implements ModpackApi{
         facetString.append(String.format("[\"project_type:%s\"]", projectType));
         if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
+        if (searchFilters.loader != null && !searchFilters.loader.isEmpty())
+            facetString.append(String.format(",[\"categories:%s\"]", searchFilters.loader));
         facetString.append("]");
         params.put("facets", facetString.toString());
         params.put("query", searchFilters.name);
@@ -111,6 +113,7 @@ public class ModrinthApi implements ModpackApi{
         ArrayList<String> mcNames = new ArrayList<>();
         ArrayList<String> urls = new ArrayList<>();
         ArrayList<String> hashes = new ArrayList<>();
+        ArrayList<String[]> loaders = new ArrayList<>();
 
         for (int i = 0; i < response.size(); ++i) {
             JsonObject version = response.get(i).getAsJsonObject();
@@ -157,6 +160,15 @@ public class ModrinthApi implements ModpackApi{
                 mcNames.add(mcVersion);
                 urls.add(selectedFile.get("url").getAsString());
                 hashes.add(sha1);
+                ArrayList<String> versionLoaderList = new ArrayList<>();
+                if (version.has("loaders") && version.get("loaders").isJsonArray()) {
+                    JsonArray loaderArray = version.getAsJsonArray("loaders");
+                    for (int loaderIndex = 0; loaderIndex < loaderArray.size(); loaderIndex++) {
+                        if (!loaderArray.get(loaderIndex).isJsonNull())
+                            versionLoaderList.add(loaderArray.get(loaderIndex).getAsString());
+                    }
+                }
+                loaders.add(versionLoaderList.toArray(new String[0]));
             }
         }
 
@@ -166,8 +178,10 @@ public class ModrinthApi implements ModpackApi{
             return null;
         }
 
-        return new ModDetail(item, names.toArray(new String[0]), mcNames.toArray(new String[0]),
+        ModDetail detail = new ModDetail(item, names.toArray(new String[0]), mcNames.toArray(new String[0]),
                 urls.toArray(new String[0]), hashes.toArray(new String[0]));
+        detail.versionLoaders = loaders.toArray(new String[0][]);
+        return detail;
     }
 
     @Override

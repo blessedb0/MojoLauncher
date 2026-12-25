@@ -219,11 +219,24 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         dialog.setOnShowListener(dialogInterface -> {
             TextView mSelectedVersion = dialog.findViewById(R.id.search_mod_selected_mc_version_textview);
             Button mSelectVersionButton = dialog.findViewById(R.id.search_mod_mc_version_button);
+            android.widget.Spinner loaderSpinner = dialog.findViewById(R.id.search_mod_loader_spinner);
             Button mApplyButton = dialog.findViewById(R.id.search_mod_apply_filters);
 
             assert mSelectVersionButton != null;
             assert mSelectedVersion != null;
+            assert loaderSpinner != null;
             assert mApplyButton != null;
+            String[] loaderLabels = {"Qualquer instalador", "Fabric", "Forge", "Quilt", "NeoForge"};
+            String[] loaderValues = {"", "fabric", "forge", "quilt", "neoforge"};
+            android.widget.ArrayAdapter<String> loaderAdapter = new android.widget.ArrayAdapter<>(
+                    requireContext(), android.R.layout.simple_spinner_item, loaderLabels);
+            loaderAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            loaderSpinner.setAdapter(loaderAdapter);
+            int selectedLoader = 0;
+            for (int i = 0; i < loaderValues.length; i++) {
+                if (loaderValues[i].equals(mSearchFilters.loader)) selectedLoader = i;
+            }
+            loaderSpinner.setSelection(selectedLoader);
 
             // Setup the expendable list behavior
             mSelectVersionButton.setOnClickListener(v -> VersionSelectorDialog.open(v.getContext(), true, (id, snapshot)-> mSelectedVersion.setText(id)));
@@ -233,7 +246,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
             // Apply the new settings
             mApplyButton.setOnClickListener(v -> {
-                mSearchFilters.mcVersion = mSelectedVersion.getText().toString();
+                String selectedVersion = mSelectedVersion.getText().toString().trim();
+                mSearchFilters.mcVersion = selectedVersion.isEmpty() ? null : selectedVersion;
+                mSearchFilters.loader = loaderValues[loaderSpinner.getSelectedItemPosition()];
                 searchMods(mSearchEditText.getText().toString());
                 dialogInterface.dismiss();
             });

@@ -11,5 +11,6 @@ public class SearchFilters {
     @Nullable public String projectType;
     public String name;
     @Nullable public String mcVersion;
+    @Nullable public String loader;
 
 }
