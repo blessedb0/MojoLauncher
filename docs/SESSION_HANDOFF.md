@@ -174,3 +174,16 @@ Code HEAD before this documentation update: `7024b68d5d1d68974ed54ed44a0aa76eff5
 - Official build reference: https://docs.mesa3d.org/android.html. The documentation confirms Mesa can be cross-compiled out-of-tree with Meson and the Android NDK, with driver selection based on the target hardware.
 - No build or device test was run; the 23% estimate remains unchanged. No APK or release was created.
 - Next: trace all Mesa library/driver names and loader paths in the app, determine required GPU/ABI targets, then implement the source build and AAR packaging in CI.
+
+
+## Android linker namespace research — 2026-12-25
+
+- Revalidated branch HEAD before this pass: `5aedd229eefbe0f14e3fc859b85a21cc28d6cfe0`.
+- Read the exact pinned MojoExec namespace implementation and its helper sources: `nsbypass.c`, `func_locator.c`, `fake_dlfcn.c`, `mojoexec.c`, and `vulkan_loader.c`.
+- Confirmed from Android NDK documentation that `android_dlopen_ext` is public, but `ANDROID_DLEXT_USE_NAMESPACE` is explicitly internal and there is no NDK API for creating/managing namespaces.
+- AOSP source exports internal `android_create_namespace` / `android_link_namespaces` operations through `libdl_android`; this is not a stable third-party NDK contract.
+- MojoExec locates private linker entry points through process-map/ELF symbol inspection, with an alternate arm64 locator. It creates shared-isolated namespaces and links selected loader/native-loader libraries. This behavior is Android/OEM-sensitive and must not be copied or replaced with plain `dlopen`.
+- Traced `GLESRenderSpec.setupRenderer()`: namespace bypass is determined by the provider. Native GLES and external ANGLE do not require it; system ANGLE does. Future fallback logic must preserve this provider contract.
+- Updated `docs/MOJOEXEC_REPLACEMENT_SPEC.md` with the AOSP/NDK boundary, upstream behavior, VOID design constraints and validation gate.
+- No runtime source code changed; no build/device test was run. Independence remains 23%.
+- Next: define a VOID-owned namespace capability interface and Android/OEM test matrix. Build an independent backend without porting MojoExec's ELF scanner/locator; do not remove MojoExec until EGL and Vulkan behavior is validated.
