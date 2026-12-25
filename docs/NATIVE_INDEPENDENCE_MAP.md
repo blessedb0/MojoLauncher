@@ -61,7 +61,14 @@ The Android Gradle build currently downloads the Java 8 runtime from a rolling M
 - VOID app identity and several UI/native integrations are maintained in this repository.
 - The build still relies on MojoLauncher-hosted runtime/library artifacts.
 - Native code still compiles MojoExec and applies VOID patches to upstream GLFW/MojoExec source during configuration.
-- SDL/GLFW and NoBlocklist remain external submodules.
+- GLFW and SDL remain external submodules; NoBlocklist has been removed from the repository and build graph.
 - The Android namespace and application ID are still legacy identifiers and require a coordinated package migration.
 
 **Independence is not complete.** Do not remove this status until all runtime/build dependencies are owned or intentionally retained as properly licensed third-party components, all patches are reproducible, and the APK has passed integrated device tests.
+
+
+## Follow-up after NoBlocklist removal (2026-12-25)
+
+The native CMake revision guard still referenced the deleted `NoBlocklist` submodule after its Gradle and Git submodule entries were removed. That stale guard would stop CMake configuration because the directory no longer exists. The guard has now been removed from `app_void/src/main/jni/CMakeLists.txt`. The remaining revision guards are only for GLFW, MojoExec and SDL.
+
+This is a consistency fix for the previous removal, not a native backend replacement. A clean CMake/Gradle build is still required to verify the full integration.
