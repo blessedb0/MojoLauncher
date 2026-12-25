@@ -18,4 +18,7 @@ public final class VoidRuntimeBridge {
      * CPU core available through Android's cpufreq sysfs interface.
      */
     public static native void setBigCoreAffinityEnabled(boolean enabled);
+
+    /** Update the synthetic Android monitor mode used by GLFW. */
+    public static native void setDisplayParams(int width, int height, float refreshRate);
 }
