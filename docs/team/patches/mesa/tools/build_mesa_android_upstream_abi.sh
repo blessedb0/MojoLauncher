@@ -109,7 +109,8 @@ if [[ "$LIBDRM_VERSION" != "2.4.133" || "$LIBDRM_SHA256" != "fc68f9d0ba2ea63c943
   echo "Official Mesa libdrm wrap pin mismatch: version=$LIBDRM_VERSION sha256=$LIBDRM_SHA256" >&2
   exit 2
 fi
-(cd "$MESA_SOURCE_DIR" && meson subprojects download libdrm)
+test -f "$MESA_SOURCE_DIR/meson.build"
+meson subprojects download --sourcedir "$MESA_SOURCE_DIR" --types file
 LIBDRM_SOURCE="$MESA_SOURCE_DIR/subprojects/$LIBDRM_DIRECTORY"
 test -f "$LIBDRM_SOURCE/meson.build"
 
