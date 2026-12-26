@@ -1,5 +1,7 @@
 package git.artdeell.voidlauncher.ui.preferences.screens;
 
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceHost;
+
 import android.Manifest;
 import android.app.Activity;
 import android.net.Uri;

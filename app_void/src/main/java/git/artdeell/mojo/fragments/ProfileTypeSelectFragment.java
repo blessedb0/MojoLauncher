@@ -1,5 +1,7 @@
 package git.artdeell.mojo.fragments;
 
+import git.artdeell.voidlauncher.store.ui.VoidStoreFragment;
+
 import android.os.Bundle;
 import android.view.View;
 
@@ -45,8 +47,8 @@ public class ProfileTypeSelectFragment extends Fragment {
                 Tools.swapFragment(requireActivity(), ForgeInstallFragment.class, ForgeInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_modpack).setOnClickListener((v)-> {
             Bundle storeArgs = new Bundle(1);
-            storeArgs.putString(SearchModFragment.ARG_INITIAL_CATEGORY, SearchModFragment.CATEGORY_MODPACKS);
-            Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, storeArgs);
+            storeArgs.putString(VoidStoreFragment.ARG_INITIAL_CATEGORY, VoidStoreFragment.CATEGORY_MODPACKS);
+            Tools.swapFragment(requireActivity(), VoidStoreFragment.class, VoidStoreFragment.TAG, storeArgs);
         });
         view.findViewById(R.id.modded_profile_quilt).setOnClickListener((v)->
                 Tools.swapFragment(requireActivity(), QuiltInstallFragment.class, QuiltInstallFragment.TAG, null));

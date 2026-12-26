@@ -1,5 +1,7 @@
 package git.artdeell.mojo.fragments;
 
+import git.artdeell.voidlauncher.ui.home.VoidHomeFragment;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -82,6 +84,6 @@ public class LocalLoginFragment extends Fragment {
         if (imm != null) imm.hideSoftInputFromWindow(usernameInput.getWindowToken(), 0);
 
         ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{username, ""});
-        Tools.swapFragment(requireActivity(), MainMenuFragment.class, MainMenuFragment.TAG, null);
+        Tools.swapFragment(requireActivity(), VoidHomeFragment.class, VoidHomeFragment.TAG, null);
     }
 }
