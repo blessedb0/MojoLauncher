@@ -17,7 +17,7 @@ import git.artdeell.voidlauncher.instances.install.ui.VoidForgeInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidQuiltInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidBTAInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidNeoforgeInstallFragment;
-import git.artdeell.voidlauncher.instances.install.ui.VoidVoidLegacyFabricInstallFragment;
+import git.artdeell.voidlauncher.instances.install.ui.VoidLegacyFabricInstallFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
