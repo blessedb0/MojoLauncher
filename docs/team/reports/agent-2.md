@@ -1,177 +1,148 @@
-# Agent report — Agent 2 (MojoExec)
+# Agent 2 — Round 2 completion report
 
-- Agent: 2
-- Assigned workstream: MojoExec API/native replacement research and isolated VOID-owned implementation.
-- Status: native graphics provider contract and cross-agent compatibility review published for coordination; no source integration. Agent 3's explicit acceptance of the proposed GLFW adapter seam remains pending.
-- `void-launcher` HEAD inspected: `3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1`.
-- Coordination HEAD inspected: `2aa90969ced2fbdc8a39e9ecb7408045ef5bc2a7`.
-- Paths claimed for editing: `docs/team/reports/agent-2.md` only. No source files edited.
-- Required team docs read: `docs/team/README.md`, `BOARD.md`, `AGENT_2_MOJOEXEC.md`.
-- Technical docs read: `CHATGPT_PROJECT_GUIDE.md`, `INDEPENDENCE_STATUS.md`, `MOJOEXEC_API_MAP.md`, `MOJOEXEC_REPLACEMENT_SPEC.md`, `MOJOEXEC_PINNED_SOURCE_AUDIT.md`, `NATIVE_INDEPENDENCE_MAP.md`.
+Status: **public-loader backend implementation delivered as a review patch; host validation passed; Android and GLFW integration remain gated**.
 
-## Findings / implementation
+## Revisions reviewed
 
-### Current active API-to-caller matrix
+- Official source branch `void-launcher`: `e843656a37013b0ec4d011f7cd6658747a1db025` (re-fetched before source comparison; unchanged at final check).
+- Coordination branch before publication: `93660a11e06b0dfa96bef4db7e219c231ebd992a`.
+- Shared completion directive: `docs/team/ROUND-2-COMPLETION-BATCH.md`.
+- Individual continuation prompt: `docs/team/prompts/ROUND-2-CONTINUE-AGENT-2.md`.
+- Agent 3 current report reviewed: blob `4188aea319a45e0e081b0835beb2deb355adbbbd`.
+- Agent 3 current README reviewed: blob `7013bebe5bce8a8a1d3ba4412fa93d4900166111`.
+- Agent 3 patch series reviewed, including Android loader integration patch `0006-android-vulkan-egl-integration.patch` (blob `365ce7139834fc1d9270ee7aaf5c60427ada8fb4`) and renderer state bridge `0007-void-renderer-state-bridge.patch` (blob `cd431cd23178fdd507a28a3417041ade2d850353`).
 
-| Surface | Active caller / path | Current ownership and behavior | Migration status |
-|---|---|---|---|
-| `MojoExec.prepareEgl(path, bypass, useGles, version)` | `app_void/src/main/java/git/artdeell/mojo/game/renderer/impl/GLESRenderSpec.java` (when `GLESProvider.requiresNamespace()` is true); `MesaRenderSpec.java` (Mesa renderer/provider paths) | MojoExec stores the EGL path, optionally obtains the primary isolated linker namespace, then preloads EGL using `RTLD_LOCAL | RTLD_NOW`. Patched build ignores legacy GLES args; GLES selection is already VOID process environment. | Still active and critical for System ANGLE / namespace-required EGL. |
-| `MojoExec.preloadVulkan()` | `MesaRenderSpec.java` (Mesa Vulkan setup paths) | MojoExec attempts custom-driver preload; no-op if no custom driver configured. | Still active for custom Vulkan initialization. |
-| `mojoexec_acq_egl_handle()` | GLFW Android EGL backend (documented in API map; retained C ABI in patched header) | Returns the retained/preloaded EGL client handle; namespace path uses Android extended loading. | Still active as a GLFW fallback for namespace-required providers. |
-| `mojoexec_acq_vulkan_handle()` | GLFW Android Vulkan backend (documented in API map; retained C ABI in patched header) | Uses isolated custom-driver loader when configured; otherwise the VOID GLFW integration bypasses this hook and uses system Vulkan loading. | Still required for custom Vulkan path. |
-| `setNativeLibraryDir` | Active app caller: `GameRenderer.setRendererLibraryPath()` -> `VoidRuntimeBridge.setNativeLibraryDir()` | Native path state lives in `void_runtime_paths`; patched MojoExec namespace helper reads VOID-owned path. | Java-facing MojoExec setter is compatibility-only in the current patch. |
-| `configureCustomVulkanDriver` | `GameRenderer.overrideVulkanDriver()` -> `VoidRuntimeBridge.configureCustomVulkanDriver()` | Driver library and search path stored in mutex-protected `void_runtime_vulkan_config`. | State is VOID-owned; loading/isolation remains MojoExec. |
-| `setQglConfigPath` | `GameRenderer.overrideVulkanDriver()` -> `VoidRuntimeBridge.setQglConfigPath()` | QGL path stored in VOID-owned config state. | State is VOID-owned; arm64 fopen hook remains MojoExec. |
-| `setDisplayParams` | `GameView.refreshSize()` -> `VoidRuntimeBridge.setDisplayParams()` | VOID display state is mutex-protected and read by GLFW's synthetic monitor. | VOID-owned; legacy setter is only an adapter. |
-| `setUseBigCoreAffinity` | No active app caller found in reviewed Java call sites; preference uses `VoidRuntimeBridge.setBigCoreAffinityEnabled()` | VOID owns state and affinity implementation; patched MojoExec build excludes upstream `affinity.c`. | Compatibility-only. |
+The current source branch contains an existing `voidruntime` directory with GLES-client, Vulkan-config, paths, display and affinity helpers, but no provider backend source/header. Renderer call sites remain connected to MojoExec for namespace-required EGL and Mesa/custom Vulkan. No source branch file was edited.
 
-### Source and patch review
+## Delivered patch
 
-- MojoExec submodule pin in the code tree: `9ec4b836e93900135bad823eaac16ebc81cf6b98`.
-- Reviewed pinned upstream files: `mojoexec.c`, `vulkan_loader.c`, `driver_helper/nsbypass.c`, `driver_helper/func_locator.c`, `include/mojoexec.h`.
-- Reviewed VOID patch: `app_void/src/main/jni/patches/mojoexec-void-runtime-bridge.patch`. It removes the MojoExec render-spec struct/global and native-dir global from the patched interface, forwards legacy state setters into VOID state, and excludes the original affinity source from the MojoExec target.
-- Reviewed existing VOID-owned native modules: `void_runtime_gles_client.[ch]`, `void_runtime_paths.[ch]`, `void_runtime_display.[ch]`, `void_runtime_vulkan_config.[ch]`, plus JNI adapters.
-- Existing GLES client loader is a bounded implementation for app-namespace clients: it uses `dlopen(RTLD_LOCAL | RTLD_NOW)`, retains the handle for process lifetime, serializes access with a mutex, and preserves the previous successful handle if a later load fails. It does not implement isolated namespaces.
-- The shared native CMake integration and GLFW patches are explicitly outside this agent's authority. No edits were made to either.
+`docs/team/patches/agent-2/0002a-void-runtime-loader.patch`, `0002b-void-runtime-loader-tests.patch`, and `0002c-void-runtime-loader-lifecycle-tests.patch`, applied in that order after `0001-void-runtime-provider-contract.patch`.
 
-### Replacement boundary
+The patch contains only provider/backend-owned files:
 
-The remaining hard dependency is not simply a library-open call. The pinned MojoExec implementation dynamically locates private Android linker entry points (`android_create_namespace`, `android_link_namespaces`), creates isolated namespaces, links platform libraries, and calls `android_dlopen_ext` with an opaque namespace handle. Its fallback locator includes private linker/ELF inspection. Custom Vulkan additionally relies on a linker hook, a separately loaded driver, a uniquely named Vulkan loader image, and an arm64 QGL `fopen` hook.
+- `app_void/src/main/jni/voidruntime/void_runtime_loader_backend.c`
+- `app_void/src/main/jni/voidruntime/void_runtime_loader_backend.h`
+- ABI-v1 validation fixes in `app_void/src/main/jni/voidruntime/void_runtime_provider.c`
+- `app_void/src/test/native/voidruntime_backend/**` host tests and isolated build scripts.
 
-The public NDK contract does not provide a supported API for creating/managing arbitrary linker namespaces. A VOID-owned wrapper around `dlopen`, a fabricated namespace pointer, or a blind port of MojoExec's private symbol/ELF locator would not be a valid independent replacement and could break System ANGLE or custom-driver isolation. In particular, custom Vulkan must fail closed when isolation is required but unavailable; it must never silently load a third-party driver into the app namespace.
+No GLFW adapter header or source is included. No GLFW patch, renderer call site, MojoExec file, JNI, shared CMake, Gradle or submodule pin is modified.
 
-For that reason, this batch deliberately does not introduce a fake replacement implementation. The safe next deliverable is a VOID-owned loader-provider contract plus a capability matrix and test harness, followed by an explicitly approved implementation strategy for supported Android/OEM combinations. The existing MojoExec backend must remain active until that provider can meet the same contract.
+## Implementation
 
-## Dependencies and conflicts
+- Real app-namespace EGL loader using public `dlopen(RTLD_NOW | RTLD_LOCAL)`.
+- Explicit EGL soname `libEGL.so` or normalized absolute-path policy.
+- Real explicitly selected system Vulkan loader using `dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL)`.
+- `dlclose` release callback owned by provider handles.
+- Capabilities advertise only app-namespace EGL and system Vulkan.
+- Isolated EGL/custom Vulkan fail with `VOID_RUNTIME_ERROR_ISOLATION_REQUIRED`; no fallback is attempted.
+- QGL/private linker hooks/namespaces remain unsupported.
+- Provider ABI-v1 now rejects unknown capability bits and rejects custom driver/search/QGL parameters in system Vulkan mode before backend callback dispatch. Public ABI version/signatures are unchanged.
 
-- Agent 3 owns GLFW source and patches. This report only references the GLFW call boundary; no GLFW paths or patches were edited.
-- Shared CMake/native build wiring is protected by the team board. Wiring any new native source into `voidruntime` requires coordinator approval.
-- MojoExec submodule source, pin and patch were not modified.
-- No collision with Agent 1's runtime distribution scope was found.
-- System ANGLE and custom Vulkan isolation remain dependent on the pinned MojoExec implementation.
-- JNI Java class `git.artdeell.mojoexec.MojoExec` remains part of the active compatibility boundary for the two operations above.
+## Validation actually executed
 
-## Tests actually run
+Toolchain:
 
-- Repository source/tree and pinned source inspection only.
-- No compilation, unit test, Android NDK build, APK assembly, ABI build or device test was run by this agent.
-- The Java unit-test workflow on code commit `3d1a8e642fcd9cf3e8a34a1132da21c7113aecbd` completed successfully (run `51878591098`), but it does not validate native C/C++ or MojoExec behavior.
+- GCC `cc` 14.2.0.
+- Clang 17.
+- CMake 3.31.6.
+- Ninja available.
 
-## Validation status
+Exact clean-series validation:
 
-Source audit only. No new implementation has been integrated or validated. Overall independence remains the repository's documented 29%; this audit does not justify changing that estimate.
+```sh
+git init -q
+git apply --check docs/team/patches/agent-2/0001-void-runtime-provider-contract.patch
+git apply docs/team/patches/agent-2/0001-void-runtime-provider-contract.patch
+git apply --check docs/team/patches/agent-2/0002a-void-runtime-loader.patch
+git apply docs/team/patches/agent-2/0002a-void-runtime-loader.patch
+git apply --check docs/team/patches/agent-2/0002b-void-runtime-loader-tests.patch
+git apply docs/team/patches/agent-2/0002b-void-runtime-loader-tests.patch
+git apply --check docs/team/patches/agent-2/0002c-void-runtime-loader-lifecycle-tests.patch
+git apply docs/team/patches/agent-2/0002c-void-runtime-loader-lifecycle-tests.patch
+git diff --check
+```
 
-## Remaining risks
+Result: `SPLIT_PATCH_SERIES_APPLY_OK`.
 
-1. Android private linker symbols and namespace semantics vary by API level and OEM; they are not a stable NDK ABI.
-2. System ANGLE currently depends on namespace-required EGL preparation; removing that fallback can prevent renderer startup.
-3. Custom Vulkan isolation, linkerhook symbol forwarding, loader SONAME collision avoidance and QGL interception are not replaced.
-4. The existing MojoExec EGL path retains a native-owned path and handle with process-lifetime assumptions; any new backend must preserve ordering and lifetime.
-5. All supported ABIs need separate verification; QGL interception is currently arm64-specific.
-6. The source-level migrations already present have not yet received the integrated Android NDK/device validation documented in the project status.
+Provider contract tests:
 
-## Exact next action
-
-Coordinator review required: approve a new VOID-owned loader-provider API and the minimal CMake integration path, or assign a documented Android/OEM support matrix for a clean-room namespace backend. Until then, keep MojoExec active and do not edit protected CMake/GLFW files. Once approved, implement the provider contract in isolated `voidruntime` files and validate all supported ABIs before switching any renderer call site.
-
-## Change state
-
-Only this report is updated on `void-team-coordination`. No code changes, source commits, submodule changes, CMake changes, GLFW changes, builds or releases were made.
-
-
-## Cross-agent compatibility review and provider contract publication — 2026-12-26
-
-- Coordination branch HEAD used for artifact publication: `240acf8633dcbc6817d17b5f47e4c7b5866515cf`.
-- Artifact commit published to `void-team-coordination`: `a2c755403e70da58b126ac31517d4c9ae0cf204e`.
-- Published paths:
-  - `docs/team/patches/agent-2/0001-void-runtime-provider-contract.patch`
-    - Git blob SHA: `3556efd1000cd07459f0243aa183b09ab98bab63`
-  - `docs/team/patches/agent-2/README.md`
-    - Git blob SHA: `e890b9c5693b8aff228436f858e707b917a44dbe`
-- This report update is a separate coordination commit so the artifact commit SHA and both file blob hashes can be recorded without a self-referential commit hash.
-
-### Agent 3 — GLFW compatibility findings and decisions
-
-Reviewed Agent 3's coordination artifacts, including the exact upstream base `63e379983175bff6d66d1f5443d137167be26e4a`, pinned fork `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`, patch 0001 platform registration, and patch 0006 EGL/Vulkan integration.
-
-Findings:
-- GLFW currently expects `void *` native module handles from `_glfwLoadEglAndroid()` and `_glfwLoadVulkanDriverAndroid()`; the draft functions return MojoExec-acquired handles.
-- The provider exposes an opaque `void_runtime_handle_t` wrapper and a borrowed native pointer. Passing the wrapper itself to GLFW would be an ABI/type error.
-- The current draft EGL soname fallback and custom-Vulkan-to-system-loader fallback can weaken an explicit isolation/custom-driver request if carried into a future provider-backed implementation.
-- GLFW's loader handles must remain valid until GLFW has completed loader/context teardown.
-
-Proposed compatibility resolution, recorded in the published Agent 2 README:
-1. Keep GLFW's raw native `void *` loader ABI; do not expose the provider wrapper type to GLFW.
-2. An Agent 2 adapter retains provider wrappers while GLFW borrows the native pointers; release only after GLFW teardown is complete.
-3. Renderer/bootstrap must configure explicit EGL namespace requirement and Vulkan mode before GLFW requests a handle.
-4. Isolated EGL failure must suppress ordinary EGL soname fallback.
-5. A selected custom isolated Vulkan driver must fail closed; system Vulkan is allowed only when explicitly selected as system mode.
-6. Keep Agent 3 patches 0001–0006 and MojoExec calls unchanged for now. A future jointly reviewed adapter/integration patch (proposed patch 0007) owns this seam.
-
-No Agent 3 file, patch, GLFW source, submodule pin, or CMake file was changed. The README is a compatibility proposal for Agent 3 review; Agent 3 has not yet explicitly acknowledged/accepted the adapter ABI. Do not represent this as a completed bilateral sign-off.
-
-### Agent 1 — Java Runtime distribution boundary
-
-Reviewed Agent 1's current report and published candidate parser patch. The boundary is separate:
-- Agent 1 owns Java 17/21/25 feed metadata, manifest parsing, archive signatures/hashes, installation, update and rollback; Java 8 packaging remains a separate flow.
-- Agent 2's provider owns native EGL/Vulkan loader acquisition, capability checks and native handle lifecycle only.
-- No C provider API depends on Agent 1's manifest parser, feed, certificate, Java archive layout, installed-runtime marker or updater.
-- No Java class, manifest, JNI method, Gradle file or CMake file is shared or modified. Any future native library/driver path handoff must be an explicit renderer/native configuration value, not a dependency on the Java distribution parser.
-
-This boundary and the naming distinction (“Native Graphics Runtime Provider” vs “Java Runtime Distribution”) are documented in the published README. No Agent 1 file was changed. No separate Agent 1 implementation change is required for this provider contract.
-
-### Implementation review corrections
-
-- Tightened Vulkan argument validation: a QGL config path is rejected in `VOID_RUNTIME_VULKAN_SYSTEM` mode; QGL redirection is only meaningful for the isolated custom-driver path.
-- Documented ABI v1 concurrency precisely: all calls/getters/handle release/shutdown require single-owner serialization or caller-side synchronization; there are no internal locks, thread-affinity checks, or concurrent-destruction guarantees. Backend callbacks must not re-enter the same provider.
-- Documented failed-initialization cleanup: backend `shutdown` is called once after failed `initialize`; backend must leave userdata safe for that cleanup.
-- Documented wrapper/native ownership: backend owns native resource and releases it exactly once via `release_handle`; provider owns wrapper; `get_native` is borrowed and valid only until wrapper release; caller must stop GLFW/loader use first; provider shutdown refuses active wrappers.
-
-### Reproducible tests and results
-
-Host test without sanitizers:
 ```sh
 cc -std=c11 -Wall -Wextra -Werror -pedantic \
   -Iapp_void/src/main/jni/voidruntime \
   app_void/src/main/jni/voidruntime/void_runtime_provider.c \
   app_void/src/test/native/void_runtime_provider_test.c \
-  -o /tmp/void_runtime_provider_test
-/tmp/void_runtime_provider_test
+  -o /tmp/void_runtime_provider_contract_test
+/tmp/void_runtime_provider_contract_test
 ```
+
 Result: `void_runtime_provider_test: all tests passed`.
 
-Host test with AddressSanitizer and UndefinedBehaviorSanitizer:
+The same contract test passed with `-fsanitize=address,undefined` and `ASAN_OPTIONS=detect_leaks=1`.
+
+Backend tests:
+
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -pedantic \
-  -fsanitize=address,undefined -g \
-  -Iapp_void/src/main/jni/voidruntime \
-  app_void/src/main/jni/voidruntime/void_runtime_provider.c \
-  app_void/src/test/native/void_runtime_provider_test.c \
-  -o /tmp/void_runtime_provider_test
-/tmp/void_runtime_provider_test
+app_void/src/test/native/voidruntime_backend/run-host-tests.sh
+SANITIZE=1 app_void/src/test/native/voidruntime_backend/run-host-tests.sh
+CC=clang app_void/src/test/native/voidruntime_backend/run-host-tests.sh
 ```
-Result: `void_runtime_provider_test: all tests passed`.
 
-Patch syntax/applicability check:
+All three runs exited 0 and printed:
+- `test_provider_backend: real-loader, path-policy, fail-closed and lifecycle tests passed`
+- `test_missing_vulkan: missing system loader fails without handle or fallback`
+
+CMake fixture:
+
 ```sh
-mkdir -p /tmp/void-provider/verify-empty
-git -C /tmp/void-provider/verify-empty init -q
-git -C /tmp/void-provider/verify-empty apply --check ../0001-void-runtime-provider-contract.patch
+cmake -S app_void/src/test/native/voidruntime_backend \
+  -B /tmp/agent2-split-series-verify/build-cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build /tmp/agent2-split-series-verify/build-cmake --parallel
+ctest --test-dir /tmp/agent2-split-series-verify/build-cmake --output-on-failure
 ```
-Result: `PATCH_APPLY_CHECK_OK`. This check was against an empty verification worktree because all three proposed paths were confirmed absent from the current `void-launcher` tree. It validates patch syntax/new-file additions only; it is not an NDK build or an application to the complete source tree.
 
-Not run: Android NDK/ABI build, GLFW build, APK, renderer launch, device test, or full integration test. No such validation is claimed.
+Result: configure/build succeeded; CTest 2/2 passed.
 
-### Conflict resolution and remaining coordination
+Shell syntax checks passed for `run-host-tests.sh` and `build-android-abis.sh`.
 
-- No source-path ownership collision with Agent 1 or Agent 3 was found.
-- The GLFW handle type/lifetime and fallback semantics are real integration conflicts; they are resolved at the proposal/contract level above, but Agent 3's acknowledgement and the future adapter patch remain pending.
-- The Java Runtime distribution boundary is explicit and non-overlapping.
-- The provider has no backend implementation and does not replace MojoExec today. MojoExec remains active for isolated EGL, custom Vulkan, private linker namespace/hooks and QGL interception.
-- No independence percentage increase is justified.
-- `void-launcher` HEAD rechecked: `3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1`; no files were changed on that branch.
-- No Agent 1/3 report, patch, source, CMake, Gradle, renderer, GLFW, MojoExec source, or submodule pin was modified.
+## Android blocker
 
-### Exact next action
+`build-android-abis.sh` was invoked. It exited 2 with `Android NDK unavailable: set ANDROID_NDK_HOME or ANDROID_NDK_ROOT to an installed NDK`.
 
-Agent 3 and the coordinator should review the published adapter/lifecycle/fail-closed decisions and record acceptance or requested changes in their own coordination report. After that sign-off, Agent 2 can prepare a separate adapter proposal and tests without editing Agent 3 files. Keep all renderers and GLFW disconnected until a concrete backend passes ABI and device validation.
+- `ANDROID_NDK_HOME=<unset>`
+- `ANDROID_NDK_ROOT=<unset>`
+- No Android compiler/NDK ABI build was run.
+- No APK, renderer startup, GLFW build, Android runtime or device test was run.
+
+## GLFW coordination and authority boundary
+
+Agent 3's current report explicitly did not accept the earlier adapter proposal and requested concrete API/configuration/fallback/lifecycle semantics. The project owner then directed Agent 2 not to implement or change GLFW adapter files/interfaces unilaterally. Accordingly, this delivery does not include an adapter implementation or header. The provider backend is independent of GLFW and is the full independently implementable part of this task.
+
+The remaining shared decision is recorded in the README: mode handoff before GLFW load; explicit suppression of generic EGL/system Vulkan fallbacks for isolation-required modes; borrowed raw module handle ownership; release only after renderer and GLFW loader teardown; and serialized owner-thread/error semantics. Agent 3 must review the eventual joint interface and explicitly accept/reject it. No acceptance is inferred.
+
+## Capability and validation matrix
+
+| Area | State |
+|---|---|
+| App namespace EGL | Implemented; host-loaded with fake shared object |
+| System Vulkan loader | Implemented; host-loaded with fake `libvulkan.so` |
+| EGL isolated namespace | Unsupported; fail closed |
+| Custom Vulkan isolated driver | Unsupported; fail closed |
+| QGL interception | Unsupported |
+| Private linker namespaces/hooks | Unsupported |
+| Host GCC/Clang tests | Passed |
+| ASan/UBSan | Passed |
+| Clean patch-series apply | Passed against an empty verification repo with 0001 then 0002a, 0002b and 0002c |
+| Android NDK ABI build | Not run; NDK unavailable |
+| GLFW/renderer integration | Not authorized / pending joint adapter decision |
+| Android device test | Not run |
+
+## Final state and rollback
+
+- `void-launcher` remains unchanged at `e843656a37013b0ec4d011f7cd6658747a1db025`.
+- `void-team-coordination` contains Agent 2's patch series, README and report updates; other agents' files remain untouched.
+- No Agent 1/3 files were edited.
+- No MojoExec path was removed or disabled.
+- Independence remains 29%; no source integration is claimed.
+- Rollback: omit/revert patches 0002a–0002c. The existing provider contract patch and MojoExec paths remain intact.
+
+The backend implementation portion is complete for the public loader paths. The adapter/integration and Android/device acceptance gates remain open.
