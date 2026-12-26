@@ -20,7 +20,7 @@
             android:summary="@string/mcl_setting_subtitle_javaargs"
             android:title="@string/mcl_setting_title_javaargs" />
 
-        <git.artdeell.mojo.prefs.CustomSeekBarPreference
+        <git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference
             android:key="allocation"
             android:icon="@drawable/void_ic_display"
             android:summary="@string/mcl_memory_allocation_subtitle"

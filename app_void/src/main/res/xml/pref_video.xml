@@ -20,7 +20,7 @@
             android:icon="@drawable/void_ic_display"
             />
 
-        <git.artdeell.mojo.prefs.CustomSeekBarPreference
+        <git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference
             android:key="resolutionRatio"
             android:summary="@string/mcl_setting_subtitle_resolution_scaler"
             android:title="@string/mcl_setting_title_resolution_scaler"
