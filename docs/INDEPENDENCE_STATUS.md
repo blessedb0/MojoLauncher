@@ -1,6 +1,6 @@
 # VOID Independence Status
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
 ## Current estimate: 29%
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 45% | The progress and runtime subsystems, production runtime consumers, shared HTTP transport and SHA-1 file-integrity logic are implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
+| Java application layer | 46% | The progress and runtime subsystems, production runtime consumers, shared HTTP transport, transactional file downloads and SHA-1 integrity logic are implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
-| Build and runtime supply chain | 5% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the PojavLauncherTeam layout-dimension dependencies have been replaced with VOID-owned landscape resources. |
+| Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
 
-The overall estimate is rounded to **29%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **29%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -230,4 +230,23 @@ The active runtime UI classes (`MultiRTConfigDialog`, `RTRecyclerViewAdapter`, `
 
 The runtime updater's public entry point is now `VoidRuntimeUpdateCoordinator.updateRuntimeIfNeeded`, called directly by `MoJsonDownloader`.
 
-The overall estimate remains **29%**, and the Java application-layer estimate remains **45%** pending the next validated batch. Removing adapters reduces legacy API surface but does not replace the still-inherited native, application and distribution systems.
+The overall estimate remains **29%**, and the Java application-layer estimate is now **46%** after the runtime/progress compatibility adapters were removed and their direct callers were migrated. This reduces legacy API surface but does not replace the still-inherited native, application and distribution systems.
+
+
+## Transactional download publishing and truncated-response detection — 2026-12-26
+
+The VOID-owned `VoidHttpDownloader` now writes file transfers to temporary sibling files and publishes them only after the transfer completes. The destination is never opened for truncation before the network response has been accepted.
+
+- Generic file downloads and monitored downloads use a temporary file in the destination directory.
+- The temporary file is flushed and synchronized before publication.
+- Publication uses a same-directory rename; if replacement is not supported, the implementation preserves the previous destination in a backup and restores it if publishing fails.
+- HTTP Content-Length is checked against the number of bytes actually received for generic transfers, bounded HTTPS metadata and monitored downloads. Truncated responses fail before publication.
+- Temporary files are cleaned after failures; an existing valid runtime/archive remains untouched.
+- Tests cover HTTP error responses, truncated responses, monitored transfer failure, destination preservation and temporary-file cleanup.
+
+Validation:
+- GitHub Actions run **51874547414**, commit `7f79e28c0f9c3a01f301807c2ac5794e9a16d497`, completed successfully.
+- `gradle :app_void:testFullDebugUnitTest` reported `BUILD SUCCESSFUL`.
+- This validates Java compilation and unit tests only. It is not an APK assembly, Android NDK/CMake build, or device test.
+
+This reliability improvement does not materially change the independence score: it strengthens an already VOID-owned subsystem. The overall estimate remains **29%**; the Java application-layer estimate is now **46%**, reflecting the removal of unused legacy runtime/progress compatibility APIs after a full caller audit. The build/runtime supply-chain subscore is **6%** after removing the two PojavLauncherTeam dimension artifacts. Large native, Android identity and runtime distribution dependencies remain.

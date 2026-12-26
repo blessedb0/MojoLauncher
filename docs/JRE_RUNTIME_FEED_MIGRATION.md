@@ -1,8 +1,8 @@
 # Java runtime feed migration map
 
-Updated: 2026-12-25  
+Updated: 2026-12-26  
 Branch: `void-launcher`  
-Initial source-audit revision: `9951df2db7655857da7ceaf9e4098e4a5ef56557`; current implementation update: `4fc4c15826d7bf3a15445548d35d0d67513c8e30`
+Initial source-audit revision: `9951df2db7655857da7ceaf9e4098e4a5ef56557`; current implementation update: `7f79e28c0f9c3a01f301807c2ac5794e9a16d497`
 
 ## Scope
 
@@ -145,3 +145,10 @@ The deprecated `NewJREUtil`, `MultiRTUtils`, `multirt.Runtime` and `SignatureChe
 This removes the source-level Mojo compatibility APIs; it does **not** migrate the external runtime trust boundary. The Java 17/21/25 feed still points to `https://mojolauncher.github.io/jre-download/`, its RSA public key still comes from the bundled MojoLauncher certificate, and Java 8 in the full APK still comes from the MojoLauncher OpenJDK-build artifact. No feed, key or APK packaging changes were made.
 
 Validation of the runtime/progress facade removal batch: GitHub Actions run `51862322298` passed `gradle :app_void:testFullDebugUnitTest` on commit `36862e68d94fbe9a0ff2d2fdc9f1aed64e7b2c0f`. This was not an APK or Android device test.
+
+
+## Shared transport hardening — 2026-12-26
+
+Runtime archive downloads use `VoidRuntimeDownloader`, which delegates to `VoidHttpDownloader.downloadFileMonitoredHttps`. The common VOID transport now stages downloads in a temporary sibling file, checks the received byte count against HTTP Content-Length when supplied, synchronizes the completed file and publishes it only after all checks pass. This prevents an interrupted or truncated runtime archive transfer from replacing an existing destination.
+
+Validation: GitHub Actions run `51874547414` passed `gradle :app_void:testFullDebugUnitTest` on commit `7f79e28c0f9c3a01f301807c2ac5794e9a16d497`. The runtime feed URL and MojoLauncher certificate remain unchanged; no runtime trust-root migration or device test is claimed.

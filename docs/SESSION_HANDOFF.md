@@ -6,7 +6,7 @@
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
 - Branch: `void-launcher`
-- Último HEAD consultado ao criar este handoff: `68ae245ed3b639caa3c38970f0be7d60e9c9d617`
+- Último HEAD de código validado: `7f79e28c0f9c3a01f301807c2ac5794e9a16d497` (branch `void-launcher`).
 - Build integrada das alterações nativas recentes: pendente de confirmação.
 - Teste em dispositivo das alterações nativas recentes: pendente.
 - Release: não criar até validação e solicitação/etapa apropriada.
@@ -354,3 +354,17 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - The compatibility cleanup does not affect the runtime distribution feed/certificate, which remain MojoLauncher-hosted; Java 8 APK runtime packaging is also still external.
 - Independence estimate held at **29% overall**, **45% Java application layer** pending the next validated batch.
 - Next: continue the source-level audit of legacy download/cache/integrity helpers. Retain `DownloadUtils` methods still used by active install/store/game-download paths; avoid replacing a facade that still backs functional consumers without a tested alternative.
+
+
+## Current continuation point — 2026-12-26, transactional VOID downloads
+
+- Latest code HEAD: `7f79e28c0f9c3a01f301807c2ac5794e9a16d497`.
+- GitHub Actions run `51874547414` passed on this exact commit; `gradle :app_void:testFullDebugUnitTest` reported `BUILD SUCCESSFUL`.
+- `VoidHttpDownloader.downloadFile` and monitored file downloads now write to temporary sibling files, sync completed bytes, verify HTTP Content-Length where available and publish only after successful completion.
+- Failed HTTP responses, interrupted transfers and truncated bodies no longer truncate or replace a previously valid destination. Same-directory rename is used for publication; a backup/restore fallback protects the previous file if direct replacement is unavailable.
+- Added regression tests for HTTP 503, truncated response bodies, monitored failure, preservation of the existing file and cleanup of temporary files.
+- The test workflow compiles app Java sources and unit tests. It does not assemble an APK, compile CMake/NDK native code or validate on Android hardware.
+- No APK/release was generated.
+- Independence remains **29% overall**, with **46% Java layer** and **6% build/runtime supply chain**. The reliability change does not count as a major independence percentage increase.
+- The previous failed CI attempt `51874046830` exposed the missing truncated-body check; the follow-up test then exposed a misplaced scope reference, which was corrected before the passing run. Keep the failure history visible rather than describing the first attempt as successful.
+- Next: continue auditing the remaining legacy download/cache helpers and move their actual behavior into VOID-owned modules only where call sites and compatibility contracts are understood. Do not change the runtime feed/certificate or native renderer path without a reproducible replacement and validation.
