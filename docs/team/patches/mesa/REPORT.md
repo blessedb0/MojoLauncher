@@ -320,3 +320,12 @@ The first VOID official-upstream Mesa candidate workflow run (51898142049) check
 The candidate workflow now pins `android-actions/setup-android` v4 by commit and explicitly requests only `platform-tools`; the command-line tools are supplied by the action itself. The production Android/APK workflow remains unchanged and still uses the existing Mesa artifact until a VOID-built candidate is complete and validated. The production workflow's path filters now include the actual GLFW provider CMake integration script and bridge include under `app_void/src/main/jni/patches/**`, rather than relying on the obsolete provider patch file.
 
 The corrected candidate workflow has not yet been dispatched or rerun. No VOID Mesa compilation, candidate AAR, APK, device test, or renderer validation is claimed.
+
+
+## NDK path selection correction — 2026-12-26
+
+The next candidate run passed source checkout, Python, Java and SDK bootstrap, but all four ABI jobs stopped at the script's NDK revision guard: the process selected an NDK directory whose `source.properties` reports 27.3.13750724 instead of the locked 29.0.14206865. This is an environment/path selection issue, not a Mesa compiler failure; Meson setup was not reached.
+
+The workflow now invokes SDK Manager with explicit `--sdk_root` and `--install`, verifies the exact installed NDK revision at the expected SDK path, prints discovered NDK revisions on mismatch, and exports both `NDK_HOME` and `ANDROID_NDK_HOME` for later steps. The build script now honors an explicitly supplied `NDK_HOME` before consulting Android environment defaults. The lock remains pinned to NDK 29.0.14206865; no version downgrade or relaxed check was made.
+
+The corrected workflow has not yet completed an ABI build. No Mesa AAR, APK or device validation is claimed.

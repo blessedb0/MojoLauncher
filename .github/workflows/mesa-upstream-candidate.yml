@@ -63,9 +63,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential flex bison pkg-config python3-dev
-          sdkmanager "ndk;29.0.14206865"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
-          test "$(awk -F= '/Pkg.Revision/ {gsub(/[[:space:]]/, "", $2); print $2}' "$ANDROID_HOME/ndk/29.0.14206865/source.properties")" = "29.0.14206865"
+          SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;29.0.14206865" --verbose
+          NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          test -f "$NDK_HOME/source.properties"
+          NDK_REVISION="$(awk -F= '/Pkg.Revision/ {gsub(/[[:space:]]/, "", $2); print $2}' "$NDK_HOME/source.properties")"
+          if [[ "$NDK_REVISION" != "29.0.14206865" ]]; then
+            echo "Requested NDK 29.0.14206865 but SDK manager installed $NDK_REVISION at $NDK_HOME" >&2
+            find "$ANDROID_HOME/ndk" -maxdepth 2 -name source.properties -print -exec grep -H 'Pkg.Revision' {} \; || true
+            exit 2
+          fi
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           python -m pip install --requirement docs/team/patches/mesa/tools/requirements-mesa-build.txt
       - name: Build Mesa candidate ABI
         run: |
