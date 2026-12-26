@@ -23,7 +23,7 @@ import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
-import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.LocaleUtils;

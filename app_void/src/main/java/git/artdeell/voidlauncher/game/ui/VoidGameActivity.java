@@ -161,11 +161,11 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // Make keyboard pan the activity so the user sees what they're typing
         ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (view, insets) -> {
-            if(launcherGLView.mSurface == null)
+            if(launcherGLView.getRenderSurface() == null)
                 return insets;
-            ViewPropertyAnimator animSurface = launcherGLView.mSurface.animate()
+            ViewPropertyAnimator animSurface = launcherGLView.getRenderSurface().animate()
                     .setDuration(100);
-            ViewPropertyAnimator animCursor = launcherGLView.mCursorView.animate()
+            ViewPropertyAnimator animCursor = launcherGLView.getCursorView().animate()
                     .setDuration(100);
             if(!insets.isVisible(WindowInsetsCompat.Type.ime())){
                 animSurface.translationY(0).start();
@@ -231,8 +231,8 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
-        launcherGLView.mCursorView.setCursorScale(VoidLauncherPreferences.PREF_MOUSESCALE);
-        weakCursor = new WeakReference<>(launcherGLView.mCursorView);
+        launcherGLView.getCursorView().setCursorScale(VoidLauncherPreferences.PREF_MOUSESCALE);
+        weakCursor = new WeakReference<>(launcherGLView.getCursorView());
 
         try {
             File latestLogFile = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
@@ -272,7 +272,7 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
 
             launcherGLView.setSurfaceReadyListener(() -> {
                 try {
-                    Tools.runOnUiThread(() -> { if(PREF_VIRTUAL_MOUSE_START) launcherGLView.mCursorView.setVisibility(View.VISIBLE); });
+                    Tools.runOnUiThread(() -> { if(PREF_VIRTUAL_MOUSE_START) launcherGLView.getCursorView().setVisibility(View.VISIBLE); });
                     if(version == null || classpath == null) {
                         Tools.runOnUiThread(()->{
                             Toast.makeText(this, R.string.main_please_restart, Toast.LENGTH_LONG).show();

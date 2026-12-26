@@ -67,6 +67,14 @@ public class GameView extends FrameLayout implements PlatformGrabListener, Surfa
     double cursorRatioX = 0;
     double cursorRatioY = 0;
 
+    public View getRenderSurface() {
+        return mSurface;
+    }
+
+    public GameCursorView getCursorView() {
+        return mCursorView;
+    }
+
     public GameView(Context context) {
         this(context, null);
     }
