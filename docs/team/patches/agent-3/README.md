@@ -84,7 +84,7 @@ Patch 0007 applies after 0001–0006, whose source baseline is fork-derived from
 - android_init.c continues to use mojoexec_acq_egl_handle() for the EGL module handle and mojoexec_acq_vulkan_handle() for a configured custom Vulkan driver. The old helper patch that returned a GLES client handle from _glfwLoadEglAndroid() was intentionally not copied: an EGL loader handle and a GLES client handle are different modules and must not be interchanged.
 - vulkan.c checks the explicit VOID custom-driver selection before falling back to libvulkan.so. If a custom driver was requested but its MojoExec loader handle is unavailable, initialization returns failure instead of silently loading the system Vulkan loader. The system loader is used only when no custom driver was selected.
 - No private linker namespace implementation is added. Isolated EGL and custom Vulkan loading remain on MojoExec.
-- The Android event queue was rewritten from an atomic double-buffer with unprotected condition-variable notifications into a mutex-protected dynamically growing FIFO. Wait predicates are checked in loops under the same mutex as producer notifications; a persistent wake flag preserves non-event wakeups; callbacks execute outside the lock; pending owned payloads are discarded during queue teardown.
+- The Android event queue was rewritten from an atomic double-buffer with unprotected condition-variable notifications into a mutex-protected dynamically growing FIFO capped at 65,536 events. When the cap or allocator limit is reached, enqueue returns failure; the Android wrapper releases transferred Unicode payloads rather than leaking them. Wait predicates are checked in loops under the same mutex as producer notifications; a persistent wake flag preserves non-event wakeups; callbacks execute outside the lock; pending owned payloads are discarded during queue teardown.
 - `android_window.c` now handles queue-allocation failure by freeing transferred Unicode payloads, frees pending Unicode payloads on window teardown, and allocates UTF-16 storage using `sizeof(*codepoints)` rather than pointer size.
 - Android cursor coordinates are protected by a dedicated mutex across JNI updates and GLFW reads/writes. `push_flag_events` consumes update flags with `atomic_exchange`, preventing a producer update from being erased by a later unconditional zero-store. The flag masks now use left shifts; the inherited `FLAG_APP_FOCUS` right-shift expression evaluated to zero.
 
@@ -170,9 +170,9 @@ cc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic \
 /tmp/agent3-round2/queue-test
 ~~~
 
-Result: android_input_queue_test: 6 tests passed.
+Result: android_input_queue_test: 7 tests passed.
 
-The same six tests passed with GCC AddressSanitizer + UndefinedBehaviorSanitizer (-fsanitize=address,undefined, ASAN_OPTIONS=detect_leaks=1), GCC ThreadSanitizer (-fsanitize=thread, TSAN_OPTIONS=halt_on_error=1), and Clang 17 with -Wall -Wextra -Werror -pedantic. The unsanitized GCC binary also passed 100 consecutive stress iterations.
+The same seven tests passed with GCC AddressSanitizer + UndefinedBehaviorSanitizer (-fsanitize=address,undefined, ASAN_OPTIONS=detect_leaks=1), GCC ThreadSanitizer (-fsanitize=thread, TSAN_OPTIONS=halt_on_error=1), and Clang 17 with -Wall -Wextra -Werror -pedantic. The Clang 17/CMake/Ninja host fixture also configured, built and passed CTest (1/1). The unsanitized GCC binary passed 50 consecutive stress iterations after the hard-cap change.
 
 These are host tests of the queue implementation. They do not validate JNI scheduling, Android lifecycle or device behavior.
 
