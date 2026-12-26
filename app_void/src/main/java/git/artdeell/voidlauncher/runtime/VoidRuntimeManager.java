@@ -47,7 +47,7 @@ public final class VoidRuntimeManager {
 
     private VoidRuntimeManager() { }
 
-    public static List<VoidRuntimeDescriptor> getRuntimes(File runtimeRoot) {
+    public static synchronized List<VoidRuntimeDescriptor> getRuntimes(File runtimeRoot) {
         File root = ensureRuntimeRoot(runtimeRoot);
         ArrayList<VoidRuntimeDescriptor> runtimes = new ArrayList<VoidRuntimeDescriptor>();
         File[] children = root.listFiles();
@@ -82,7 +82,7 @@ public final class VoidRuntimeManager {
         return selected == null ? null : selected.name;
     }
 
-    public static void installRuntimeNamed(File runtimeRoot, String nativeLibraryDir,
+    public static synchronized void installRuntimeNamed(File runtimeRoot, String nativeLibraryDir,
                                            InputStream runtimeInputStream, String name) throws IOException {
         try (InputStream archive = runtimeInputStream) {
             installTransaction(runtimeRoot, name, new StageInstaller() {
@@ -100,7 +100,7 @@ public final class VoidRuntimeManager {
         }
     }
 
-    public static void installRuntimeNamedBinpack(File runtimeRoot, String nativeLibraryDir,
+    public static synchronized void installRuntimeNamedBinpack(File runtimeRoot, String nativeLibraryDir,
                                                    InputStream universalArchive,
                                                    InputStream platformArchive,
                                                    String name, String binpackVersion) throws IOException {
@@ -201,7 +201,7 @@ public final class VoidRuntimeManager {
         }
     }
 
-    public static void postPrepare(File runtimeRoot, String nativeLibraryDir, String name) throws IOException {
+    public static synchronized void postPrepare(File runtimeRoot, String nativeLibraryDir, String name) throws IOException {
         File destination = VoidArchivePathPolicy.resolveRuntimeDirectory(runtimeRoot, name);
         if (!destination.exists()) return;
         prepareRuntimeDirectory(destination, nativeLibraryDir, name);
@@ -275,7 +275,7 @@ public final class VoidRuntimeManager {
         }
     }
 
-    public static void removeRuntimeNamed(File runtimeRoot, String name) throws IOException {
+    public static synchronized void removeRuntimeNamed(File runtimeRoot, String name) throws IOException {
         File destination = VoidArchivePathPolicy.resolveRuntimeDirectory(runtimeRoot, name);
         if (destination.exists()) {
             org.apache.commons.io.FileUtils.deleteDirectory(destination);
@@ -283,7 +283,7 @@ public final class VoidRuntimeManager {
         CACHE.remove(cacheKey(runtimeRoot, name));
     }
 
-    public static File getRuntimeHome(File runtimeRoot, String name) {
+    public static synchronized File getRuntimeHome(File runtimeRoot, String name) {
         try {
             File destination = VoidArchivePathPolicy.resolveRuntimeDirectory(runtimeRoot, name);
             if (!destination.exists() || read(runtimeRoot, name).versionString == null) {
@@ -295,12 +295,12 @@ public final class VoidRuntimeManager {
         }
     }
 
-    public static VoidRuntimeDescriptor forceReread(File runtimeRoot, String name) {
+    public static synchronized VoidRuntimeDescriptor forceReread(File runtimeRoot, String name) {
         CACHE.remove(cacheKey(runtimeRoot, name));
         return read(runtimeRoot, name);
     }
 
-    public static VoidRuntimeDescriptor read(File runtimeRoot, String name) {
+    public static synchronized VoidRuntimeDescriptor read(File runtimeRoot, String name) {
         String key = cacheKey(runtimeRoot, name);
         VoidRuntimeDescriptor cached = CACHE.get(key);
         if (cached != null) return cached;
