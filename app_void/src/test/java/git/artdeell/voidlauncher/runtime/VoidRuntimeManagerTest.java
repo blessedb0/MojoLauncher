@@ -5,6 +5,8 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -60,6 +62,42 @@ public class VoidRuntimeManagerTest {
         assertEquals("java-21", VoidRuntimeManager.getNearestJreName(root, 20));
         assertEquals("java-25", VoidRuntimeManager.getNearestJreName(root, 22));
         assertNull(VoidRuntimeManager.getNearestJreName(root, 26));
+    }
+
+    @Test
+    public void concurrentReadsAndCacheInvalidationsRemainConsistent() throws Exception {
+        File root = createTempDirectory("void-runtime-concurrent");
+        createRuntime(root, "java-concurrent", "21.0.2", "aarch64");
+
+        final CountDownLatch start = new CountDownLatch(1);
+        final AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
+        Thread[] workers = new Thread[8];
+        for (int worker = 0; worker < workers.length; worker++) {
+            workers[worker] = new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        start.await();
+                        for (int iteration = 0; iteration < 500; iteration++) {
+                            VoidRuntimeDescriptor descriptor = iteration % 3 == 0
+                                    ? VoidRuntimeManager.forceReread(root, "java-concurrent")
+                                    : VoidRuntimeManager.read(root, "java-concurrent");
+                            if (descriptor.javaVersion != 21) {
+                                throw new AssertionError("Concurrent read returned inconsistent metadata");
+                            }
+                        }
+                    } catch (Throwable error) {
+                        failure.compareAndSet(null, error);
+                    }
+                }
+            });
+        }
+        for (Thread worker : workers) workers[worker].start();
+        start.countDown();
+        for (Thread worker : workers) workers[worker].join();
+
+        if (failure.get() != null) {
+            throw new AssertionError("Concurrent runtime metadata access failed", failure.get());
+        }
     }
 
     private static void createRuntime(File root, String name, String version, String arch)
