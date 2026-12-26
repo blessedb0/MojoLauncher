@@ -121,7 +121,7 @@ string(REPLACE
     [=[    _glfwTerminateEGL();
 }]=]
     [=[    _glfwTerminateEGL();
-    terminateVoidGraphicsLoader();
+    terminateVoidGraphicsLoader(); /* VOID_PROVIDER_ANDROID_TERMINATE */
 }]=]
     VOID_ANDROID_INIT
     "${VOID_ANDROID_INIT}")
