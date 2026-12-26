@@ -162,3 +162,43 @@ Re-ran all host tests together:
 The packager files were committed in `4444e9fab04c505d38e96b9a561b87b601945b78`; the package namespace regex correction is `9411d92389b432f55628c078657001974c7f4011`; the README usage and test instructions are in `53924c40ed96b1dbe946ddf5bcd3f6cbbcbb750b` and the combined validation update is in `c444f8c5c90d355c9f0bf09418e51d4e4d5a7cc4`.
 
 All Mesa work remains confined to `docs/team/patches/mesa/` on `void-team-coordination`. The official `void-launcher` source branch, Android workflow, Gradle files, CMake, renderer selection, and submodule pins remain untouched.
+
+
+## Source candidate and real artifact audit — 2026-12-26
+
+### New source/build candidate
+
+Found public source repository [`Vera-Firefly/Mesa26.3.2`](https://github.com/Vera-Firefly/Mesa26.3.2), pinned for research at `5952a76beeecdf2d1f0c2b5b99af5733645f5a00`. It includes a working Android build script and an explicit KGSL Android EGL integration patch (`361d3b693107cb54553a844984e1ac4241503def`). This is not the original Mojo repository and is not proven identical to its `mojo/26.3` branch.
+
+The source patch maps `MESA_LOADER_DRIVER_OVERRIDE=kgsl` into the Android EGL path, opens `/dev/kgsl-3d0`, selects the KGSL Gallium driver, and manages Android native-window EGL connection lifecycle. The patch commit is marked `Generated-by: LLM`; successful compilation does not establish runtime correctness. It requires code review and Adreno device validation.
+
+### External CI evidence
+
+The source candidate's external GitHub Actions run `50257969365` completed successfully for all four Android ABIs and Linux/Windows jobs. The workflow pins:
+- NDK `29.0.14206865` (matches the version in VOID's app Gradle file);
+- Android API 29;
+- Meson 1.10.2 and Ninja 1.13.0;
+- libdrm 2.4.133 as a static dependency, source SHA-256 `fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5`;
+- 16 KiB max-page-size linker flags in the Android cross file.
+
+The observed minimal payload is `libEGL_mesa.so` + `libgallium_dri.so` for armeabi-v7a, arm64-v8a, x86 and x86_64, with `libvulkan_freedreno.so` only for arm64-v8a. The EGL SONAME exactly matches the launcher expectation. The candidate has no dynamic libdrm dependency because it links libdrm statically.
+
+### Real artifact inspection and AAR packaging test
+
+Downloaded and inspected the four external CI artifacts (artifact IDs `17209940213`, `17208683838`, `17209755784`, `17209497024`). Readelf confirmed Android API 29 / NDK r29 and the expected ELF machine/SONAME/NEEDED matrix.
+
+Using the VOID packager, built a reference AAR from those real shared libraries and the source artifact's license notices:
+- size: 24,929,725 bytes;
+- SHA-256: `531f98deb790c0a70b7578bf28fb97ddac0079a4f1d032e053319e94aee605c0`.
+
+The updated inspector verified the full four-ABI matrix and the arm64-only Vulkan requirement. It reported no ZIP/ELF errors or missing required libraries. This is a structurally valid reference package, not a VOID release or Android runtime validation.
+
+### Tooling update and host tests
+
+- `package_mesa_aar.py` now supports a per-ABI library matrix and emits a valid empty `classes.jar` alongside the manifest, AAR metadata, provenance manifest, and license files.
+- `inspect_mesa_aar.py` now supports `--require-library-for ABI:NAME.so`, so an arm64-only Vulkan library can be asserted without incorrectly requiring it for 32-bit/x86 ABIs.
+- Local host validation: `py_compile` passed and **21 tests passed** (9 inspector, 12 packager) using Python 3.13.5, GCC and GNU readelf. AArch64 test fixtures are structural header fixtures; the external CI artifacts were separately checked as real AArch64 ELF binaries.
+
+### Decision and remaining work
+
+This source candidate is credible enough to serve as the starting point for a VOID-maintained Mesa build pipeline, but not safe to integrate as-is. The KGSL patch needs manual review, particularly BO allocation/import/export, submit/fence synchronization, reset handling, and Android window lifecycle. No VOID-owned Mesa build, APK build, device installation, EGL initialization, Vulkan load, or Minecraft startup test has been performed. Protected Gradle/workflow files and the production `void-launcher` branch remain unchanged.

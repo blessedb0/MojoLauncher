@@ -40,7 +40,7 @@ def safe_archive_path(name: str) -> bool:
     p = PurePosixPath(name)
     return not p.is_absolute() and ".." not in p.parts and "\\" not in name
 
-def parse_required_library_matrix(args: argparse.Namespace) -> tuple[list[str], dict[str, set[str]]]:
+def parse_required_library_matrix(args: argparse.Namespace) -> tuple[list[str], dict[str, set[str]], list[str]]:
     global_libraries = set(args.require_library or ["libEGL_mesa.so"])
     per_abi = defaultdict(set)
     for spec in getattr(args, "require_library_for", []):

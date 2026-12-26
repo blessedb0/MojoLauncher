@@ -146,3 +146,36 @@ The VOID packager now supports a per-ABI library matrix via repeatable `--librar
 - Run Meson configure and build for each required ABI using the pinned source archive and NDK.
 - Verify the exact EGL entry point and SONAME expected by MojoExec; a file rename alone is not enough.
 - Only then produce a VOID AAR and request integration into protected Gradle/CI files.
+
+
+## Verified source-build candidate and real Android artifacts — 2026-12-26
+
+A much stronger source candidate has now been found: [`Vera-Firefly/Mesa26.3.2`](https://github.com/Vera-Firefly/Mesa26.3.2), source commit `5952a76beeecdf2d1f0c2b5b99af5733645f5a00`. This is a public Mesa 26.3.2 downstream source tree with its own Android cross-file generator, build script, and GitHub Actions matrix. It is not the inaccessible Mojo source repository and is not proven identical to `mojo/26.3`.
+
+Its KGSL Android patch is commit `361d3b693107cb54553a844984e1ac4241503def`. Unlike the earlier source references, this patch explicitly handles the Android EGL platform: it maps `MESA_LOADER_DRIVER_OVERRIDE=kgsl` to a KGSL option, opens `/dev/kgsl-3d0`, bypasses ordinary DRM render-node validation for that path, and connects/disconnects the Android native window for EGL surfaces. This is directly aligned with the current VOID `FreedrenoRenderSpec` environment contract.
+
+**Important review caveat:** that patch commit's message includes `Generated-by: LLM`. The code compiles in the external CI, but no device runtime test was found. It must be manually reviewed before adoption.
+
+### Observed build pins and options
+
+The candidate workflow uses NDK `29.0.14206865` (the same NDK version currently declared in VOID's `app_void/build.gradle`), Android API 29, Meson 1.10.2, Ninja 1.13.0, and Python 3.12. Its Android cross file sets 16 KiB max page size linker flags. It builds libdrm 2.4.133 statically, pinned by SHA-256 `fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5`.
+
+The Mesa options are recorded in [`SOURCE-CANDIDATE-2026-12-26.md`](SOURCE-CANDIDATE-2026-12-26.md) and the machine-readable `SOURCE-CANDIDATE-LOCK.json`. The key settings are Android EGL enabled with `egl-lib-suffix=_mesa`, Gallium Zink/VirGL/Freedreno/softpipe, and `freedreno-kmds=kgsl`; Turnip Vulkan is built only for arm64-v8a.
+
+### External CI and ELF inspection
+
+External CI run `50257969365` completed successfully for Android arm32, arm64, x86, and x86_64 (as well as Linux and Windows jobs). The four Android artifacts were downloaded and inspected; their native libraries match the ABI machine and identify Android API 29 / NDK r29.
+
+Observed minimal library matrix:
+- all four ABIs: `libEGL_mesa.so` and `libgallium_dri.so`;
+- arm64-v8a only: `libvulkan_freedreno.so`.
+
+The ELF SONAMEs exactly match those filenames. `libEGL_mesa.so` depends on `libgallium_dri.so` plus Android system libraries. `libgallium_dri.so` and `libvulkan_freedreno.so` also depend only on system libraries. No dynamic `libdrm.so` is required by this candidate because libdrm is linked statically. The artifacts also contain GLES libraries and a Vulkan ICD JSON; these remain optional until the launcher's actual call paths and duplicate-library risks are checked.
+
+The VOID packager assembled a reference AAR from these real external CI binaries and the included license notices. The VOID inspector validated all four ABIs and the arm64-only Vulkan library requirement with no ZIP/ELF errors or missing required libraries. This is a packaging/structure validation only, not a VOID build or runtime test.
+
+### Updated decision
+
+The earlier stock-upstream conclusion remains true: stock Mesa 26.3 does not provide the direct Gallium KGSL path expected by `MESA_LOADER_DRIVER_OVERRIDE=kgsl`. The newly found downstream patch supplies that path, including Android EGL integration. It is a credible candidate to review and maintain as a VOID patch series, but it is not approved for production until its KGSL BO/submit/sync logic is reviewed and tested on real Adreno devices.
+
+Mesa 26.3.3 is newer than this candidate's 26.3.2 base. First reproduce and audit the known 26.3.2 recipe, then decide whether to rebase the reviewed KGSL patch to 26.3.3. Do not silently upgrade the source version or drop direct Freedreno support.

@@ -1,97 +1,78 @@
-# VOID Mesa — artifact audit batch
+# VOID Mesa — source audit and AAR pipeline
 
-Status: **audit tooling delivered; Mesa source build not yet approved for integration**.
+Status: **a reproducible Mesa 26.3.2 source-build candidate has been found; production integration is not approved yet**.
 
 Repository: `blessedb0/VoidLauncher`  
-Source branch inspected: `void-launcher`  
 Work branch: `void-team-coordination`  
-Scope: inspect the current Mesa Android AAR before selecting a source revision, Meson options, driver set, ABI matrix, or packaging layout.
+Production branch: `void-launcher` (unchanged)
 
-## Why this batch comes first
+## Runtime contract
 
-The application currently consumes local AARs from `app_void/libs`, while CI downloads a file named `mesa-aar` from the MojoLauncher Actions workflow on branch `mojo/26.3`. That artifact is not checked into VOID, and its exact archive contents have not been established. Replacing it before learning its ABI layout, SONAMEs, dependencies, and metadata would be guesswork.
+The current launcher source expects:
+- `libEGL_mesa.so` for the built-in Mesa EGL entry point;
+- `libgallium_dri.so` as a dependency of that EGL library;
+- `libvulkan_freedreno.so` for the built-in Adreno Vulkan driver used by Zink (arm64-v8a in the verified candidate build);
+- `MESA_LOADER_DRIVER_OVERRIDE=kgsl` for the direct Freedreno renderer;
+- `MESA_LOADER_DRIVER_OVERRIDE=zink` plus Vulkan preload for Zink.
 
-The current application integration establishes these names:
-- Built-in Mesa EGL: `libEGL_mesa.so`.
-- Built-in Adreno Vulkan driver check: `libvulkan_freedreno.so` (the Java code does not prove which archive supplies it).
-- Zink selects the Mesa Gallium driver through `MESA_LOADER_DRIVER_OVERRIDE=zink` and preloads Vulkan.
-- Legacy external Zink expects `libEGL_legacy.so`, provided by a separate external plugin.
+The original Mojo `mesa-aar` remains unavailable. A separate public Mesa 26.3.2 source fork now provides a strong candidate recipe and successful external CI outputs, but it is not proven identical to Mojo's `mojo/26.3` branch. See [SOURCE-CANDIDATE-2026-12-26.md](SOURCE-CANDIDATE-2026-12-26.md).
 
-A public downstream packager, `CopperLauncher/Mesa-AAR-Builder`, reports a target set of `libEGL_mesa.so`, `libgallium_dri.so`, and `libdrm.so` across four ABIs, plus `libvulkan_freedreno.so` for arm64-v8a. Its script extracts those files from Mojo's nightly APK and does not compile Mesa or fail if individual files are absent. Treat this as a reported packaging target, not an audited inventory of the actual APK. See `ANDROID-BUILD-RESEARCH.md`.
+## Candidate ABI/library matrix
 
-The inspector defaults to requiring only `libEGL_mesa.so`; pass additional requirements explicitly after auditing the real artifact.
+The independently built 26.3.2 reference artifacts contain this minimal set matching the inspected launcher contract:
 
-## Tool
+| ABI | Required libraries |
+|---|---|
+| `armeabi-v7a` | `libEGL_mesa.so`, `libgallium_dri.so` |
+| `arm64-v8a` | same, plus `libvulkan_freedreno.so` |
+| `x86` | `libEGL_mesa.so`, `libgallium_dri.so` |
+| `x86_64` | `libEGL_mesa.so`, `libgallium_dri.so` |
 
-`tools/inspect_mesa_aar.py` performs a read-only inspection:
-- ZIP integrity and complete member listing;
-- Android ABI directories under `jni/<abi>/`;
-- ELF machine/ABI consistency;
-- ELF SONAME, NEEDED, RPATH/RUNPATH;
-- SHA-256 and size for each shared library;
-- optional required ABI/library assertions, including per-library presence in every explicitly required ABI;
-- duplicate/unsafe ZIP member detection, ELF magic validation, exact machine matching, AAR metadata and license-file inventory;
-- machine-readable JSON output.
+The source build statically links libdrm, so its resulting shared objects do not need a dynamic `libdrm.so`. It also produces `libGLESv1_CM.so`, `libGLESv2.so`, and a Vulkan ICD JSON on arm64; those are not included in the minimal reference AAR until their need and collision risk are checked against the launcher runtime. The public CopperLauncher wrapper's `libdrm.so` list is not treated as authoritative for this independently built payload.
 
-Example:
+## Tools delivered
 
-```bash
-python3 tools/inspect_mesa_aar.py path/to/mesa.aar \
-  --require-abi arm64-v8a \
-  --require-library libEGL_mesa.so \
-  --json mesa-aar-audit.json
-```
+- `tools/inspect_mesa_aar.py`: ZIP/ELF inspection, exact ABI-machine checks, SONAME/NEEDED/RPATH extraction, license inventory, duplicate/path checks, and required libraries per ABI through `--require-library-for ABI:NAME.so`.
+- `tools/package_mesa_aar.py`: deterministic AAR assembly with an explicit per-ABI library matrix, ELF checks, license/provenance requirements, normalized ZIP entries, embedded build manifest, and a valid empty `classes.jar` for Gradle AAR structure.
+- `tools/test_inspect_mesa_aar.py` and `tools/test_package_mesa_aar.py`: host regression suites.
 
-The script requires `llvm-readelf` or `readelf`. A structurally valid AAR is not proof of EGL/Vulkan runtime compatibility.
-
-## Validation performed
-
-- Python syntax compilation: passed for both tools and both test modules.
-- Combined host suite: 15 tests passed (7 inspector tests and 8 packager tests) using GCC-built x86_64 ELF fixtures and GNU readelf.
-- Coverage includes SONAME/ABI checks, per-ABI library presence, malformed ELF, ZIP duplicate/path safety, deterministic AAR bytes, embedded provenance/license metadata, package-name validation, and packager-to-inspector round trip.
-- Two public-fork placeholder AARs were inspected and correctly rejected; they are not original Mesa artifacts.
-- Actual original Mojo Mesa AAR inspection, Mesa Android compilation, APK packaging validation, and device validation: **not run**.
-
-## Build direction
-
-Mesa's official Android guide supports out-of-tree Meson builds using the Android NDK. It documents Android cross files and driver-specific options. This does not establish the exact configuration for VOID's custom EGL package. We must first inspect the current AAR and identify the current renderer/driver behavior, then pin the upstream Mesa source revision and exact options.
-
-Do not remove the existing CI download in this batch. Do not publish or package a speculative replacement. The current build must remain functional until a VOID-built AAR passes ABI, symbol/dependency, packaging, and device regression checks.
-
-## Next engineering gate
-
-Obtain the exact current `mesa-aar` from a known-good build or provide a build artifact that can be inspected. Run the audit tool and use its output to define the reproducible VOID build recipe and deterministic AAR assembly.
-
-## Android source-build research
-
-See [`ANDROID-BUILD-RESEARCH.md`](ANDROID-BUILD-RESEARCH.md) for the official Meson/NDK build model, the Vulkan-only Turnip example, the inherited EGL/Gallium/Zink compatibility gap, and the gates required before selecting a VOID build configuration.
-
-
-## Deterministic AAR packaging
-
-`tools/package_mesa_aar.py` assembles a candidate AAR from a staged directory containing `<abi>/<library>.so` files. It refuses missing libraries, unsupported ABIs, symlinked library inputs, malformed ELF files, ABI-machine mismatches, missing license files, incomplete provenance, and invalid package names. It writes sorted entries with normalized timestamps and permissions, and embeds a machine-readable build manifest plus license hashes.
-
-Example (only after a real Mesa build has produced and audited these files):
+Example packaging interface (only after the VOID source build has generated and audited the staged libraries):
 
 ```bash
 python3 tools/package_mesa_aar.py out/mesa-stage out/mesa-void.aar \
-  --abi arm64-v8a \
+  --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64 \
   --library libEGL_mesa.so \
   --library libgallium_dri.so \
-  --license out/mesa-source/LICENSE \
+  --library-for arm64-v8a:libvulkan_freedreno.so \
+  --license out/mesa-install/share/licenses/mesa/license.rst \
+  --license out/mesa-install/share/licenses/mesa/libdrm-license.txt \
+  --license out/mesa-install/share/licenses/mesa/licenses/MIT \
+  --license out/mesa-install/share/licenses/mesa/licenses/Apache-2.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/BSL-1.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/GPL-1.0-or-later \
+  --license out/mesa-install/share/licenses/mesa/licenses/GPL-2.0-only \
+  --license out/mesa-install/share/licenses/mesa/licenses/SGI-B-2.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/exceptions/Linux-Syscall-Note \
   --provenance out/mesa-build-provenance.json
 
 python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
-  --require-abi arm64-v8a \
+  --require-abi armeabi-v7a --require-abi arm64-v8a --require-abi x86 --require-abi x86_64 \
   --require-library libEGL_mesa.so \
-  --require-library libgallium_dri.so \\
-  --require-library libdrm.so
+  --require-library libgallium_dri.so \
+  --require-library-for arm64-v8a:libvulkan_freedreno.so \
+  --json out/mesa-aar-audit.json
 ```
 
-The example mirrors the external packager's reported target matrix; it is not yet validated against the actual Mojo APK or a VOID build. The per-ABI flag packages `libvulkan_freedreno.so` only for arm64-v8a. Keep this matrix provisional until every file is checked in the original APK and its ELF dependencies are resolved. The provenance JSON must include `mesa_version`, `source_revision`, `ndk_version`, `android_api`, and `meson_options`.
+## Validation performed
 
-Run both host suites from this directory:
+- **21 host tests passed**: 9 inspector tests and 12 packager tests, using Python 3.13.5, GCC and GNU readelf.
+- The tests cover malformed ELF, architecture mismatch, per-ABI requirements, ZIP path/duplicate handling, deterministic output, provenance/license metadata, symlink rejection, and a valid `classes.jar`.
+- A reference AAR was assembled locally from the four ABI artifacts produced by the external Mesa 26.3.2 CI run, then inspected with the new per-ABI checks. It was structurally valid with no missing required libraries or ELF-machine errors.
+- Reference AAR: 24,929,725 bytes; SHA-256 `531f98deb790c0a70b7578bf28fb97ddac0079a4f1d032e053319e94aee605c0`.
+- The external source repository's CI compiled all four Android ABIs successfully. This is external CI evidence, **not a VOID build**.
 
-```bash
-python3 -m unittest -v test_inspect_mesa_aar test_package_mesa_aar
-```
+## Remaining gates
+
+The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. It compiles, but no Android device runtime validation was found. Review the KGSL memory/submit/sync code and Android surface lifecycle before adopting it. Then reproduce the build under VOID-owned CI, validate EGL/Vulkan/Minecraft startup on representative Adreno devices, and only then request changes to protected Gradle/workflow files.
+
+No production workflow, Gradle file, renderer selection, CMake file, or `void-launcher` source was changed in this batch.
