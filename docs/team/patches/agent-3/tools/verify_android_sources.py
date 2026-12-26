@@ -36,6 +36,11 @@ REQUIRED = {
         "_glfwGetIMEStatusAndroid",
         "VOID_FORCE_GLES_CONTEXT",
         "VOID_GLES_VERSION",
+        "FLAG_MOUSE_POS (1u << 0)",
+        "FLAG_APP_FOCUS (1u << 1)",
+        "atomic_exchange(&update_flags, 0)",
+        "pthread_mutex_lock(&mouse_pos_mutex)",
+        "pthread_mutex_unlock(&mouse_pos_mutex)",
         "if (!_input_queue_push(&input_queue, ev)",
         "free(ev->u.codepoints)",
         "android_discard_event",
@@ -179,8 +184,18 @@ def verify_queue_semantics(source: Path) -> list[str]:
         raise ValueError("input queue still contains the fixed/atomic buffer implementation")
     if "SIZE_MAX / sizeof(input_event_t)" not in queue_c or "malloc(new_capacity * sizeof(*events))" not in queue_c:
         raise ValueError("input queue growth is missing allocation-overflow protection")
+    cursor_update = _function_body((source / "src/android_window.c").read_text(encoding="utf-8"), "push_flag_events")
+    if "atomic_exchange(&update_flags, 0)" not in cursor_update:
+        raise ValueError("push_flag_events: update flags must be consumed atomically to avoid lost notifications")
+    for name in ("_glfwGetCursorPosAndroid", "_glfwSetCursorPosAndroid",
+                 "Java_git_artdeell_dnbootstrap_glfw_GLFW_sendMousePosition0__DD"):
+        cursor_body = _function_body((source / "src/android_window.c").read_text(encoding="utf-8"), name)
+        if "pthread_mutex_lock(&mouse_pos_mutex)" not in cursor_body or "pthread_mutex_unlock(&mouse_pos_mutex)" not in cursor_body:
+            raise ValueError(f"{name}: cursor coordinates must be read/written under mouse_pos_mutex")
+
     return [
         "input queue producer, wait and wake predicates are mutex-coordinated",
+        "Android cursor coordinates are mutex-protected and update flags are atomically consumed",
         "input queue preserves callback execution outside the mutex, grows with overflow checks and discards queued payloads safely",
     ]
 
