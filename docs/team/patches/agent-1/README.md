@@ -9,7 +9,7 @@
 Apply only after coordinator review, in this order:
 
 1. `VoidRuntimeManifest-v1.patch` — strict candidate schema-v1 parser and immutable metadata model. Original SHA-256: `000c205922b0d409070490843bc1fcc91d9c238b5987d596aa7dd8af65b8c447`.
-2. `0002-runtime-auth-and-sequence.patch` — detached signature authentication, injected trust resolver, monotonic release-sequence policy and JUnit tests. Published as a four-file new-file patch (GitHub blob SHA: `df67222a8b562410539c531552294dd73aba4497`; 577 added lines).
+2. `0002-runtime-auth-and-sequence.patch` — detached signature authentication, injected trust resolver, monotonic release-sequence policy and JUnit tests. Published as a four-file new-file patch (GitHub blob SHA: `957f15557eea94e91e10b5e60a5f225d4c5fe64c`; 584 added lines).
 
 Both patches add files only. They do not modify the active updater, feed, certificate, runtime manager, runtime marker, Gradle, CMake, native code, or existing runtime installations.
 
