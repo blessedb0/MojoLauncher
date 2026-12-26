@@ -13,10 +13,13 @@ The application currently consumes local AARs from `app_void/libs`, while CI dow
 
 The current application integration establishes these names:
 - Built-in Mesa EGL: `libEGL_mesa.so`.
-- Built-in Adreno Vulkan driver: `libvulkan_freedreno.so` (the code does not yet prove that this file comes from the Mesa AAR).
-- Legacy external Zink: `libEGL_legacy.so` (provided by a separate external plugin, not assumed to be part of the built-in AAR).
+- Built-in Adreno Vulkan driver check: `libvulkan_freedreno.so` (the Java code does not prove which archive supplies it).
+- Zink selects the Mesa Gallium driver through `MESA_LOADER_DRIVER_OVERRIDE=zink` and preloads Vulkan.
+- Legacy external Zink expects `libEGL_legacy.so`, provided by a separate external plugin.
 
-The inspection script defaults to requiring only `libEGL_mesa.so`. Additional library requirements must be explicitly requested after the real artifact's layout is known.
+A public downstream packager, `CopperLauncher/Mesa-AAR-Builder`, reports a target set of `libEGL_mesa.so`, `libgallium_dri.so`, and `libdrm.so` across four ABIs, plus `libvulkan_freedreno.so` for arm64-v8a. Its script extracts those files from Mojo's nightly APK and does not compile Mesa or fail if individual files are absent. Treat this as a reported packaging target, not an audited inventory of the actual APK. See `ANDROID-BUILD-RESEARCH.md`.
+
+The inspector defaults to requiring only `libEGL_mesa.so`; pass additional requirements explicitly after auditing the real artifact.
 
 ## Tool
 
@@ -81,10 +84,11 @@ python3 tools/package_mesa_aar.py out/mesa-stage out/mesa-void.aar \
 python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
   --require-abi arm64-v8a \
   --require-library libEGL_mesa.so \
-  --require-library libgallium_dri.so
+  --require-library libgallium_dri.so \\
+  --require-library libdrm.so
 ```
 
-The example is a packaging interface, not a validated Mesa driver selection. Add `libvulkan_freedreno.so` only if the selected and tested build actually produces it and VOID's runtime loader contract requires it. The provenance JSON must include `mesa_version`, `source_revision`, `ndk_version`, `android_api`, and `meson_options`.
+The example mirrors the external packager's reported target matrix; it is not yet validated against the actual Mojo APK or a VOID build. The per-ABI flag packages `libvulkan_freedreno.so` only for arm64-v8a. Keep this matrix provisional until every file is checked in the original APK and its ELF dependencies are resolved. The provenance JSON must include `mesa_version`, `source_revision`, `ndk_version`, `android_api`, and `meson_options`.
 
 Run both host suites from this directory:
 
