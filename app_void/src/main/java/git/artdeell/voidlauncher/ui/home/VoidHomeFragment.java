@@ -83,6 +83,7 @@ public class VoidHomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (mVersionSpinner != null) mVersionSpinner.reloadProfiles();
         if (getActivity() instanceof VoidHomeHost) {
             ((VoidHomeHost) getActivity()).refreshAccountSpinner();
         }

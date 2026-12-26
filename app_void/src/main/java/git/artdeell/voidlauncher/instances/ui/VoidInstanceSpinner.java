@@ -24,9 +24,6 @@ import git.artdeell.mojo.R;
 
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
 import git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment;
 import git.artdeell.mojo.instances.DisplayInstance;
@@ -118,7 +115,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
         int endPadding = getContext().getResources().getDimensionPixelOffset(R.dimen._5sdp);
         setPaddingRelative(startPadding, 0, endPadding, 0);
         setCompoundDrawablePadding(startPadding);
-        addOnAttachStateChangeListener(new ExtraAttachListener());
+        addOnAttachStateChangeListener(new AttachListener());
         setSelection(0);
 
         // Popup window behavior
@@ -201,23 +198,16 @@ public class VoidInstanceSpinner extends ExtendedTextView {
         }
     }
 
-    class ExtraAttachListener implements OnAttachStateChangeListener, ExtraListener<Void> {
+    class AttachListener implements OnAttachStateChangeListener {
         @Override
         public void onViewAttachedToWindow(@NonNull View view) {
             reloadProfiles();
-            ExtraCore.addExtraListener(ExtraConstants.REFRESH_VERSION_SPINNER, this);
         }
 
         @Override
         public void onViewDetachedFromWindow(@NonNull View view) {
-            ExtraCore.removeExtraListenerFromValue(ExtraConstants.REFRESH_VERSION_SPINNER, this);
         }
 
-        @Override
-        public boolean onValueSet(String key, @NonNull Void value) {
-            post(VoidInstanceSpinner.this::reloadProfiles);
-            ExtraCore.consumeValue(key);
-            return false;
-        }
+
     }
 }
