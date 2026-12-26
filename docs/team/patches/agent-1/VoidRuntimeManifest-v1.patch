@@ -86,3 +86,89 @@ index 0000000..ec6807e
 +        } catch (CharacterCodingException e) {
 +            throw invalid("Manifest is not valid UTF-8", e);
 +        }
++        return parse(decoded.toString());
++    }
++
++    /**
++     * Parses a JSON document using the candidate schema v1. Unknown fields are rejected so a
++     * future schema cannot accidentally be interpreted using v1 semantics.
++     *
++     * @throws IllegalArgumentException when the document is malformed or violates schema v1
++     */
++    public static VoidRuntimeManifest parse(String json) {
++        if (json == null) throw invalid("Manifest text is missing");
++        if (json.length() == 0 || json.length() > MAX_DOCUMENT_CHARS) {
++            throw invalid("Manifest text length is outside the allowed range");
++        }
++
++        Object parsed = new JsonParser(json).parseDocument();
++        Map<String, Object> root = requireObject(parsed, "manifest");
++        requireExactKeys(root, ROOT_KEYS, "manifest");
++
++        int schemaVersion = readPositiveInt(root.get("schemaVersion"), "schemaVersion");
++        if (schemaVersion != CURRENT_SCHEMA_VERSION) {
++            throw invalid("Unsupported manifest schemaVersion: " + schemaVersion);
++        }
++
++        int javaMajor = readPositiveInt(root.get("javaMajor"), "javaMajor");
++        if (!SUPPORTED_JAVA_MAJORS.contains(javaMajor)) {
++            throw invalid("Unsupported Java runtime major: " + javaMajor);
++        }
++
++        long releaseSequence = readPositiveLong(root.get("releaseSequence"), "releaseSequence");
++
++        String architecture = requireString(root.get("architecture"), "architecture");
++        if (!SUPPORTED_ARCHITECTURES.contains(architecture)) {
++            throw invalid("Unsupported runtime architecture: " + architecture);
++        }
++
++        List<Object> artifactValues = requireArray(root.get("artifacts"), "artifacts");
++        if (artifactValues.size() != 2) {
++            throw invalid("Manifest must contain exactly two runtime artifacts");
++        }
++
++        String platformArchive = "bin-" + architecture + ".tar.xz";
++        Map<String, Artifact> artifacts = new LinkedHashMap<String, Artifact>();
++        for (Object value : artifactValues) {
++            Map<String, Object> artifactObject = requireObject(value, "artifact");
++            requireExactKeys(artifactObject, ARTIFACT_KEYS, "artifact");
++
++            String fileName = requireString(artifactObject.get("fileName"), "artifact.fileName");
++            validateSafeFileName(fileName);
++            if (!"universal.tar.xz".equals(fileName) && !platformArchive.equals(fileName)) {
++                throw invalid("Unexpected archive filename for architecture " + architecture
++                        + ": " + fileName);
++            }
++            if (artifacts.containsKey(fileName)) {
++                throw invalid("Duplicate runtime artifact: " + fileName);
++            }
++
++            long sizeBytes = readPositiveLong(artifactObject.get("sizeBytes"),
++                    "artifact.sizeBytes");
++            String sha256 = requireString(artifactObject.get("sha256"), "artifact.sha256");
++            if (!isSha256(sha256)) {
++                throw invalid("artifact.sha256 must contain exactly 64 hexadecimal characters");
++            }
++
++            artifacts.put(fileName, new Artifact(fileName, sizeBytes,
++                    sha256.toLowerCase(Locale.ROOT)));
++        }
++
++        if (!artifacts.containsKey("universal.tar.xz") || !artifacts.containsKey(platformArchive)) {
++            throw invalid("Manifest is missing the universal or architecture-specific archive");
++        }
++
++        return new VoidRuntimeManifest(javaMajor, releaseSequence, architecture, artifacts);
++    }
++
++    /** Returns the archive metadata for an exact filename, or null when it is not present. */
++    public Artifact getArtifact(String fileName) {
++        return artifacts.get(fileName);
++    }
++
++    /**
++     * Compares observed downloaded metadata with the manifest entry. This is an integrity
++     * comparison only; callers must calculate the digest from the actual archive bytes.
++     */
++    public boolean matchesArtifact(String fileName, long observedSizeBytes, String observedSha256) {
++        Artifact expected = artifacts.get(fileName);
