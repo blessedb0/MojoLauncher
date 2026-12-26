@@ -27,7 +27,7 @@ CORE_PATCHES = (
 )
 STATE_PATCH = "0007-void-renderer-state-bridge.patch"
 AUDIT_PATCH = "0001-mojo-android-delta-audit.patch"
-REWORKED_CORE_PATHS = {"src/android_window.c", "src/android_input_queue.c", "src/android_input_queue.h"}
+REWORKED_CORE_PATHS = {"src/android_window.c", "src/android_window_hook.c", "src/android_input_queue.c", "src/android_input_queue.h"}
 STATE_PATHS = {
     "src/android_monitor.c",
     "src/android_window.c",
@@ -190,13 +190,14 @@ def verify_series(patch_dir: Path) -> list[str]:
         "src/android_window.c": ("android_discard_event", "_input_queue_push(&input_queue, ev)", "sizeof(*codepoints)"),
         "src/android_input_queue.c": ("reserve_event_storage", "pthread_mutex_lock", "wake_pending", "discard_callback(&event)"),
         "src/android_input_queue.h": ("size_t capacity", "bool wake_pending", "dequeue_callback_t discard_callback"),
+        "src/android_window_hook.c": ("SPDX-License-Identifier: Apache-2.0", "android_natives.h", "system/window.h"),
     }
     for path, markers in rework_markers.items():
         section = core_sections.get(path, "")
         missing = [marker for marker in markers if marker not in section]
         if missing:
             raise ValueError(f"{path}: expected correctness rework is missing markers {missing}")
-    notes.append("34/37 core file sections match the audit snapshot; 3 documented queue/window sections contain targeted correctness fixes")
+    notes.append("33/37 core file sections match the audit snapshot; 4 documented queue/window/provenance sections contain targeted corrections")
 
     state = parse_patch((patch_dir / STATE_PATCH).read_text(encoding="utf-8"), STATE_PATCH)
     if set(state.paths) != STATE_PATHS:
