@@ -149,3 +149,13 @@ Candidate artifact details:
 Static ELF review of the final AAR found all nine objects with the expected ABI machine, SONAME matching the packaged library name, no RPATH/RUNPATH, and 16 KiB LOAD segment alignment. Their DT_NEEDED entries are limited to Android platform libraries and the packaged internal `libgallium_dri.so`. The workflow's own AAR inspector reported zero errors, no missing required ABI and no missing required library.
 
 The candidate's provenance deliberately records `runtime_validation: not_performed`. The AAR must remain a non-production candidate until its libraries are loaded on a supported Android device, EGL and Turnip initialize successfully through the VOID loader path, and Minecraft startup/rendering are tested.
+
+### Zink/Turnip loader path traced in the current launcher source
+
+A follow-up source trace confirmed how the candidate's arm64 Turnip library is selected:
+- `GameActivity.onCreate()` calls `GameRenderer.overrideVulkanDriver()` when `PREF_ZINK_PREFER_SYSTEM_DRIVER` is false. The preference defaults to false in `LauncherPreferences`.
+- `GameRenderer.overrideVulkanDriver()` asks `DriverManager` for the preferred driver. With no external driver preference, `BuiltinDriver` returns `libvulkan_freedreno.so` only when the device is Adreno and the file exists in `Tools.NATIVE_LIB_DIR`.
+- `GameRenderer.maybeSetupRenderer()` sets the native library directory before renderer setup. `ZinkRenderSpec.setupRenderer()` then calls `MojoExec.preloadVulkan()` before loading `libEGL_mesa.so`.
+- Therefore the candidate AAR's arm64 `libvulkan_freedreno.so` is in the expected built-in location for the existing Adreno/Zink path. If the user prefers the system Vulkan driver, the custom Turnip library is intentionally not selected.
+
+This establishes a source-level loading path, not runtime proof. The next device test must confirm the AAR's JNI libraries are extracted into the expected native library directory, the built-in driver is selected, the custom Vulkan loader resolves Turnip and its namespace dependencies, EGL initializes Zink, and Minecraft renders. The legacy `FreedrenoRenderSpec` remains incompatible because it sets Gallium's `kgsl` override rather than Zink.

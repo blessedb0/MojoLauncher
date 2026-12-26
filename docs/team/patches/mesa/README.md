@@ -176,3 +176,10 @@ The dedicated official-upstream workflow completed successfully in all four ABI 
 - The AAR preserves Mesa's license hierarchy and the libdrm MIT notice.
 
 This is not a production replacement yet. The AAR has not been loaded by the Android app or tested on a device. In particular, the current direct Freedreno renderer expects Gallium KGSL and must not be selected for this Zink + Turnip package. Keep the existing production AAR acquisition and renderer selection unchanged until Zink/Turnip initialization and Minecraft startup are validated on supported hardware.
+
+
+## Existing launcher Zink/Turnip selection path
+
+A source trace of `GameActivity`, `GameRenderer`, `MesaRenderSpec`, `DriverManager` and `BuiltinDriver` confirms the intended arm64 path: by default, `GameActivity` configures the built-in Vulkan driver; `BuiltinDriver` selects `libvulkan_freedreno.so` when the device is Adreno and the library exists in `Tools.NATIVE_LIB_DIR`; then the Zink renderer preloads Vulkan before loading Mesa EGL. The preference to use the system Vulkan driver defaults to false. This aligns with the candidate AAR's arm64 library placement.
+
+This is source-level compatibility evidence only. Device validation must still prove the AAR extraction path, Adreno driver selection, custom Vulkan namespace loading, EGL/Zink initialization, and Minecraft rendering. The direct Gallium Freedreno renderer remains excluded from this official Zink + Turnip candidate.
