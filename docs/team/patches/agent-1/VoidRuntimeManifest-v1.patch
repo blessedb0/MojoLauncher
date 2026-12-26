@@ -1,0 +1,88 @@
+diff --git a/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java
+new file mode 100644
+index 0000000..ec6807e
+--- /dev/null
++++ b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java
+@@ -0,0 +1,471 @@
++package git.artdeell.voidlauncher.runtime;
++
++import java.nio.ByteBuffer;
++import java.nio.CharBuffer;
++import java.nio.charset.CharacterCodingException;
++import java.nio.charset.CodingErrorAction;
++import java.nio.charset.StandardCharsets;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.LinkedHashMap;
++import java.util.List;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
++
++/**
++ * Immutable metadata parsed from the candidate VOID Java runtime manifest schema v1.
++ *
++ * <p>This class deliberately does not authenticate the manifest or its archives. Signature
++ * format, signing algorithm, key ownership, trust migration and replay policy are protocol-level
++ * decisions and remain the responsibility of a separately approved integration layer.</p>
++ *
++ * <p>Schema v1 is limited to the currently app-managed Java 17, 21 and 25 runtimes. Java 8 is
++ * still packaged through a separate build-time path and is intentionally not represented here.</p>
++ */
++public final class VoidRuntimeManifest {
++    public static final int CURRENT_SCHEMA_VERSION = 1;
++
++    private static final int MAX_DOCUMENT_CHARS = 64 * 1024;
++    private static final int MAX_JSON_DEPTH = 12;
++    private static final int MAX_JSON_NODES = 256;
++    private static final int MAX_STRING_CHARS = 512;
++    private static final Set<Integer> SUPPORTED_JAVA_MAJORS = Collections.unmodifiableSet(
++            new HashSet<Integer>(Arrays.asList(17, 21, 25)));
++    private static final Set<String> SUPPORTED_ARCHITECTURES = Collections.unmodifiableSet(
++            new HashSet<String>(Arrays.asList("arm64", "arm", "x86_64", "x86")));
++    private static final Set<String> ROOT_KEYS = Collections.unmodifiableSet(
++            new HashSet<String>(Arrays.asList(
++                    "schemaVersion", "javaMajor", "releaseSequence", "architecture", "artifacts")));
++    private static final Set<String> ARTIFACT_KEYS = Collections.unmodifiableSet(
++            new HashSet<String>(Arrays.asList("fileName", "sizeBytes", "sha256")));
++
++    public final int schemaVersion;
++    public final int javaMajor;
++    public final long releaseSequence;
++    public final String architecture;
++    /** Exactly the universal and current-architecture archives, keyed by safe filename. */
++    public final Map<String, Artifact> artifacts;
++
++    private VoidRuntimeManifest(int javaMajor, long releaseSequence, String architecture,
++                                Map<String, Artifact> artifacts) {
++        this.schemaVersion = CURRENT_SCHEMA_VERSION;
++        this.javaMajor = javaMajor;
++        this.releaseSequence = releaseSequence;
++        this.architecture = architecture;
++        this.artifacts = Collections.unmodifiableMap(
++                new LinkedHashMap<String, Artifact>(artifacts));
++    }
++
++    /**
++     * Parses a UTF-8 encoded manifest. Malformed or unmappable byte sequences are rejected.
++     *
++     * @throws IllegalArgumentException when the document is malformed or violates schema v1
++     */
++    public static VoidRuntimeManifest parse(byte[] utf8) {
++        if (utf8 == null) throw invalid("Manifest bytes are missing");
++        if (utf8.length == 0 || utf8.length > MAX_DOCUMENT_CHARS) {
++            throw invalid("Manifest byte length is outside the allowed range");
++        }
++
++        final CharBuffer decoded;
++        try {
++            decoded = StandardCharsets.UTF_8.newDecoder()
++                    .onMalformedInput(CodingErrorAction.REPORT)
++                    .onUnmappableCharacter(CodingErrorAction.REPORT)
++                    .decode(ByteBuffer.wrap(utf8));
++        } catch (CharacterCodingException e) {
++            throw invalid("Manifest is not valid UTF-8", e);
++        }
