@@ -239,3 +239,111 @@ Agent 2's current report confirms that namespace-required EGL preparation and cu
 - No rebase to GLFW 3.6.
 - Independence percentage is unchanged; source extraction without application/build/device validation does not justify a score increase.
 - Next step: obtain a clean checkout at the exact base, run `git apply --check` and apply sequentially, compare the result with the pinned fork, then review each patch's provenance and Android behavior. Runtime-provider work remains blocked on the Agent 2/coordinator contract.
+
+
+---
+
+## Round 2 — GLFW patch validation, state bridge and Android compile fixture
+
+- Agent: 3
+- Status: **substantial review delivery published; clean Git apply/NDK build blocked by environment; provider adapter explicitly not accepted yet**.
+- Source branch inspected: void-launcher HEAD 3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1. Branch metadata and recent commits were rechecked; the intervening commits concern storage-policy extraction and documentation, not GLFW. No source branch files were changed.
+- Coordination branch at task start: 1432a7fc284e0ca03d4c64061594337fc25512a6.
+- Required documents read: docs/team/README.md, docs/team/BOARD.md, docs/team/ROUND-2-BATCH.md, docs/team/prompts/ROUND-2-AGENT-3.md, docs/team/AGENT_3_GLFW.md, Agent 2 README/report, Agent 3 README/report, and the earlier GLFW migration/provenance analysis referenced by the Agent 3 assignment.
+
+### Files created or updated on void-team-coordination
+
+Patch series:
+- docs/team/patches/agent-3/0001-android-platform-registration.patch — retained.
+- docs/team/patches/agent-3/0002-android-window-surface-lifecycle.patch — retained.
+- docs/team/patches/agent-3/0003-android-input-queue-and-touch.patch — retained.
+- docs/team/patches/agent-3/0004-keyboard-ime-clipboard-cursor.patch — retained.
+- docs/team/patches/agent-3/0005-android-gamepad.patch — retained.
+- docs/team/patches/agent-3/0006-egl-vulkan-integration.patch — retained.
+- docs/team/patches/agent-3/0007-void-renderer-state-bridge.patch — new 5-file overlay patch, applied after 0001–0006.
+
+Validation tools/fixture:
+- docs/team/patches/agent-3/tools/verify_patch_series.py
+- docs/team/patches/agent-3/tools/verify_android_sources.py
+- docs/team/patches/agent-3/tools/validate-series.sh
+- docs/team/patches/agent-3/tools/build-android-fixture.sh
+- docs/team/patches/agent-3/fixture/CMakeLists.txt
+- docs/team/patches/agent-3/fixture/include/mojoexec.h
+- docs/team/patches/agent-3/fixture/stubs/mojoexec_stub.c
+- docs/team/patches/agent-3/fixture/stubs/void_runtime_stub.c
+
+Documentation:
+- docs/team/patches/agent-3/README.md
+- docs/team/reports/agent-3.md
+
+No other agent paths, GLFW submodule contents, MojoExec source, root CMake/Gradle, submodule pin, Android manifest, or application branch files were edited.
+
+### Patch 0007 — actual state migration
+
+The previous launcher root CMake performs GLFW-specific text rewrites during configure. The new patch captures the safe GLFW-side changes explicitly:
+
+1. Android synthetic monitor name becomes "Void Laucher"; display dimensions and refresh rate are read from the existing thread-safe void_runtime_display state.
+2. Forced GLES selection reads VOID_FORCE_GLES_CONTEXT and VOID_GLES_VERSION. The version parser uses strtol and accepts only a complete value from 1 through 6, defaulting to 3 for invalid/missing input.
+3. EGL context activation calls the existing VOID affinity hook instead of MojoExec's affinity function.
+4. LTW GLES 3 config selection and forward-compatible context attributes are explicit source changes.
+5. Optional swap profiling is guarded by VOID_ENABLE_FPS_COUNTER. Disabled builds make no per-frame clock call; enabled builds count only successful eglSwapBuffers calls.
+6. The retained VOID app-namespace GLES client handle is consumed at the GLES client-loader boundary before ordinary soname probing. MojoExec remains the isolated GLES-client fallback.
+7. A selected custom Vulkan driver cannot silently fall back to libvulkan.so if the custom handle is missing. System Vulkan loading remains available when no custom driver is configured.
+
+A source defect was found in the previous helper patch glfw-void-gles-client-loader.patch: it changed _glfwLoadEglAndroid() to return void_runtime_acquire_gles_client_handle(). That crosses two different loader responsibilities: _glfwLoadEglAndroid() supplies the EGL module, while the later client-loader path supplies GLES. The new state patch intentionally keeps _glfwLoadEglAndroid() on mojoexec_acq_egl_handle() and places the VOID GLES client handle in the correct client-loader location. Do not apply the old helper patch on top of 0007.
+
+The existing app-level root CMake remains protected and unchanged. The coordinator must remove the corresponding GLFW file(READ)/file(WRITE) blocks and old GLFW patch application calls only when transferring the approved series; otherwise source rewrites may be duplicated.
+
+### Agent 2 provider adapter decision
+
+Agent 2's README/report were reviewed. The provider is still a contract/dispatcher with host tests, not a registered native backend. No concrete exported GLFW adapter functions or configuration handoff have been published. The raw-handle idea is conceptually compatible only if the adapter retains opaque provider wrappers while GLFW borrows raw module pointers, but the actual adapter ABI and lifecycle are not yet specified.
+
+Decision: **do not accept the proposed adapter for implementation yet; do not create a provider-adapter patch.** Concrete request recorded in the Agent 3 README:
+- exact adapter header and exported acquire/configure/release signatures;
+- explicit EGL app-versus-isolated requirement and Vulkan system-versus-custom-isolated mode handoff before GLFW loader initialization;
+- an explicit isolated-EGL failure result that suppresses the ordinary EGL soname fallback;
+- exact wrapper-release point after GLFW/EGL/Vulkan teardown and serialized-call ownership;
+- tests for retention, failure, release exactly once and shutdown ordering.
+
+Additional blocker: current EGL loader code may continue to its generic soname loop if MojoExec's isolated EGL acquisition returns NULL. Without an explicit "isolation required" state exposed before GLFW loads EGL, suppressing this fallback would be guesswork. This remains unresolved and is not represented as fixed.
+
+### Validation evidence actually obtained
+
+1. Parsed all six core patches and the audit snapshot through the GitHub file connector. The six patches contain 37 file sections; all hunk old/new counts match; no duplicate paths exist.
+2. Compared each extracted core patch file section against the preserved 37-file audit snapshot. Result: **37/37 diff sections match exactly** after stripping Git index metadata. There are no missing, extra or duplicate file paths. This validates extraction fidelity, not Git's application algorithm.
+3. Fetched the exact pinned fork source files at 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6 and replayed patch 0007 with a unified-diff context checker. Result: **14 hunks across 5 files matched exact old context**; the transformed sources contained all required VOID markers, retained MojoExec isolated-loader calls, and removed the obsolete render-spec reads from android_monitor.c/android_window.c. This is a source-level replay, not git apply.
+4. Added a Python patch validator with hunk accounting, safe path checks, exact core-six/audit path accounting and parser self-tests.
+5. Added static Android regression assertions covering platform registration, ANativeWindow lifecycle flags and callbacks, event queue condition-variable wakeups, JNI surface/key/clipboard/cursor/gamepad bridge, EGL surface hooks, Vulkan Android surface support, VOID display state and custom-Vulkan fail-closed ordering.
+6. Added a reproducible clean-base shell workflow that runs Git apply checks/application in order, source assertions, diff whitespace checks and reverse application. Added an Android NDK CMake fixture with explicit compile-only MojoExec/VOID stubs.
+
+### Environment blockers and tests not run
+
+- A direct git ls-remote https://github.com/glfw/glfw.git failed with "Could not resolve host: github.com". The environment could access GitHub connector file/history APIs but could not create a local Git clone.
+- Therefore no clean local upstream checkout, git apply --check, actual patch application, reverse application, or git diff --check was run.
+- CMake 3.31.6, Ninja and Clang 17 are installed. ANDROID_NDK_HOME and ANDROID_NDK_ROOT are unset and no Android NDK toolchain file is available.
+- No CMake Android configure/build, ABI build, JNI Gradle build, APK, renderer launch, or device regression was run.
+- The committed Python validator/self-tests and the isolated CMake fixture were not executed locally. Their existence is not reported as test success.
+- The CMake fixture uses stubbed MojoExec and VOID functions only to permit compile validation. Even if it builds, it cannot validate namespace isolation, actual library loading, handle lifetime, renderer selection, Vulkan custom-driver behavior or Android runtime behavior.
+
+### Regression matrix and unresolved device checks
+
+| Area | Required device/NDK validation |
+|---|---|
+| ABIs | arm64-v8a, armeabi-v7a, x86 and x86_64 where supported by the app/toolchain. |
+| Window lifecycle | Android surface create/update/destroy; pause/resume; background/foreground; resize/rotation; repeated EGL surface recreation; shutdown during surface transition. |
+| Native-window hook | OEM/API compatibility of ANativeWindow_real layout, magic/version checks and query-hook replacement/restoration. |
+| EGL | EGL module selection, GLES client selection, context creation/current, pbuffer/window transitions, swap failure, surface recreation, teardown. |
+| Renderers | LTW translated GLES 3 marker/forward flag, GL4ES and Mesa paths; confirm no visual quality or Minecraft graphics-setting changes. |
+| Vulkan | Android surface creation/presentation; system loader path; custom driver success; custom driver missing/failure must fail closed; teardown after GLFW. |
+| Input | Queue ordering under concurrent producer/consumer, timed waits, wakeups, touch down/move/up/cancel, coordinate conversion, mouse emulation and resize during input. |
+| Keyboard/IME | Hardware key/scancode/modifier/repeat, Unicode, preedit/commit, IME visibility/status and cursor rectangle. |
+| Clipboard/cursor | Null/empty and non-ASCII clipboard values; cursor create/use/destroy/fallback and JNI global-reference lifetime. |
+| Gamepad | Connect/disconnect, direct-buffer capacity/order, button/axis mapping, focus/activity lifecycle and repeated initialization/termination. |
+
+### Independence and handoff
+
+- No code was transferred to void-launcher; no application branch commit was created.
+- No GLFW submodule pin, MojoExec implementation or shared build integration was changed.
+- The 29% independence estimate remains unchanged. A patch published on the coordination branch is not integrated or validated independence.
+- Agent 2 has **not** published an accepted GLFW adapter implementation or delivered a compatible provider backend; its published state remains contract/proposal only.
+- Current coordination artifacts are published on void-team-coordination. The exact final branch HEAD and artifact commit references are recorded in the handoff after verification.
