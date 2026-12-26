@@ -2,139 +2,242 @@
 # Patch: 0003-android-input-queue-and-touch.patch
 # Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
 # Fork snapshot: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
-# Extracted from the preserved audit delta; no runtime-provider migration is included.
+# Reworked queue synchronization: mutex-protected predicate, wake-pending flag, bounded-allocation growth.
 
 diff --git a/src/android_input_queue.c b/src/android_input_queue.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_input_queue.c
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,181 @@
 +//
 +// Created by maks on 11.04.2026.
 +//
 +
++#include <errno.h>
++#include <stdlib.h>
 +#include <string.h>
-+#include <stdatomic.h>
++#include <time.h>
 +
 +#include "android_input_queue.h"
 +
-+bool _input_queue_init(queue_top_t* top) {
-+    top->index = 0;
-+    for(int i = 0; i < 2; i++) top->queues[i].events_total = 0;
-+    if(pthread_mutex_init(&top->wait_mutex, NULL) != 0) return false;
++static bool reserve_event_storage(queue_top_t *top)
++{
++    if (top->count < top->capacity)
++        return true;
++
++    size_t new_capacity = top->capacity == 0 ? 64 : top->capacity * 2;
++    if (new_capacity < top->capacity ||
++        new_capacity > SIZE_MAX / sizeof(input_event_t))
++        return false;
++
++    input_event_t *events = malloc(new_capacity * sizeof(*events));
++    if (events == NULL)
++        return false;
++
++    for (size_t i = 0; i < top->count; ++i)
++        events[i] = top->events[(top->head + i) % top->capacity];
++
++    free(top->events);
++    top->events = events;
++    top->capacity = new_capacity;
++    top->head = 0;
++    return true;
++}
++
++bool _input_queue_init(queue_top_t *top)
++{
++    if (top == NULL)
++        return false;
++
++    memset(top, 0, sizeof(*top));
++    if (pthread_mutex_init(&top->wait_mutex, NULL) != 0)
++        return false;
 +
 +    pthread_condattr_t attr;
-+    if(pthread_condattr_init(&attr) != 0) goto fail;
-+    if(pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0) goto fail2;
++    if (pthread_condattr_init(&attr) != 0)
++        goto fail_mutex;
 +
-+    if(pthread_cond_init(&top->wait_cond, &attr) != 0) goto fail2;
++    if (pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0)
++        goto fail_attr;
++
++    if (pthread_cond_init(&top->wait_cond, &attr) != 0)
++        goto fail_attr;
 +
 +    pthread_condattr_destroy(&attr);
 +    return true;
-+    fail2:
++
++fail_attr:
 +    pthread_condattr_destroy(&attr);
-+    fail:
++fail_mutex:
 +    pthread_mutex_destroy(&top->wait_mutex);
 +    return false;
 +}
 +
-+void _input_queue_destroy(queue_top_t* top) {
-+    pthread_mutex_destroy(&top->wait_mutex);
++void _input_queue_destroy(queue_top_t *top)
++{
++    if (top == NULL)
++        return;
++
++    /* Producers and the event-wait thread must be stopped before destruction. */
++    pthread_mutex_lock(&top->wait_mutex);
++    free(top->events);
++    top->events = NULL;
++    top->capacity = 0;
++    top->head = 0;
++    top->count = 0;
++    pthread_mutex_unlock(&top->wait_mutex);
++
 +    pthread_cond_destroy(&top->wait_cond);
++    pthread_mutex_destroy(&top->wait_mutex);
 +}
 +
-+void _input_queue_wait_unlock(queue_top_t* top) {
-+    pthread_cond_broadcast(&top->wait_cond);
-+}
++bool _input_queue_push(queue_top_t *top, const input_event_t *event)
++{
++    if (top == NULL || event == NULL)
++        return false;
 +
-+void _input_queue_push(queue_top_t* top, input_event_t* event) {
-+    queue_t *current = &top->queues[atomic_load(&top->index)];
-+    uint16_t ev_idx = atomic_fetch_add(&current->events_total, 1);
-+    input_event_t *put_event = &current->events[ev_idx];
-+    memcpy(put_event, event, sizeof(input_event_t));
-+    pthread_cond_broadcast(&top->wait_cond);
-+}
-+
-+void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb) {
-+    // Atomically switch queue 0 to 1 (or 1 to 0) by flipping the bit
-+    queue_t *current = &top->queues[atomic_fetch_xor(&top->index, 0b1)];
-+    for(uint16_t i = 0; i < current->events_total; i++) {
-+        cb(&current->events[i]);
-+    }
-+    current->events_total = 0;
-+}
-+
-+void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout) {
-+    queue_t *current = &top->queues[top->index];
-+    if(current->events_total == 0) {
-+        pthread_mutex_lock(&top->wait_mutex);
-+        pthread_cond_timedwait(&top->wait_cond, &top->wait_mutex, timeout);
++    pthread_mutex_lock(&top->wait_mutex);
++    if (!reserve_event_storage(top))
++    {
 +        pthread_mutex_unlock(&top->wait_mutex);
++        return false;
 +    }
-+    _input_queue_dequeue(top, cb);
++
++    const size_t tail = (top->head + top->count) % top->capacity;
++    top->events[tail] = *event;
++    ++top->count;
++
++    /* The predicate and notification use the same mutex: no lost wakeup. */
++    pthread_cond_signal(&top->wait_cond);
++    pthread_mutex_unlock(&top->wait_mutex);
++    return true;
 +}
 +
-+void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb) {
-+    queue_t *current = &top->queues[top->index];
-+    if(current->events_total == 0) {
++void _input_queue_dequeue(queue_top_t *top, dequeue_callback_t callback)
++{
++    if (top == NULL || callback == NULL)
++        return;
++
++    pthread_mutex_lock(&top->wait_mutex);
++    const size_t batch_count = top->count;
++    pthread_mutex_unlock(&top->wait_mutex);
++
++    /* Run callbacks outside the queue mutex; callbacks may enqueue more events. */
++    for (size_t i = 0; i < batch_count; ++i)
++    {
++        input_event_t event;
++
 +        pthread_mutex_lock(&top->wait_mutex);
-+        pthread_cond_wait(&top->wait_cond, &top->wait_mutex);
++        if (top->count == 0)
++        {
++            pthread_mutex_unlock(&top->wait_mutex);
++            break;
++        }
++
++        event = top->events[top->head];
++        top->head = (top->head + 1) % top->capacity;
++        --top->count;
 +        pthread_mutex_unlock(&top->wait_mutex);
++
++        callback(&event);
 +    }
-+    _input_queue_dequeue(top, cb);
 +}
 +
-
++void _input_queue_wait_unlock(queue_top_t *top)
++{
++    if (top == NULL)
++        return;
++
++    pthread_mutex_lock(&top->wait_mutex);
++    top->wake_pending = true;
++    pthread_cond_broadcast(&top->wait_cond);
++    pthread_mutex_unlock(&top->wait_mutex);
++}
++
++void _input_queue_wait(queue_top_t *top, dequeue_callback_t callback)
++{
++    if (top == NULL || callback == NULL)
++        return;
++
++    pthread_mutex_lock(&top->wait_mutex);
++    while (top->count == 0 && !top->wake_pending)
++    {
++        if (pthread_cond_wait(&top->wait_cond, &top->wait_mutex) != 0)
++            break;
++    }
++    top->wake_pending = false;
++    pthread_mutex_unlock(&top->wait_mutex);
++
++    _input_queue_dequeue(top, callback);
++}
++
++void _input_queue_timedwait(queue_top_t *top, dequeue_callback_t callback,
++                            const struct timespec *timeout)
++{
++    if (top == NULL || callback == NULL || timeout == NULL)
++        return;
++
++    pthread_mutex_lock(&top->wait_mutex);
++    while (top->count == 0 && !top->wake_pending)
++    {
++        const int result = pthread_cond_timedwait(&top->wait_cond,
++                                                  &top->wait_mutex, timeout);
++        if (result == ETIMEDOUT || result != 0)
++            break;
++    }
++    top->wake_pending = false;
++    pthread_mutex_unlock(&top->wait_mutex);
++
++    _input_queue_dequeue(top, callback);
++}
 
 diff --git a/src/android_input_queue.h b/src/android_input_queue.h
 new file mode 100644
 --- /dev/null
 +++ b/src/android_input_queue.h
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,45 @@
 +//
 +// Created by maks on 11.04.2026.
 +//
 +
-+#ifndef POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
-+#define POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
++#ifndef VOID_ANDROID_INPUT_QUEUE_H
++#define VOID_ANDROID_INPUT_QUEUE_H
 +
-+#include <stdint.h>
-+#include <jni.h>
-+#include <pthread.h>
 +#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <pthread.h>
++#include <time.h>
 +
 +typedef struct {
 +    int32_t type;
 +    union {
-+        struct { int32_t glfw_code, code, state, mods; jchar codepoint; } k;
++        struct { int32_t glfw_code, code, state, mods; uint16_t codepoint; } k;
 +        struct { int32_t button, state, mods; } m;
-+        struct { int32_t length, mods; jchar *codepoints; } u;
++        struct { int32_t length, mods; uint16_t *codepoints; } u;
 +        struct { double xscroll, yscroll; } s;
 +    };
 +} input_event_t;
 +
 +typedef struct {
-+    _Atomic uint16_t events_total;
-+    input_event_t events[512];
-+} queue_t;
-+
-+typedef struct {
 +    pthread_mutex_t wait_mutex;
 +    pthread_cond_t wait_cond;
-+    queue_t queues[2];
-+    _Atomic unsigned char index;
++    input_event_t *events;
++    size_t capacity;
++    size_t head;
++    size_t count;
++    bool wake_pending;
 +} queue_top_t;
 +
-+typedef void (*dequeue_callback_t)(input_event_t*);
++typedef void (*dequeue_callback_t)(input_event_t *);
 +
-+bool _input_queue_init(queue_top_t* top);
-+void _input_queue_destroy(queue_top_t* top);
-+void _input_queue_push(queue_top_t* top, input_event_t* event);
-+void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb);
-+void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout);
-+void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb);
-+void _input_queue_wait_unlock(queue_top_t* top);
++bool _input_queue_init(queue_top_t *top);
++void _input_queue_destroy(queue_top_t *top);
++bool _input_queue_push(queue_top_t *top, const input_event_t *event);
++void _input_queue_dequeue(queue_top_t *top, dequeue_callback_t callback);
++void _input_queue_timedwait(queue_top_t *top, dequeue_callback_t callback,
++                            const struct timespec *timeout);
++void _input_queue_wait(queue_top_t *top, dequeue_callback_t callback);
++void _input_queue_wait_unlock(queue_top_t *top);
 +
-+
-+#endif //POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
-
++#endif /* VOID_ANDROID_INPUT_QUEUE_H */
