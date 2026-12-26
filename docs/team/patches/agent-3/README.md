@@ -155,7 +155,7 @@ A local GLFW checkout can be supplied with GLFW_SOURCE_DIR=/path/to/glfw. The so
 The clean-base workflow and compile fixture are committed for reproducible execution when a checkout and NDK are available. No Android compatibility or build success is claimed from the static evidence above.
 
 
-Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md). License/source origins and remaining provenance conditions are listed in [THIRD-PARTY-PROVENANCE.md](THIRD-PARTY-PROVENANCE.md).
+Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md). License/source origins and remaining provenance conditions are listed in [THIRD-PARTY-PROVENANCE.md](THIRD-PARTY-PROVENANCE.md). Safe application, failure behavior and rollback steps are listed in [FAILURE-ROLLBACK.md](FAILURE-ROLLBACK.md).
 
  
 ### Queue regression test commands and results
