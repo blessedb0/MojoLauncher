@@ -62,3 +62,32 @@ Obtain the exact current `mesa-aar` from a known-good build or provide a build a
 ## Android source-build research
 
 See [`ANDROID-BUILD-RESEARCH.md`](ANDROID-BUILD-RESEARCH.md) for the official Meson/NDK build model, the Vulkan-only Turnip example, the inherited EGL/Gallium/Zink compatibility gap, and the gates required before selecting a VOID build configuration.
+
+
+## Deterministic AAR packaging
+
+`tools/package_mesa_aar.py` assembles a candidate AAR from a staged directory containing `<abi>/<library>.so` files. It refuses missing libraries, unsupported ABIs, symlinked library inputs, malformed ELF files, ABI-machine mismatches, missing license files, incomplete provenance, and invalid package names. It writes sorted entries with normalized timestamps and permissions, and embeds a machine-readable build manifest plus license hashes.
+
+Example (only after a real Mesa build has produced and audited these files):
+
+```bash
+python3 tools/package_mesa_aar.py out/mesa-stage out/mesa-void.aar \
+  --abi arm64-v8a \
+  --library libEGL_mesa.so \
+  --library libgallium_dri.so \
+  --license out/mesa-source/LICENSE \
+  --provenance out/mesa-build-provenance.json
+
+python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
+  --require-abi arm64-v8a \
+  --require-library libEGL_mesa.so \
+  --require-library libgallium_dri.so
+```
+
+The example is a packaging interface, not a validated Mesa driver selection. Add `libvulkan_freedreno.so` only if the selected and tested build actually produces it and VOID's runtime loader contract requires it. The provenance JSON must include `mesa_version`, `source_revision`, `ndk_version`, `android_api`, and `meson_options`.
+
+Run both host suites from this directory:
+
+```bash
+python3 -m unittest -v test_inspect_mesa_aar test_package_mesa_aar
+```
