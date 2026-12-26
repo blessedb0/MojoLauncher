@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,144 @@
+@@ -27,10 +27,143 @@
  
  #include "internal.h"
  
@@ -35,8 +35,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +{
 +    void_glfw_loader_result_t result;
 +    void_glfw_loader_config_t config;
-+    void_runtime_vulkan_config_t vulkan;
-+    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
+++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
 +    const char* isolated_egl = getenv("VOID_EGL_ISOLATED_NAMESPACE");
 +    const char* egl_path = getenv("VOID_EGL_LIBRARY_PATH");
 +
@@ -165,7 +164,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    void* module = NULL;
 +    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
 +    void_glfw_loader_result_t result;
-+    if (!g_void_loader_adapter || g_void_vulkan_lease) {
++    if (!g_void_loader_adapter || g_void_vulkan_lease || g_void_vulkan_module) {
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader is not ready or already acquired");
 +        return NULL;
 +    }
@@ -186,7 +185,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    void* module = NULL;
 +    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
 +    void_glfw_loader_result_t result;
-+    if (!g_void_loader_adapter || g_void_egl_lease) {
++    if (!g_void_loader_adapter || g_void_egl_lease || g_void_egl_module) {
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
 +        return NULL;
 +    }
