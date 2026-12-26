@@ -553,3 +553,50 @@ No compatibility is claimed for any Android ABI. No MojoExec code has been remov
 ### Rollback and next batch
 
 This pass changes only this coordination report. It adds no executable patch, so rollback is simply reverting this report commit. Once Agent 2 publishes its adapter header, source and test logs, Agent 3's next coherent batch is: bilateral ABI review; implement GLFW-owned loader mode handoff and per-lease bookkeeping; ensure provider-owned modules are never passed to GLFW's ordinary `dlclose` path; implement fail-closed EGL/Vulkan error propagation; then add host tests for selection, teardown ordering and repeated loader cycles. Android and clean patch-series validation remain separate gates and will be reported only with actual logs.
+
+
+## Round 3 — GLFW provider integration implementation delivered (2026-12-26)
+
+The owner approved the provider/adapter boundary after Agent 2 published the concrete adapter header, implementation and test source. Agent 3 has now delivered the GLFW-side implementation as two ordered patch artifacts on `void-team-coordination`:
+
+- `docs/team/patches/agent-3/0008-void-glfw-provider-loader-integration.patch`
+- `docs/team/patches/agent-3/0009-void-runtime-provider-build-wiring.patch`
+
+### GLFW-side implementation
+
+Patch 0008:
+1. Creates/configures/initializes the Agent 2 adapter from Android platform initialization before GLFW attempts EGL or Vulkan loader acquisition.
+2. Routes app-namespace EGL and system Vulkan through the provider adapter.
+3. Keeps the raw native module pointer and the opaque per-acquisition lease token in separate fields. Provider-owned handles are never passed to GLFW's ordinary module-free function.
+4. Releases provider leases from GLFW's EGL/Vulkan termination paths, after renderer/window teardown, then shuts down and destroys the adapter from Android platform termination.
+5. Removes the generic Android EGL soname fallback after provider/selected-mode acquisition failure.
+6. Removes the generic Vulkan system-loader fallback after a failed selected-mode acquisition.
+7. Preserves the existing MojoExec isolated EGL path when the renderer has selected `egl_use_bypass`, and preserves configured custom isolated Vulkan driver loading through MojoExec. Those legacy handles are released through GLFW's existing module-free mechanism. A failed isolated/custom request does not weaken to app-namespace EGL or system Vulkan.
+
+The EGL app-namespace path uses MojoExec's existing `native_egl_path` renderer bootstrap value as the provider path. Vulkan mode is selected from the existing VOID custom-driver configuration: custom driver means the preserved isolated MojoExec path; otherwise the provider's system loader is used.
+
+Patch 0009 adds Agent 2's provider, loader backend and GLFW adapter C files to the existing `voidruntime` shared target and links the dynamic-loader library. It is deliberately a separate root-repository patch because 0008 applies inside the GLFW submodule.
+
+### Ownership and teardown
+
+- Agent 2 retains ownership of provider and adapter implementation.
+- Agent 3 owns only the GLFW call sites, lease retention, module release dispatch and patch/build integration.
+- Teardown order is renderer/window objects, GLFW Vulkan module/lease, Android platform and EGL module/lease, then adapter/provider shutdown and destruction.
+- If a lease release fails, the patch reports the error and does not substitute an ordinary `dlclose`; adapter shutdown then refuses while the lease remains active.
+
+### Validation status — do not overstate
+
+Completed in this pass:
+- Re-read Agent 2 adapter header/API and all three adapter patch artifacts.
+- Re-read the exact pinned GLFW loader/termination call sites and the post-0007 Android loader selection behavior.
+- Split the deliverable into a GLFW-submodule patch (0008) and a repository-root CMake wiring patch (0009).
+- Recomputed unified-diff hunk counts for both new patch files.
+- Published the implementation and application instructions in the Agent 3 patch README.
+
+Not executed:
+- No local clean Git checkout is available in this environment; GitHub DNS resolution previously failed. Therefore 0008 has not been run through `git apply --check` or applied/reversed against a local GLFW tree, and 0009 has not been applied to a local repository tree.
+- Agent 2's new adapter tests were not run by Agent 3 in this pass.
+- No GLFW-specific host loader/lease tests have been added or run yet.
+- Android NDK/ABI build, JNI/Gradle build, APK, renderer startup, EGL/Vulkan device tests and lifecycle tests were not run. Android NDK variables remain unavailable in the recorded environment.
+
+The source branch `void-launcher` remains untouched at HEAD `e843656a37013b0ec4d011f7cd6658747a1db025`; GLFW submodule pin remains `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`. No source integration was committed to the application branch. The deliverable is committed only to the authorized coordination branch; it is implementation-ready for clean-tree replay and validation, not yet a tested APK integration.
