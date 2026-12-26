@@ -268,10 +268,38 @@ class PatchParserTests(unittest.TestCase):
             parse_patch(sample, "duplicate")
 
 
+
+    def test_incomplete_hunk_empty_line_rejected(self) -> None:
+        sample = (
+            f"# Base: glfw/glfw {BASE}\\n"
+            "diff --git a/a b/a\\n@@ -1,2 +1,2 @@\\n one\\n\\n"
+        )
+        with self.assertRaisesRegex(ValueError, "empty line inside an incomplete hunk"):
+            parse_patch(sample, "empty-hunk")
+
+    def test_binary_patch_rejected(self) -> None:
+        sample = (
+            f"# Base: glfw/glfw {BASE}\\n"
+            "diff --git a/a b/a\\nGIT binary patch\\n"
+        )
+        with self.assertRaisesRegex(ValueError, "binary patches are not supported"):
+            parse_patch(sample, "binary")
+
+    def test_complete_hunk_separator_accepted(self) -> None:
+        sample = (
+            f"# Base: glfw/glfw {BASE}\\n"
+            "diff --git a/a b/a\\n@@ -1 +1 @@\\n-old\\n+new\\n\\n"
+            "diff --git a/b b/b\\n@@ -0,0 +1 @@\\n+added\\n"
+        )
+        info = parse_patch(sample, "separator")
+        self.assertEqual(info.paths, ["a", "b"])
+        self.assertEqual(info.hunk_count, 2)
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--patch-dir", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--self-test-only", action="store_true")
     args = parser.parse_args()
 
     if args.self_test:
@@ -279,6 +307,8 @@ def main() -> int:
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         if not result.wasSuccessful():
             return 1
+        if args.self_test_only:
+            return 0
 
     try:
         for note in verify_series(args.patch_dir):
