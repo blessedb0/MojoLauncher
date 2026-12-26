@@ -14,7 +14,7 @@ import git.artdeell.mojo.awt.AWTActivity;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.profcompat.ProfileWatcher;
+
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.modding.optifine.OFDownloadPageScraper;
@@ -91,7 +91,7 @@ public class VoidInstanceInstaller implements ContextExecutorTask {
         VoidInstanceInstaller lastInstaller = JSONUtils.readFromFile(sLastInstallInfo, VoidInstanceInstaller.class);
         boolean ignored = lastInstaller.installerJar().delete();
         if(!sLastInstallInfo.delete()) throw new IOException("Failed to delete mod installer info");
-        String targetVersionId = ProfileWatcher.consumePendingVersion(assetManager);
+        String targetVersionId = VoidProfileWatcher.consumePendingVersion(assetManager);
         if(targetVersionId == null) return;
         for(Instance instance : VoidApplication.getInstance().getInstanceRepository().loadAllInstances()) {
             if(!lastInstaller.equals(instance.installer)) continue;
@@ -150,7 +150,7 @@ public class VoidInstanceInstaller implements ContextExecutorTask {
     @Override
     public void executeWithActivity(Activity activity) {
         try {
-            ProfileWatcher.installDefaultProfiles(activity.getAssets());
+            VoidProfileWatcher.installDefaultProfiles(activity.getAssets());
             writeLastInstaller();
         }catch (Exception e) {
             Tools.showError(activity, e);

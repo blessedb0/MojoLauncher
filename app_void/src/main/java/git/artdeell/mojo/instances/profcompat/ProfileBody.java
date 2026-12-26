@@ -1,6 +1,6 @@
 package git.artdeell.mojo.instances.profcompat;
 
-public class ProfileBody {
-    public String name;
-    public String lastVersionId;
+/** Compatibility model retained for older callers. */
+@Deprecated
+public class ProfileBody extends git.artdeell.voidlauncher.instances.install.VoidProfileWatcher.ProfileBody {
 }

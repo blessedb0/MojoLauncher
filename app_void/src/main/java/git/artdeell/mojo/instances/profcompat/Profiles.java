@@ -1,8 +1,6 @@
 package git.artdeell.mojo.instances.profcompat;
 
-import java.util.Map;
-
-public class Profiles {
-    public Map<String,ProfileBody> profiles;
-    @SuppressWarnings("unused") public String selectedProfile;
+/** Compatibility model retained for older callers. */
+@Deprecated
+public class Profiles extends git.artdeell.voidlauncher.instances.install.VoidProfileWatcher.Profiles {
 }
