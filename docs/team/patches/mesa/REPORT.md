@@ -53,3 +53,41 @@ Validation:
 Keep the existing Mojo-hosted artifact download unchanged for now. Do not remove the `Get Mesa` step and do not change the Gradle dependency or package naming until a VOID-built candidate has been inspected and validated.
 
 Next: inspect the exact current AAR, record its ABI/library/SONAME/dependency matrix, then create a pinned upstream-source build recipe and deterministic AAR packager.
+
+## Continued recovery — 2026-12-26
+
+### Additional repository discovery
+
+GitHub repository search found a public repository named `Log4Java/mesa-unified2`. It is a fork of `MojoLauncher/mesaunified-packager`, not an accessible mirror of the former `MojoLauncher/mesa-unified2` build branch. Its only branch is `master`; it has no `mojo/26.3` branch and no successful workflow run corresponding to that branch.
+
+The packager source contains only AAR assembly scripts. `create_aar.sh` expects prebuilt archives named `mesa-arm64`, `mesa-armv7`, `mesa-x86_64`, and `mesa-x86` in an externally supplied package directory. It does not build Mesa or establish the source revision, patches, Meson options, NDK, or toolchain provenance. This is not enough to reproduce the original binary package.
+
+Two Actions artifacts named `mesa-aar` are exposed by the public fork:
+- Artifact `11452222378`, ZIP SHA-256 `9f2d5de438d2d14ca0ea79fa75af61eb53718077717eff0613a87fc904142527`.
+- Artifact `11452661729`, ZIP SHA-256 `c5b0ce6ef3b17c928ce026152d9cac6ea1bd2b83767d397e35b82d2cf3607bec`.
+
+Both were downloaded and inspected. They are not the original Mesa payload:
+- The first contains a 2,786-byte AAR with only two 24-byte `libsoftpipe.so` placeholder files (arm64-v8a and armeabi-v7a). Both fail ELF validation. It has no `libEGL_mesa.so`.
+- The second contains a 2,072-byte AAR with empty ABI directories and no shared libraries.
+- Neither contains the expected built-in Mesa EGL or Freedreno Vulkan libraries.
+- The public fork's artifacts therefore must not be used as a replacement or treated as proof of original package contents.
+
+A repository code search also found historical launcher workflows which explicitly used `continue-on-error: true` for the Mesa artifact download. This explains how an APK workflow could succeed while Mesa download failed. The current VOID workflow no longer marks this step non-fatal, so its present 404 is now a hard build failure. The 404 is not evidence that Mesa itself is unavailable upstream; it is evidence that the configured repository/branch/workflow tuple cannot currently be resolved by the action.
+
+### Inspector hardening and tests
+
+Intended/changed paths in this batch:
+- `docs/team/patches/mesa/tools/inspect_mesa_aar.py`: strengthen archive path/duplicate checks, validate ELF magic, compare machine labels exactly, capture AAR metadata/license paths, and verify required libraries for every explicitly required ABI.
+- `docs/team/patches/mesa/tools/test_inspect_mesa_aar.py`: add executable host tests for valid ELF/SONAME, per-ABI library requirements, malformed/empty ELF, architecture mismatch, nested library paths, duplicate ZIP members, and unsafe ZIP paths.
+- `docs/team/patches/mesa/README.md`: update tool usage and tested scope.
+- `docs/team/patches/mesa/REPORT.md`: record findings, validation, and limits.
+
+Validation run locally with Python 3.13.5, GCC/cc and GNU readelf:
+- `python3 -m py_compile inspect_mesa_aar.py test_inspect_mesa_aar.py`: passed.
+- `python3 -m unittest -v test_inspect_mesa_aar`: 7 tests passed.
+- The inspector was run against both recovered public-fork AARs. Both correctly failed the required `arm64-v8a/libEGL_mesa.so` assertion; the first also correctly rejected the 24-byte invalid ELF placeholders.
+- These are host structural tests only. They do not constitute Mesa compilation, Android ABI validation, APK packaging validation, or device runtime validation.
+
+### Current boundary
+
+The original `MojoLauncher/mesa-unified2` repository/ref remains inaccessible through the connected GitHub API (404). The public `Log4Java/mesa-unified2` fork is a packager-only fork with placeholder artifacts and no original build branch. No actual original `mesa-aar` bytes or exact binary build recipe have been recovered. Do not change the production workflow or replace the AAR until a real, reproducible candidate is built and validated.
