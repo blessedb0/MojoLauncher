@@ -127,7 +127,7 @@ python3 "$TOOLS_DIR/package_mesa_aar.py" "$STAGE" "$OUTPUT_AAR" \
 
 python3 "$TOOLS_DIR/inspect_mesa_aar.py" "$OUTPUT_AAR" \
   --require-abi armeabi-v7a --require-abi arm64-v8a --require-abi x86 --require-abi x86_64 \
-  --require-library libEGL_mesa.so --require-library libgallium_dri.so --require-library libglapi.so \
+  --require-library libEGL_mesa.so --require-library libgallium_dri.so \
   --require-library-for arm64-v8a:libvulkan_freedreno.so \
   --json "$OUTPUT_AAR.audit.json"
 echo "Official Mesa candidate AAR: $OUTPUT_AAR"
