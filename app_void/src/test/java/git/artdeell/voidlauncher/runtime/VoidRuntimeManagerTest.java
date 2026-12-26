@@ -91,9 +91,9 @@ public class VoidRuntimeManagerTest {
                 }
             });
         }
-        for (Thread worker : workers) workers[worker].start();
+        for (Thread worker : workers) worker.start();
         start.countDown();
-        for (Thread worker : workers) workers[worker].join();
+        for (Thread worker : workers) worker.join();
 
         if (failure.get() != null) {
             throw new AssertionError("Concurrent runtime metadata access failed", failure.get());
