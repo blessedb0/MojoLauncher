@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,151 @@
+@@ -27,10 +27,154 @@
  
  #include "internal.h"
  
@@ -20,6 +20,10 @@ diff --git a/src/android_init.c b/src/android_init.c
  #include <mojoexec.h>
 +#include "void_glfw_loader_adapter.h"
 +#include "void_runtime_vulkan_config.h"
++
++/* Existing renderer bootstrap state owned by MojoExec. */
++extern bool egl_use_bypass;
++extern char* native_egl_path;
  
 +/*
 + * GLFW owns the borrowed module pointers; the VOID adapter owns provider
@@ -38,7 +42,6 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    void_glfw_loader_result_t result;
 +    void_glfw_loader_config_t config;
 +    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
-+    const char* egl_path = getenv("VOID_EGL_LIBRARY_PATH");
 +
 +    if (g_void_loader_adapter)
 +        return GLFW_TRUE;
@@ -52,7 +55,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    /* Isolated EGL and custom Vulkan remain explicit MojoExec-owned paths. */
 +    config.egl_mode = VOID_GLFW_EGL_APP_NAMESPACE;
 +    config.vulkan_mode = VOID_GLFW_VULKAN_SYSTEM_LOADER;
-+    config.egl_library_path = egl_path;
++    config.egl_library_path = native_egl_path;
 
 +    result = void_glfw_loader_adapter_configure(g_void_loader_adapter, &config);
 +    if (result != VOID_GLFW_LOADER_OK)
@@ -163,7 +166,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  //////////////////////////////////////////////////////////////////////////
  //////                       GLFW platform API                      //////
  //////////////////////////////////////////////////////////////////////////
-@@ -125,27 +229,86 @@ extern GLFWbool android_init_window(void);
+@@ -125,27 +229,85 @@ extern GLFWbool android_init_window(void);
  extern void android_destroy_window(void);
  extern void android_notify_init();
  
@@ -212,8 +215,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    }
 +    /* Explicit isolated EGL remains MojoExec-owned; failed isolation never
 +       falls back to the app namespace provider or a generic soname. */
-+    const char* isolated_egl = getenv("VOID_EGL_ISOLATED_NAMESPACE");
-+    if (isolated_egl && strcmp(isolated_egl, "1") == 0) {
++    if (egl_use_bypass) {
 +        module = mojoexec_acq_egl_handle();
 +        if (!module) {
 +            _glfwInputError(GLFW_API_UNAVAILABLE,
