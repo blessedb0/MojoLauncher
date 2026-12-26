@@ -42,11 +42,19 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Void"
+                    android:text="VOID"
                     android:textColor="#FFFFFF"
-                    android:textSize="22sp"
+                    android:textSize="20sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.12" />
+                    android:letterSpacing="0.16" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="MINECRAFT JAVA"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="9sp"
+                    android:letterSpacing="0.18" />
             </LinearLayout>
         </LinearLayout>
 
@@ -76,9 +84,12 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/void_nav_home"
             android:gravity="center_vertical"
             android:paddingStart="14dp"
-            android:background="@drawable/void_nav_selected">
+            android:background="@drawable/void_nav_item">
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
@@ -99,9 +110,12 @@
             android:layout_height="46dp"
             android:layout_marginTop="7dp"
             android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/void_nav_store"
             android:gravity="center_vertical"
             android:paddingStart="14dp"
-            android:background="@android:color/transparent">
+            android:background="@drawable/void_nav_item">
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
@@ -121,9 +135,12 @@
             android:layout_height="46dp"
             android:layout_marginTop="7dp"
             android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/void_manage_instances"
             android:gravity="center_vertical"
             android:paddingStart="14dp"
-            android:background="@android:color/transparent">
+            android:background="@drawable/void_nav_item">
             <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/void_ic_instances" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/void_manage_instances" android:textColor="#BDBDBD" android:textSize="14sp" />
         </LinearLayout>
@@ -133,9 +150,12 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/mcl_option_customcontrol"
             android:gravity="center_vertical"
             android:paddingStart="14dp"
-            android:background="@android:color/transparent">
+            android:background="@drawable/void_nav_item">
             <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/void_ic_controls" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/mcl_option_customcontrol" android:textColor="#BDBDBD" android:textSize="14sp" />
         </LinearLayout>
@@ -145,9 +165,12 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:orientation="horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/preference_category_main_categories"
             android:gravity="center_vertical"
             android:paddingStart="14dp"
-            android:background="@android:color/transparent">
+            android:background="@drawable/void_nav_item">
             <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/void_ic_settings" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:text="@string/preference_category_main_categories" android:textColor="#BDBDBD" android:textSize="14sp" />
         </LinearLayout>
@@ -171,7 +194,7 @@
             android:id="@+id/account_spinner"
             android:layout_width="0dp"
             android:layout_height="38dp"
-            android:background="@android:color/transparent"
+            android:background="@drawable/void_nav_item"
             android:dropDownWidth="wrap_content"
             android:dropDownVerticalOffset="40dp"
             app:layout_constraintStart_toStartOf="parent"

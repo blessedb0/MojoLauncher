@@ -31,10 +31,6 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
                 R.drawable.void_menu_card);
     }
 
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         mVisibilityUpdater = this::updateVisibility;
