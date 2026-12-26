@@ -25,7 +25,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 | 0002 | src/android_egl_context_hook.h | New | 1 | Declares Android EGL surface-management, swap-attention and loader hooks. |
 | 0002 | src/android_window.c | New | 1 | Implements Android window lifecycle, ANativeWindow ownership, surface callbacks, input dispatch, touch/mouse, keyboard/IME, clipboard/cursor and Android Vulkan surface support. Later correctness hardening adds Unicode payload cleanup on enqueue failure and teardown, fixes UTF-16 allocation sizing, protects cursor coordinates with a mutex, and atomically consumes update flags to avoid lost notifications; forced-GLES state reads are replaced by VOID process configuration in patch 0007. |
 | 0002 | src/android_window_hook.c | New | 1 | Implements the native-window query/prerotation hook; the AOSP-derived declarations now carry an explicit Apache-2.0 attribution/SPDX notice. Its private native-window layout assumptions remain device/API/OEM-sensitive. |
-| 0003 | src/android_input_queue.c | New | 1 | Replaces the inherited dual-buffer/atomic queue with a mutex-protected dynamically growing FIFO; producer notification and wait predicates share the mutex, a persistent wake flag preserves eventless notifications, callbacks run outside the lock, and pending payloads are drained through a destructor callback. |
+| 0003 | src/android_input_queue.c | New | 1 | Replaces the inherited dual-buffer/atomic queue with a mutex-protected dynamically growing FIFO capped at 65,536 events; producer notification and wait predicates share the mutex, a persistent wake flag preserves eventless notifications, callbacks run outside the lock, and pending payloads are drained through a destructor callback. |
 | 0003 | src/android_input_queue.h | New | 1 | Declares the dynamic FIFO state, wake-pending flag and queue operations without a JNI header dependency. The inherited Pojav-labelled include guard is removed as part of the owned queue rewrite, not counted as independent functionality. |
 | 0004 | jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/FallbackCursorDrawable.java | New | 1 | Provides a fallback Android cursor drawable. |
 | 0004 | jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFW.java | New | 1 | Implements the Java-side static/native bridge for surface lifecycle, raw keys, cursor, clipboard and gamepad callbacks/buffers. |
@@ -62,7 +62,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 
 - Android platform registration and the Java JNI module remain present.
 - ANativeWindow creation/ownership, surface create/update/destroy callbacks, pause/resume handling and EGL surface recreation remain in the Android backend.
-- Android input queue FIFO ordering, dynamic growth, producer wakeups, eventless wakeups, timed waits and pending-payload cleanup are now covered by six host regression tests; touch/mouse translation remains in android_window.c.
+- Android input queue FIFO ordering, dynamic growth, producer wakeups, eventless wakeups, timed waits and pending-payload cleanup are now covered by seven host regression tests; touch/mouse translation remains in android_window.c.
 - Keyboard/scancode/raw-key, Unicode/IME/preedit, clipboard and cursor bridge paths remain.
 - Physical gamepad initialization, direct-buffer contract, connection notifications and mapping remain.
 - Android Vulkan surface creation/presentation and EGL loader/context/surface hooks remain.
@@ -93,7 +93,7 @@ The revised queue uses one dynamically growing ring protected by wait_mutex. Enq
 
 The Java bulk-Unicode bridge now allocates using sizeof(*codepoints), checks allocation failure before GetStringRegion, and the enqueue wrapper frees the transferred buffer if the queue cannot grow.
 
-Host regression suite: six tests cover FIFO ordering and growth to 4096 events, four concurrent producers with per-producer FIFO, producer wakeup, eventless wakeup, preposted wakeup and timed wait, and pending payload cleanup during destruction.
+Host regression suite: six tests cover FIFO ordering and growth to 4096 events, hard-cap rejection at 65,536 events, four concurrent producers with per-producer FIFO, producer wakeup, eventless wakeup, preposted wakeup and timed wait, and pending payload cleanup during destruction.
 
 Actual results:
 - GCC 14.2, strict warnings: 6 tests passed.
