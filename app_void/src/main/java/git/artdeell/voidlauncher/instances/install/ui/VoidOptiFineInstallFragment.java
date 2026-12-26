@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.install.ui;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -18,9 +18,9 @@ import git.artdeell.mojo.modding.optifine.OptiFineVersionListAdapter;
 import java.io.File;
 import java.io.IOException;
 
-public class OptiFineInstallFragment extends ModVersionListFragment<OptiFineUtils.OptiFineVersions> {
-    public static final String TAG = "OptiFineInstallFragment";
-    public OptiFineInstallFragment() {
+public class VoidOptiFineInstallFragment extends VoidModVersionListFragment<OptiFineUtils.OptiFineVersions> {
+    public static final String TAG = "VoidOptiFineInstallFragment";
+    public VoidOptiFineInstallFragment() {
         super(TAG);
     }
     @Override

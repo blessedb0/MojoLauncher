@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.install.ui;
 
 import android.content.Context;
 
@@ -8,9 +8,9 @@ import git.artdeell.mojo.modding.forge.ForgelikeUtils;
 
 import git.artdeell.mojo.R;
 
-public class NeoforgeInstallFragment extends ForgelikeInstallFragment {
-    public static final String TAG = "NeoforgeInstallFragment";
-    public NeoforgeInstallFragment() {
+public class VoidNeoforgeInstallFragment extends ForgelikeInstallFragment {
+    public static final String TAG = "VoidNeoforgeInstallFragment";
+    public VoidNeoforgeInstallFragment() {
         super(ForgelikeUtils.NEOFORGE_UTILS, TAG);
     }
 

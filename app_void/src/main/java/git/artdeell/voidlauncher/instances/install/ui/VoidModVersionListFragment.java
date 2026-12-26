@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.install.ui;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -24,14 +24,14 @@ import git.artdeell.mojo.modding.ModloaderListenerProxy;
 import java.io.File;
 import java.io.IOException;
 
-public abstract class ModVersionListFragment<T> extends Fragment implements Runnable, View.OnClickListener, ExpandableListView.OnChildClickListener, ModloaderDownloadListener {
+public abstract class VoidModVersionListFragment<T> extends Fragment implements Runnable, View.OnClickListener, ExpandableListView.OnChildClickListener, ModloaderDownloadListener {
     private final String mExtraTag;
     private ExpandableListView mExpandableListView;
     private ProgressBar mProgressBar;
     private LayoutInflater mInflater;
     private View mRetryView;
 
-    public ModVersionListFragment(String mFragmentTag) {
+    public VoidModVersionListFragment(String mFragmentTag) {
         super(R.layout.fragment_mod_version_list);
         this.mExtraTag = mFragmentTag + "_proxy";
     }

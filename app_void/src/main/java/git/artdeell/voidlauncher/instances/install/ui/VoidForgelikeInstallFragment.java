@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.install.ui;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -16,9 +16,9 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-public abstract class ForgelikeInstallFragment extends ModVersionListFragment<List<String>> {
+public abstract class VoidForgelikeInstallFragment extends ModVersionListFragment<List<String>> {
     private final ForgelikeUtils mUtils;
-    public ForgelikeInstallFragment(ForgelikeUtils utils, String mFragmentTag) {
+    public VoidForgelikeInstallFragment(ForgelikeUtils utils, String mFragmentTag) {
         super(mFragmentTag);
         this.mUtils = utils;
     }

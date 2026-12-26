@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.install.ui;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -13,10 +13,10 @@ import git.artdeell.mojo.modding.ModloaderListenerProxy;
 import java.io.File;
 import java.io.IOException;
 
-public class BTAInstallFragment extends ModVersionListFragment<BTAUtils.BTAVersionList> {
-    public static final String TAG = "BTAInstallFragment";
+public class VoidBTAInstallFragment extends ModVersionListFragment<BTAUtils.BTAVersionList> {
+    public static final String TAG = "VoidBTAInstallFragment";
 
-    public BTAInstallFragment() {
+    public VoidBTAInstallFragment() {
         super(TAG);
     }
 
