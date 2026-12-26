@@ -38,6 +38,8 @@ REQUIRED = {
         "VOID_GLES_VERSION",
         "if (!_input_queue_push(&input_queue, ev)",
         "free(ev->u.codepoints)",
+        "android_discard_event",
+        "_input_queue_destroy(&input_queue, android_discard_event)",
         "sizeof(*codepoints)",
     ),
     "src/android_input_queue.c": (
@@ -52,6 +54,7 @@ REQUIRED = {
         "input_event_t *events",
         "size_t capacity",
         "bool wake_pending",
+        "dequeue_callback_t discard_callback",
     ),
     "src/android_input_queue.c": (
         "reserve_event_storage",
@@ -163,13 +166,16 @@ def verify_queue_semantics(source: Path) -> list[str]:
     dequeue = _function_body(queue_c, "_input_queue_dequeue")
     if dequeue.find("pthread_mutex_unlock") < 0 or dequeue.find("callback(&event)") < dequeue.rfind("pthread_mutex_unlock"):
         raise ValueError("_input_queue_dequeue: callback must execute outside the queue mutex")
+    destroy = _function_body(queue_c, "_input_queue_destroy")
+    if "discard_callback(&event)" not in destroy or destroy.find("pthread_mutex_unlock") > destroy.find("discard_callback(&event)"):
+        raise ValueError("_input_queue_destroy: pending payload cleanup must run outside the queue mutex")
     if "events[512]" in queue_h or "_Atomic" in queue_h or "atomic_fetch_add" in queue_c:
         raise ValueError("input queue still contains the fixed/atomic buffer implementation")
     if "SIZE_MAX / sizeof(input_event_t)" not in queue_c or "malloc(new_capacity * sizeof(*events))" not in queue_c:
         raise ValueError("input queue growth is missing allocation-overflow protection")
     return [
         "input queue producer, wait and wake predicates are mutex-coordinated",
-        "input queue preserves callback execution outside the mutex and grows with overflow checks",
+        "input queue preserves callback execution outside the mutex, grows with overflow checks and discards queued payloads safely",
     ]
 
 
