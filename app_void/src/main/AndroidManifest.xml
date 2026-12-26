@@ -113,7 +113,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".game.GameActivity"
+            android:name="git.artdeell.voidlauncher.game.ui.VoidGameActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
             android:launchMode="singleTop"
             android:process=":game"
