@@ -31,10 +31,10 @@ public class LauncherPreferenceMiscellaneousFragment extends VoidPreferenceFragm
     private final ActivityResultLauncher<Uri> mMigrateLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocumentTree(), (uri) -> {
                 if(uri != null) {
-                    new AlertDialog.Builder(getLauncherActivity())
+                    new AlertDialog.Builder(requireActivity())
                             .setTitle(R.string.migration_progress_warning_title)
                             .setMessage(R.string.migration_progress_warning_summary)
-                            .setPositiveButton(android.R.string.ok, (d, w) -> new DataMigrator(getLauncherActivity(), uri).migrateData())
+                            .setPositiveButton(android.R.string.ok, (d, w) -> new DataMigrator(requireActivity(), uri).migrateData())
                             .setNegativeButton(android.R.string.cancel, null)
                             .show();
                 }
@@ -57,7 +57,7 @@ public class LauncherPreferenceMiscellaneousFragment extends VoidPreferenceFragm
     }
 
     private void updateVisibility(){
-        requirePreference("microphoneAccessRequest").setVisible(!getLauncherActivity().checkForPermissionRationale(33, Manifest.permission.RECORD_AUDIO));
+        requirePreference("microphoneAccessRequest").setVisible(!getPreferenceHost().checkForPermissionRationale(33, Manifest.permission.RECORD_AUDIO));
         requirePreference("clearMetadataCache").setVisible(new File(Tools.DIR_CACHE, "string_cache").exists());
     }
 
@@ -86,11 +86,11 @@ public class LauncherPreferenceMiscellaneousFragment extends VoidPreferenceFragm
                 try {
                     FileUtils.deleteDirectory(new File(Tools.DIR_CACHE, "string_cache"));
                 } catch (IOException e) {
-                    Tools.showErrorRemote(getLauncherActivity(), R.string.preference_metadata_clear_fail, e);
+                    Tools.showErrorRemote(requireActivity(), R.string.preference_metadata_clear_fail, e);
                     return;
                 }
                 Tools.runOnUiThread(() -> {
-                    Toast.makeText(getLauncherActivity(), R.string.preference_metadata_clear_complete, Toast.LENGTH_LONG).show();
+                    Toast.makeText(requireActivity(), R.string.preference_metadata_clear_complete, Toast.LENGTH_LONG).show();
                     updateVisibility();
                 });
             });

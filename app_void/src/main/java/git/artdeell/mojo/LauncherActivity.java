@@ -295,6 +295,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         return Build.VERSION.SDK_INT < minApi ||
                 ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_DENIED;
     }
+    @Override
     public boolean checkForPermissionRationale(int minApi, final String permission) {
         return checkForPermission(minApi, permission) || ActivityCompat.shouldShowRequestPermissionRationale(this, permission);
     }

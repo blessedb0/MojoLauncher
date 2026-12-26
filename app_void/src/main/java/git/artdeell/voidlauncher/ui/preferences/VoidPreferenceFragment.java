@@ -39,8 +39,12 @@ public class VoidPreferenceFragment extends PreferenceFragmentCompat implements 
 
     private void updateVisibility() {
         Activity activity = getActivity();
-        boolean permissionGranted = activity instanceof VoidPreferenceHost
-                && ((VoidPreferenceHost) activity).checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS);
+        if (!(activity instanceof VoidPreferenceHost)) {
+            requirePreference("notification_permission_request").setVisible(false);
+            return;
+        }
+        boolean permissionGranted = ((VoidPreferenceHost) activity)
+                .checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS);
         requirePreference("notification_permission_request").setVisible(!permissionGranted);
     }
 
@@ -73,6 +77,12 @@ public class VoidPreferenceFragment extends PreferenceFragmentCompat implements 
 
     @Override public void onSharedPreferenceChanged(SharedPreferences p, String s) {
         LauncherPreferences.loadPreferences(getContext());
+    }
+
+    protected VoidPreferenceHost getPreferenceHost() {
+        Activity activity = requireActivity();
+        if (activity instanceof VoidPreferenceHost) return (VoidPreferenceHost) activity;
+        throw new IllegalStateException("The hosting activity must implement VoidPreferenceHost");
     }
 
     protected Preference requirePreference(CharSequence key) {
