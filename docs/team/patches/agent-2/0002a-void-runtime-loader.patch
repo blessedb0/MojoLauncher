@@ -231,3 +231,5 @@ index 38dece5934773b653394736842b4b87d417d2d6a..74e91007cf401ff036d4bae32479cda5
 +            (driver_search_path != NULL && driver_search_path[0] != '\0') ||
 +            (qgl_config_path != NULL && qgl_config_path[0] != '\0'))
              return VOID_RUNTIME_ERROR_INVALID_ARGUMENT;
+     } else if (mode == VOID_RUNTIME_VULKAN_CUSTOM_DRIVER_ISOLATED) {
+         required_capability = VOID_RUNTIME_CAP_VULKAN_CUSTOM_DRIVER_ISOLATED;
