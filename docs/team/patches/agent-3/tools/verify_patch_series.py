@@ -138,7 +138,7 @@ def _diff_sections(text: str, label: str) -> dict[str, str]:
                 sections[current_path] = "\n".join(current_lines).rstrip()
             match = re.fullmatch(r"diff --git a/(.+) b/(.+)", line)
             if match is None or match.group(1) != match.group(2):
-                raise ValueError(f"${label}: malformed or renamed diff header")
+                raise ValueError(f"{label}: malformed or renamed diff header")
             current_path = match.group(1)
             current_lines = [line]
         elif current_path is not None:
@@ -146,7 +146,7 @@ def _diff_sections(text: str, label: str) -> dict[str, str]:
     if current_path is not None:
         sections[current_path] = "\n".join(current_lines).rstrip()
     if len(sections) == 0:
-        raise ValueError(f"${label}: no diff sections found")
+        raise ValueError(f"{label}: no diff sections found")
     return sections
 
 
@@ -183,7 +183,7 @@ def verify_series(patch_dir: Path) -> list[str]:
     audit_sections = _diff_sections((patch_dir / AUDIT_PATCH).read_text(encoding="utf-8"), AUDIT_PATCH)
     for path in sorted(set(core_paths) - REWORKED_CORE_PATHS):
         if _normalized_section(core_sections[path]) != _normalized_section(audit_sections[path]):
-            raise ValueError(f"${path}: differs unexpectedly from audit snapshot")
+            raise ValueError(f"{path}: differs unexpectedly from audit snapshot")
     rework_markers = {
         "src/android_window.c": ("android_discard_event", "_input_queue_push(&input_queue, ev)", "sizeof(*codepoints)"),
         "src/android_input_queue.c": ("reserve_event_storage", "pthread_mutex_lock", "wake_pending", "discard_callback(&event)"),
@@ -193,7 +193,7 @@ def verify_series(patch_dir: Path) -> list[str]:
         section = core_sections.get(path, "")
         missing = [marker for marker in markers if marker not in section]
         if missing:
-            raise ValueError(f"${path}: expected correctness rework is missing markers {missing}")
+            raise ValueError(f"{path}: expected correctness rework is missing markers {missing}")
     notes.append("34/37 core file sections match the audit snapshot; 3 documented queue/window sections contain targeted correctness fixes")
 
     state = parse_patch((patch_dir / STATE_PATCH).read_text(encoding="utf-8"), STATE_PATCH)
