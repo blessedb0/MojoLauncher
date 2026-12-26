@@ -230,7 +230,7 @@ Agent 2's current report confirms that namespace-required EGL preparation and cu
 - No clean-tree equivalence comparison against fork revision `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`.
 - No CMake configure, compiler, NDK, ABI, JNI packaging, APK or device test.
 - No runtime-provider or MojoExec migration.
-- The patches are a draft extraction from the audit delta, not yet a fully reviewed clean-room VOID implementation. They preserve inherited code and dependencies; additional provenance review and application validation are required before integration.
+- The patches are a fork-derived Android backend with targeted VOID correctness changes, not a clean-room VOID implementation. File-level provenance review is documented; application validation and the remaining Java/AOSP provenance confirmations are required before integration.
 
 ### Current boundaries and status
 
