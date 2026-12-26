@@ -115,9 +115,9 @@ test -f "$LIBDRM_SOURCE/meson.build"
 
 DRM_BUILD="$ABI_WORK/libdrm-build"
 DRM_INSTALL="$ABI_WORK/libdrm-install"
-meson setup "$DRM_BUILD" "$LIBDRM_SOURCE" \\
-  --cross-file "$CROSS_FILE" --prefix / --libdir lib \\
-  --buildtype release --default-library static --auto-features disabled \\
+meson setup "$DRM_BUILD" "$LIBDRM_SOURCE" \
+  --cross-file "$CROSS_FILE" --prefix / --libdir lib \
+  --buildtype release --default-library static --auto-features disabled \
   -Dtests=false -Dudev=false
 meson compile -C "$DRM_BUILD" -j "$BUILD_JOBS"
 meson install -C "$DRM_BUILD" --destdir "$DRM_INSTALL" --no-rebuild
