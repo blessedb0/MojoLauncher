@@ -600,3 +600,10 @@ Not executed:
 - Android NDK/ABI build, JNI/Gradle build, APK, renderer startup, EGL/Vulkan device tests and lifecycle tests were not run. Android NDK variables remain unavailable in the recorded environment.
 
 The source branch `void-launcher` remains untouched at HEAD `e843656a37013b0ec4d011f7cd6658747a1db025`; GLFW submodule pin remains `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`. No source integration was committed to the application branch. The deliverable is committed only to the authorized coordination branch; it is implementation-ready for clean-tree replay and validation, not yet a tested APK integration.
+
+
+### Final patch integrity check
+
+After aligning patch 0008's Android initialization hunk to the actual post-0007 source (including the existing VOID Vulkan-config include and custom-driver guard), the patch files were parsed again. Patch 0008 contains 8 unified-diff hunks and patch 0009 contains 1; all declared old/new hunk lengths match their bodies, and no unprefixed lines remain inside the hunks. This is a patch-format integrity check only, not a substitute for `git apply --check` against the exact clean trees.
+
+Final coordination-branch HEAD at this report update: `9411d92389b432f55628c078657001974c7f4011`. The application branch remains `e843656a37013b0ec4d011f7cd6658747a1db025`.
