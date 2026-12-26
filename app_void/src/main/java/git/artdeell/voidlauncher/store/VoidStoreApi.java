@@ -1,5 +1,7 @@
-package git.artdeell.mojo.modding.modpacks.api;
+package git.artdeell.voidlauncher.store;
 
+import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
+import git.artdeell.mojo.modding.modpacks.api.ModrinthApi;
 import git.artdeell.mojo.modding.modpacks.api.modloader.LoaderInstaller;
 import git.artdeell.mojo.modding.modpacks.models.ModDetail;
 import git.artdeell.mojo.modding.modpacks.models.ModItem;
@@ -10,39 +12,37 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * VOID Store search gateway.
+ * VOID-owned entry point for the in-app content store.
  *
- * Search is deliberately isolated from the legacy multi-provider aggregator:
- * Modrinth is the single catalog source for all four visible categories.
- * The legacy provider facade remains only for opening/installing older
- * CurseForge entries and local modpacks.
+ * The visible store uses Modrinth as its single catalog and provider for
+ * search, details and installation. It deliberately does not route through
+ * the inherited multi-provider aggregator; other provider integrations remain
+ * separate compatibility code and are not part of this store path.
  */
 public final class VoidStoreApi implements ModpackApi {
-    private final ModrinthApi mCatalog;
-    private final CommonApi mLegacyActions;
+    private final ModrinthApi catalog;
 
-    public VoidStoreApi(String curseforgeApiKey) {
-        mCatalog = new ModrinthApi();
-        mLegacyActions = new CommonApi(curseforgeApiKey);
+    public VoidStoreApi() {
+        catalog = new ModrinthApi();
     }
 
     @Override
     public SearchResult searchMod(SearchFilters filters, SearchResult previousPageResult) {
-        return mCatalog.searchMod(filters, previousPageResult);
+        return catalog.searchMod(filters, previousPageResult);
     }
 
     @Override
     public ModDetail getModDetails(ModItem item) {
-        return mLegacyActions.getModDetails(item);
+        return catalog.getModDetails(item);
     }
 
     @Override
     public LoaderInstaller installModpack(ModDetail detail, int selectedVersion) throws IOException {
-        return mLegacyActions.installModpack(detail, selectedVersion);
+        return catalog.installModpack(detail, selectedVersion);
     }
 
     @Override
     public LoaderInstaller installLocalModpack(String name, File file, String icon) throws IOException {
-        return mLegacyActions.installLocalModpack(name, file, icon);
+        return catalog.installLocalModpack(name, file, icon);
     }
 }
