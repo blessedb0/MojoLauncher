@@ -92,29 +92,35 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
     };
 
     private final ExtraListener<Boolean> mLaunchGameListener = (key, value) -> {
-        if(!ProgressLayout.ensureNoOngoingTasks(this)) return false;
+        launchSelectedInstance();
+        return false;
+    };
+
+    /** Direct VOID home-screen action; the event listener remains as a compatibility adapter. */
+    private void launchSelectedInstance() {
+        if(!ProgressLayout.ensureNoOngoingTasks(this)) return;
 
         Instance selectedInstance = Instances.loadSelectedInstance();
 
         if(selectedInstance == null) {
             Toast.makeText(this, R.string.no_instance, Toast.LENGTH_LONG).show();
-            return false;
+            return;
         }
 
         if(selectedInstance.installer != null) {
             selectedInstance.installer.start();
-            return false;
+            return;
         }
 
         if (!Tools.isValidString(selectedInstance.versionId)){
             Toast.makeText(this, R.string.error_no_version, Toast.LENGTH_LONG).show();
-            return false;
+            return;
         }
 
         if(Accounts.getCurrent() == null){
             Toast.makeText(this, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
             onAuthenticationMethodRequested();
-            return false;
+            return;
         }
         String normalizedVersionId = MoJsonExtras.normalizeVersionId(selectedInstance.versionId);
         JVersionList.Version mcVersion = MoJsonExtras.getListedVersion(normalizedVersionId);
@@ -124,12 +130,13 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
                 normalizedVersionId,
                 new ContextAwareDoneListener(this, normalizedVersionId)
         );
-        return false;
-    };
+        return;
+    
+    }
 
     @Override
     public void requestGameLaunch() {
-        mLaunchGameListener.onValueSet(ExtraConstants.LAUNCH_GAME, true);
+        launchSelectedInstance();
     }
 
     @Override
