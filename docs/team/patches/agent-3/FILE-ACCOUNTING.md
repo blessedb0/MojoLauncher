@@ -1,6 +1,6 @@
 # Agent 3 — GLFW per-file / per-hunk accounting
 
-This document accounts for every file section in the clean-base series. Hunk counts are taken from the published unified patches. The six core patches cover the audited 37-file MojoLauncher fork delta. Thirty-four file sections remain identical to the audit snapshot (after removing Git index metadata); three sections were deliberately changed to correct Android queue/window defects. Patch 0007 is a VOID-specific overlay applied after the fork-derived state.
+This document accounts for every file section in the clean-base series. Hunk counts are taken from the published unified patches. The six core patches cover the audited 37-file MojoLauncher fork delta. Thirty-three file sections remain identical to the audit snapshot (after removing Git index metadata); four sections were deliberately changed for queue/window correctness and AOSP provenance. Patch 0007 is a VOID-specific overlay applied after the fork-derived state.
 
 ## Core patches 0001–0006
 
@@ -44,7 +44,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 | 0006 | src/egl_context.c | Modified | 10 | Adds Android EGL module/client loading, context attribute handling and surface lifecycle integration. Patch 0007 redirects affinity, selects the VOID GLES client, moves LTW fixes into source and adds optional successful-swap profiling; the isolated MojoExec EGL fallback remains. |
 | 0006 | src/vulkan.c | Modified | 2 | Adds Android Vulkan loader selection and Android surface extension handling. Patch 0007 adds fail-closed behavior when an explicitly selected custom driver cannot be acquired. |
 
-**Accounting:** 37 file sections; 52 hunks in patches 0001–0006. Thirty-four sections remain byte-for-byte equivalent to the audit snapshot after removing Git index metadata; the three intentional reworks are android_window.c, android_input_queue.c and android_input_queue.h. The empty consumer-rules file is a new-file section with no textual hunk.
+**Accounting:** 37 file sections; 52 hunks in patches 0001–0006. Thirty-four sections remain byte-for-byte equivalent to the audit snapshot after removing Git index metadata; the four intentional reworks are android_window.c, android_window_hook.c, android_input_queue.c and android_input_queue.h. The empty consumer-rules file is a new-file section with no textual hunk.
 
 ## VOID state overlay — patch 0007
 
