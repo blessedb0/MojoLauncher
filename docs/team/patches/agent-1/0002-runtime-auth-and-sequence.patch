@@ -1,0 +1,601 @@
+diff --git a/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestAuthenticator.java b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestAuthenticator.java
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestAuthenticator.java
+@@ -0,0 +1,161 @@
++package git.artdeell.voidlauncher.runtime;
++
++import java.nio.charset.Charset;
++import java.security.GeneralSecurityException;
++import java.security.PublicKey;
++import java.security.Signature;
++import java.security.interfaces.RSAKey;
++import java.util.Base64;
++
++/** Authenticates schema-v1 manifests before parsing or trusting any manifest metadata. */
++public final class VoidRuntimeManifestAuthenticator {
++    public static final String ALGORITHM = "SHA256withRSA";
++    public static final String ENVELOPE_MAGIC = "VOID-MANIFEST-SIGNATURE-V1";
++    private static final int MAX_MANIFEST_BYTES = 64 * 1024;
++    private static final int MAX_ENVELOPE_BYTES = 2048;
++    private static final Charset ASCII = Charset.forName("US-ASCII");
++
++    private VoidRuntimeManifestAuthenticator() { }
++
++    /** Resolves only explicitly trusted key identifiers. Implementations must not fall back. */
++    public interface TrustedKeyResolver {
++        PublicKey resolve(String keyId);
++    }
++
++    /** Immutable parsed envelope. The wire form is four LF-separated ASCII lines. */
++    public static final class Envelope {
++        public final String keyId;
++        public final String algorithm;
++        private final byte[] signature;
++
++        private Envelope(String keyId, String algorithm, byte[] signature) {
++            this.keyId = keyId;
++            this.algorithm = algorithm;
++            this.signature = signature.clone();
++        }
++
++        public byte[] getSignature() { return signature.clone(); }
++    }
++
++    /** Authenticated metadata; parsing occurs only after exact-byte signature verification. */
++    public static final class AuthenticatedManifest {
++        public final VoidRuntimeManifest manifest;
++        public final String keyId;
++        private final byte[] signedBytes;
++
++        private AuthenticatedManifest(VoidRuntimeManifest manifest, String keyId, byte[] bytes) {
++            this.manifest = manifest;
++            this.keyId = keyId;
++            this.signedBytes = bytes.clone();
++        }
++
++        public byte[] getSignedBytes() { return signedBytes.clone(); }
++    }
++
++    public static Envelope parseEnvelope(byte[] encoded) {
++        if (encoded == null || encoded.length == 0 || encoded.length > MAX_ENVELOPE_BYTES) {
++            throw invalid("Signature envelope length is invalid");
++        }
++        for (byte value : encoded) {
++            int c = value & 0xff;
++            if (c > 0x7f || c == '\r' || c == 0) {
++                throw invalid("Envelope must be ASCII with LF separators");
++            }
++        }
++        String wire = new String(encoded, ASCII);
++        String[] fields = wire.split("\\n", -1);
++        if (fields.length != 4 || !ENVELOPE_MAGIC.equals(fields[0])) {
++            throw invalid("Malformed signature envelope");
++        }
++        String keyId = fields[1];
++        if (!isValidKeyId(keyId)) throw invalid("Invalid signing key identifier");
++        if (!ALGORITHM.equals(fields[2])) throw invalid("Unsupported manifest signature algorithm");
++        String base64 = fields[3];
++        if (base64.length() == 0 || base64.length() > 1024) {
++            throw invalid("Invalid signature encoding length");
++        }
++        final byte[] signature;
++        try {
++            signature = Base64.getDecoder().decode(base64);
++        } catch (IllegalArgumentException e) {
++            throw invalid("Malformed signature Base64", e);
++        }
++        if (!Base64.getEncoder().encodeToString(signature).equals(base64)) {
++            throw invalid("Non-canonical signature Base64");
++        }
++        if (signature.length == 0) throw invalid("Empty signature");
++        return new Envelope(keyId, fields[2], signature);
++    }
++
++    /**
++     * Verifies the exact received byte array, then parses it and checks its intended runtime.
++     * The caller must supply a resolver backed by a coordinator-approved trust set.
++     */
++    public static AuthenticatedManifest authenticate(byte[] rawManifest, byte[] envelopeBytes,
++                                                       TrustedKeyResolver resolver,
++                                                       int expectedJavaMajor,
++                                                       String expectedArchitecture) {
++        if (rawManifest == null || rawManifest.length == 0 || rawManifest.length > MAX_MANIFEST_BYTES) {
++            throw invalid("Manifest byte length is invalid");
++        }
++        if (resolver == null) throw invalid("Trusted-key resolver is missing");
++        if (expectedJavaMajor != 17 && expectedJavaMajor != 21 && expectedJavaMajor != 25) {
++            throw invalid("Unsupported expected Java major");
++        }
++        if (!isArchitecture(expectedArchitecture)) throw invalid("Unsupported expected architecture");
++
++        Envelope envelope = parseEnvelope(envelopeBytes);
++        PublicKey key = resolver.resolve(envelope.keyId);
++        if (key == null) throw invalid("Unknown signing key identifier");
++        if (!(key instanceof RSAKey)) throw invalid("Signing key is not RSA");
++        int modulusBits = ((RSAKey) key).getModulus().bitLength();
++        if (modulusBits < 2048 || modulusBits > 4096) {
++            throw invalid("RSA key size is outside the allowed range");
++        }
++        if (envelope.signature.length != (((RSAKey) key).getModulus().bitLength() + 7) / 8) {
++            throw invalid("Signature length does not match the RSA key");
++        }
++
++        try {
++            Signature verifier = Signature.getInstance(ALGORITHM);
++            verifier.initVerify(key);
++            verifier.update(rawManifest);
++            if (!verifier.verify(envelope.signature)) {
++                throw invalid("Manifest signature verification failed");
++            }
++        } catch (GeneralSecurityException e) {
++            throw invalid("Unable to verify manifest signature", e);
++        }
++
++        // Parsing only after successful authentication prevents unauthenticated metadata use.
++        VoidRuntimeManifest manifest = VoidRuntimeManifest.parse(rawManifest);
++        if (manifest.javaMajor != expectedJavaMajor
++                || !expectedArchitecture.equals(manifest.architecture)) {
++            throw invalid("Authenticated manifest targets a different runtime");
++        }
++        return new AuthenticatedManifest(manifest, envelope.keyId, rawManifest);
++    }
++
++    private static boolean isValidKeyId(String keyId) {
++        if (keyId == null || keyId.length() == 0 || keyId.length() > 64) return false;
++        for (int i = 0; i < keyId.length(); i++) {
++            char c = keyId.charAt(i);
++            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
++                    || (i > 0 && (c == '.' || c == '_' || c == '-')))) return false;
++        }
++        return true;
++    }
++
++    private static boolean isArchitecture(String value) {
++        return "arm64".equals(value) || "arm".equals(value)
++                || "x86_64".equals(value) || "x86".equals(value);
++    }
++
++    private static IllegalArgumentException invalid(String message) {
++        return new IllegalArgumentException(message);
++    }
++
++    private static IllegalArgumentException invalid(String message, Throwable cause) {
++        return new IllegalArgumentException(message, cause);
++    }
++}
+diff --git a/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicy.java b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicy.java
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicy.java
+@@ -0,0 +1,79 @@
++package git.artdeell.voidlauncher.runtime;
++
++/** Strict per-runtime release monotonicity policy with transactional state advancement. */
++public final class VoidRuntimeReleaseSequencePolicy {
++    private final ReleaseStateStore store;
++
++    public VoidRuntimeReleaseSequencePolicy(ReleaseStateStore store) {
++        if (store == null) throw new IllegalArgumentException("Release state store is required");
++        this.store = store;
++    }
++
++    /** Durable implementations must serialize this operation per runtime key. */
++    public interface ReleaseStateStore {
++        /** Returns zero when no authenticated VOID sequence has ever been committed. */
++        long read(String runtimeKey) throws Exception;
++
++        /**
++         * Atomically checks current == expected, executes work, and persists next only if work
++         * returns normally. Implementations must serialize competing calls for runtimeKey and
++         * must leave the old value untouched when work throws or persistence fails.
++         */
++        boolean commitIfUnchanged(String runtimeKey, long expected, long next,
++                                  StagedInstall work) throws Exception;
++    }
++
++    /** Must verify every required artifact, stage it, and finish the install transaction. */
++    public interface StagedInstall {
++        void verifyAndStageAllArtifacts() throws Exception;
++    }
++
++    public static final class Decision {
++        public final String runtimeKey;
++        public final long previousSequence;
++        public final long candidateSequence;
++
++        private Decision(String runtimeKey, long previous, long candidate) {
++            this.runtimeKey = runtimeKey;
++            this.previousSequence = previous;
++            this.candidateSequence = candidate;
++        }
++    }
++
++    /** Read-only preflight. A decision is not a reservation and must be rechecked on commit. */
++    public Decision prepare(int javaMajor, String architecture, long candidateSequence) throws Exception {
++        String key = runtimeKey(javaMajor, architecture);
++        if (candidateSequence <= 0) throw new IllegalArgumentException("Release sequence must be positive");
++        long current = store.read(key);
++        if (current < 0) throw new IllegalStateException("Stored release sequence is corrupt");
++        if (candidateSequence <= current) {
++            throw new IllegalArgumentException("Release sequence is not strictly newer");
++        }
++        return new Decision(key, current, candidateSequence);
++    }
++
++    /**
++     * Runs full artifact verification/staging before the store may persist the sequence. If
++     * verification, staging, installation, or persistence fails, the store contract keeps the
++     * prior sequence. Concurrent stale decisions fail without advancing state.
++     */
++    public void commit(Decision decision, StagedInstall work) throws Exception {
++        if (decision == null || work == null) {
++            throw new IllegalArgumentException("Decision and staged work are required");
++        }
++        boolean committed = store.commitIfUnchanged(decision.runtimeKey,
++                decision.previousSequence, decision.candidateSequence, work);
++        if (!committed) throw new IllegalStateException("Release state changed; prepare again");
++    }
++
++    public static String runtimeKey(int javaMajor, String architecture) {
++        if (javaMajor != 17 && javaMajor != 21 && javaMajor != 25) {
++            throw new IllegalArgumentException("Unsupported Java major");
++        }
++        if (!("arm64".equals(architecture) || "arm".equals(architecture)
++                || "x86_64".equals(architecture) || "x86".equals(architecture))) {
++            throw new IllegalArgumentException("Unsupported architecture");
++        }
++        return "java-" + javaMajor + "/" + architecture;
++    }
++}
+diff --git a/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestSecurityTest.java b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestSecurityTest.java
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestSecurityTest.java
+@@ -0,0 +1,183 @@
++package git.artdeell.voidlauncher.runtime;
++
++import org.junit.Test;
++import java.nio.charset.StandardCharsets;
++import java.security.KeyPair;
++import java.security.KeyPairGenerator;
++import java.security.Signature;
++import java.util.HashMap;
++import java.util.Map;
++import static org.junit.Assert.*;
++
++public class VoidRuntimeManifestSecurityTest {
++    private static final String JSON = "{\"schemaVersion\":1,\"javaMajor\":21,\"releaseSequence\":7,"
++            + "\"architecture\":\"arm64\",\"artifacts\":["
++            + "{\"fileName\":\"universal.tar.xz\",\"sizeBytes\":12,\"sha256\":\""
++            + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},"
++            + "{\"fileName\":\"bin-arm64.tar.xz\",\"sizeBytes\":8,\"sha256\":\""
++            + "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\"}]}";
++
++    @Test public void verifiesExactRawBytesBeforeParsing() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        VoidRuntimeManifestAuthenticator.AuthenticatedManifest result =
++                authenticate(raw, envelope("key-a", pair, raw), pair);
++        assertEquals(21, result.manifest.javaMajor);
++        assertEquals("key-a", result.keyId);
++        assertArrayEquals(raw, result.getSignedBytes());
++    }
++
++    @Test public void rejectsAlteredManifestBytes() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] signature = envelope("key-a", pair, raw); raw[raw.length - 2] ^= 1;
++        expectInvalid(() -> authenticate(raw, signature, pair));
++    }
++
++    @Test public void rejectsAlteredSignatureBytes() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        env[env.length - 1] = env[env.length - 1] == 'A' ? (byte)'B' : (byte)'A';
++        expectInvalid(() -> authenticate(raw, env, pair));
++    }
++
++    @Test public void rejectsUnknownKeyIdWithoutFallback() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("unknown", pair, raw);
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> null, 21, "arm64"));
++    }
++
++    @Test public void rejectsUnsupportedAlgorithm() {
++        byte[] env = (VoidRuntimeManifestAuthenticator.ENVELOPE_MAGIC
++                + "\nkey-a\nSHA1withRSA\nAQ==").getBytes(StandardCharsets.US_ASCII);
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(env));
++    }
++
++    @Test public void rejectsMalformedBase64AndEnvelopeShape() {
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                wire("key-a", "SHA256withRSA", "%%%")));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                "bad\nkey-a\nSHA256withRSA\nAQ==".getBytes(StandardCharsets.US_ASCII)));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                (VoidRuntimeManifestAuthenticator.ENVELOPE_MAGIC
++                        + "\nkey-a\nSHA256withRSA\nAQ==\n").getBytes(StandardCharsets.US_ASCII)));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                (VoidRuntimeManifestAuthenticator.ENVELOPE_MAGIC
++                        + "\n../key\nSHA256withRSA\nAQ==").getBytes(StandardCharsets.US_ASCII)));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(new byte[2049]));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                (VoidRuntimeManifestAuthenticator.ENVELOPE_MAGIC
++                        + "\r\nkey-a\nSHA256withRSA\nAQ==").getBytes(StandardCharsets.US_ASCII)));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.parseEnvelope(
++                "universal.tar.xz:legacy".getBytes(StandardCharsets.US_ASCII)));
++    }
++
++    @Test public void rejectsOversizedAndTruncatedDocuments() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        byte[] huge = new byte[65537];
++        expectInvalid(() -> authenticate(huge, env, pair));
++        byte[] truncated = new byte[raw.length - 3];
++        System.arraycopy(raw, 0, truncated, 0, truncated.length);
++        byte[] truncatedEnvelope = envelope("key-a", pair, truncated);
++        expectInvalid(() -> authenticate(truncated, truncatedEnvelope, pair));
++    }
++
++    @Test public void rejectsDuplicateJsonKeysAfterValidSignature() throws Exception {
++        KeyPair pair = keyPair();
++        byte[] raw = JSON.replace("\"javaMajor\":21,", "\"javaMajor\":21,\"javaMajor\":21,")
++                .getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        expectInvalid(() -> authenticate(raw, env, pair));
++    }
++
++    @Test public void rejectsInvalidArtifactMetadataAfterValidSignature() throws Exception {
++        KeyPair pair = keyPair();
++        byte[] raw = JSON.replace("\"sizeBytes\":12", "\"sizeBytes\":-1")
++                .getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        expectInvalid(() -> authenticate(raw, env, pair));
++    }
++
++    @Test public void rejectsRuntimeMajorAndArchitectureMismatch() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> pair.getPublic(), 17, "arm64"));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> pair.getPublic(), 21, "x86_64"));
++    }
++
++    @Test public void acceptsNewKeyDuringExplicitRotationOverlap() throws Exception {
++        KeyPair oldKey = keyPair(), newKey = keyPair();
++        byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("void-2027", newKey, raw);
++        Map<String, java.security.PublicKey> keys = new HashMap<>();
++        keys.put("legacy-transition", oldKey.getPublic());
++        keys.put("void-2027", newKey.getPublic());
++        assertEquals("void-2027", VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, keys::get, 21, "arm64").keyId);
++        byte[] oldEnvelope = envelope("legacy-transition", oldKey, raw);
++        assertEquals("legacy-transition", VoidRuntimeManifestAuthenticator.authenticate(
++                raw, oldEnvelope, keys::get, 21, "arm64").keyId);
++    }
++
++    @Test public void rejectsNonRsaAndWeakRsaKeys() throws Exception {
++        byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        KeyPair ec = KeyPairGenerator.getInstance("EC").generateKeyPair();
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, wire("key-a", "SHA256withRSA", "AQ=="), id -> ec.getPublic(), 21, "arm64"));
++        KeyPairGenerator weakGenerator = KeyPairGenerator.getInstance("RSA");
++        weakGenerator.initialize(1024);
++        KeyPair weak = weakGenerator.generateKeyPair();
++        byte[] weakEnvelope = envelope("key-a", weak, raw);
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, weakEnvelope, id -> weak.getPublic(), 21, "arm64"));
++    }
++
++    @Test public void rejectsInvalidUtf8EvenWhenSignatureMatches() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = new byte[] {(byte)0xc3, (byte)0x28};
++        byte[] env = envelope("key-a", pair, raw);
++        expectInvalid(() -> authenticate(raw, env, pair));
++    }
++
++    @Test public void rejectsMissingResolverAndInvalidExpectedRuntime() throws Exception {
++        KeyPair pair = keyPair(); byte[] raw = JSON.getBytes(StandardCharsets.UTF_8);
++        byte[] env = envelope("key-a", pair, raw);
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(raw, env, null, 21, "arm64"));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> pair.getPublic(), 8, "arm64"));
++        expectInvalid(() -> VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> pair.getPublic(), 21, "mips"));
++    }
++
++    private static VoidRuntimeManifestAuthenticator.AuthenticatedManifest authenticate(
++            byte[] raw, byte[] env, KeyPair pair) {
++        return VoidRuntimeManifestAuthenticator.authenticate(
++                raw, env, id -> "key-a".equals(id) ? pair.getPublic() : null, 21, "arm64");
++    }
++
++    private static KeyPair keyPair() throws Exception {
++        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
++        generator.initialize(2048);
++        return generator.generateKeyPair();
++    }
++
++    private static byte[] envelope(String keyId, KeyPair pair, byte[] raw) throws Exception {
++        Signature signer = Signature.getInstance("SHA256withRSA");
++        signer.initSign(pair.getPrivate()); signer.update(raw);
++        return wire(keyId, "SHA256withRSA", java.util.Base64.getEncoder().encodeToString(signer.sign()));
++    }
++
++    private static byte[] wire(String keyId, String algorithm, String signature) {
++        return (VoidRuntimeManifestAuthenticator.ENVELOPE_MAGIC + "\n" + keyId + "\n"
++                + algorithm + "\n" + signature).getBytes(StandardCharsets.US_ASCII);
++    }
++
++    private interface CheckedAction { void run() throws Exception; }
++
++    private static void expectInvalid(CheckedAction action) {
++        try { action.run(); fail("Expected rejection"); }
++        catch (IllegalArgumentException expected) { }
++        catch (Exception unexpected) { throw new AssertionError(unexpected); }
++    }
++}
+diff --git a/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicyTest.java b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicyTest.java
+new file mode 100644
+index 0000000..0000000
+--- /dev/null
++++ b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicyTest.java
+@@ -0,0 +1,154 @@
++package git.artdeell.voidlauncher.runtime;
++
++import org.junit.Test;
++import java.util.HashMap;
++import java.util.Map;
++import static org.junit.Assert.*;
++
++public class VoidRuntimeReleaseSequencePolicyTest {
++    @Test public void firstInstallAcceptsPositiveSequenceOnlyAfterStaging() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        VoidRuntimeReleaseSequencePolicy.Decision decision = policy.prepare(21, "arm64", 1);
++        assertEquals(0, store.read(decision.runtimeKey));
++        policy.commit(decision, () -> {
++            assertEquals(0, store.read(decision.runtimeKey));
++            store.staged = true;
++        });
++        assertTrue(store.staged);
++        assertEquals(1, store.read(decision.runtimeKey));
++    }
++
++    @Test public void strictlyIncreasingReleaseIsAccepted() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        commit(policy, 4); commit(policy, 5);
++        assertEquals(5, store.read("java-21/arm64"));
++    }
++
++    @Test public void duplicateAndLowerSequencesAreRejected() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        commit(policy, 8);
++        expectInvalid(() -> policy.prepare(21, "arm64", 8));
++        expectInvalid(() -> policy.prepare(21, "arm64", 7));
++    }
++
++    @Test public void failedVerificationOrStagingDoesNotAdvanceStateAndCanRetry() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        VoidRuntimeReleaseSequencePolicy.Decision decision = policy.prepare(21, "arm64", 9);
++        try {
++            policy.commit(decision, () -> { throw new Exception("artifact hash mismatch"); });
++            fail("expected failure");
++        } catch (Exception expected) {
++            assertEquals("artifact hash mismatch", expected.getMessage());
++        }
++        assertEquals(0, store.read(decision.runtimeKey));
++        policy.commit(decision, () -> store.staged = true);
++        assertEquals(9, store.read(decision.runtimeKey));
++    }
++
++    @Test public void failedDurableWriteDoesNotAdvanceInMemoryState() throws Exception {
++        MemoryStore store = new MemoryStore(); store.failPersist = true;
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        VoidRuntimeReleaseSequencePolicy.Decision decision = policy.prepare(17, "x86", 2);
++        try {
++            policy.commit(decision, () -> store.staged = true);
++            fail("expected persistence failure");
++        } catch (Exception expected) {
++            assertEquals("simulated durable write failure", expected.getMessage());
++        }
++        assertEquals(0, store.read(decision.runtimeKey));
++    }
++
++    @Test public void staleConcurrentDecisionCannotCommitTwice() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        VoidRuntimeReleaseSequencePolicy.Decision a = policy.prepare(25, "x86_64", 3);
++        VoidRuntimeReleaseSequencePolicy.Decision b = policy.prepare(25, "x86_64", 4);
++        policy.commit(a, () -> { });
++        try {
++            policy.commit(b, () -> fail("stale work must not run"));
++            fail("expected stale decision");
++        } catch (IllegalStateException expected) {
++            assertEquals("Release state changed; prepare again", expected.getMessage());
++        }
++        assertEquals(3, store.read("java-25/x86_64"));
++    }
++
++    @Test public void concurrentCommitOfSameDecisionRunsWorkOnlyOnce() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        VoidRuntimeReleaseSequencePolicy.Decision decision = policy.prepare(21, "arm", 11);
++        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
++        java.util.concurrent.atomic.AtomicInteger workCount = new java.util.concurrent.atomic.AtomicInteger();
++        java.util.concurrent.atomic.AtomicInteger successCount = new java.util.concurrent.atomic.AtomicInteger();
++        Runnable attempt = () -> {
++            try {
++                start.await();
++                policy.commit(decision, workCount::incrementAndGet);
++                successCount.incrementAndGet();
++            } catch (IllegalStateException expected) {
++                // The other transaction won.
++            } catch (Exception unexpected) {
++                throw new RuntimeException(unexpected);
++            }
++        };
++        Thread first = new Thread(attempt); Thread second = new Thread(attempt);
++        first.start(); second.start(); start.countDown(); first.join(); second.join();
++        assertEquals(1, successCount.get()); assertEquals(1, workCount.get());
++        assertEquals(11, store.read("java-21/arm"));
++    }
++
++    @Test public void stateIsScopedByJavaMajorAndArchitecture() throws Exception {
++        MemoryStore store = new MemoryStore();
++        VoidRuntimeReleaseSequencePolicy policy = new VoidRuntimeReleaseSequencePolicy(store);
++        commit(policy, 10);
++        VoidRuntimeReleaseSequencePolicy.Decision other = policy.prepare(21, "x86", 1);
++        policy.commit(other, () -> { });
++        assertEquals(10, store.read("java-21/arm64"));
++        assertEquals(1, store.read("java-21/x86"));
++    }
++
++    @Test public void rejectsUnsupportedRuntimeAndInvalidSequence() throws Exception {
++        expectInvalid(() -> VoidRuntimeReleaseSequencePolicy.runtimeKey(8, "arm64"));
++        expectInvalid(() -> VoidRuntimeReleaseSequencePolicy.runtimeKey(21, "mips"));
++        VoidRuntimeReleaseSequencePolicy policy =
++                new VoidRuntimeReleaseSequencePolicy(new MemoryStore());
++        expectInvalid(() -> policy.prepare(21, "arm64", 0));
++    }
++
++    private static void commit(VoidRuntimeReleaseSequencePolicy policy, long sequence) throws Exception {
++        VoidRuntimeReleaseSequencePolicy.Decision decision = policy.prepare(21, "arm64", sequence);
++        policy.commit(decision, () -> { });
++    }
++
++    private interface CheckedAction { void run() throws Exception; }
++
++    private static void expectInvalid(CheckedAction action) {
++        try { action.run(); fail("Expected rejection"); }
++        catch (IllegalArgumentException expected) { }
++        catch (Exception unexpected) { throw new AssertionError(unexpected); }
++    }
++
++    private static final class MemoryStore implements VoidRuntimeReleaseSequencePolicy.ReleaseStateStore {
++        private final Map<String, Long> values = new HashMap<>();
++        boolean staged;
++        boolean failPersist;
++
++        @Override public synchronized long read(String key) {
++            Long value = values.get(key);
++            return value == null ? 0 : value;
++        }
++
++        @Override public synchronized boolean commitIfUnchanged(String key, long expected, long next,
++                VoidRuntimeReleaseSequencePolicy.StagedInstall work) throws Exception {
++            if (read(key) != expected) return false;
++            work.verifyAndStageAllArtifacts();
++            if (failPersist) throw new Exception("simulated durable write failure");
++            values.put(key, next);
++            return true;
++        }
++    }
++}
