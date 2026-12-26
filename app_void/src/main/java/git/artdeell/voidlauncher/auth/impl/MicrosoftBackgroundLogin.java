@@ -2,7 +2,7 @@ package git.artdeell.voidlauncher.auth.impl;
 
 import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
-import android.util.ArrayMap;
+import java.util.HashMap;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -46,7 +46,7 @@ public class MicrosoftBackgroundLogin implements BackgroundLogin{
 
     private static final Map<Long, Integer> XSTS_ERRORS;
     static {
-        XSTS_ERRORS = new ArrayMap<>();
+        XSTS_ERRORS = new HashMap<>();
         XSTS_ERRORS.put(2148916233L, R.string.xerr_no_account);
         XSTS_ERRORS.put(2148916235L, R.string.xerr_not_available);
         XSTS_ERRORS.put(2148916236L ,R.string.xerr_adult_verification);
