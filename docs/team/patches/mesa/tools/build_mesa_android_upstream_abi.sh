@@ -9,6 +9,7 @@ TOOLS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 SOURCE_REPOSITORY="https://android.googlesource.com/platform/external/mesa3d"
 SOURCE_TAG="upstream-mesa-26.3.2"
+SOURCE_TAG_OBJECT="836d3e166a4ca671463fb12fd4d1370e68032863"
 SOURCE_COMMIT="959338a325b2ef29977b68cd67fd34df39a97093"
 MESA_VERSION="26.3.2"
 NDK_VERSION="${ANDROID_NDK_VERSION:-29.0.14206865}"
@@ -23,10 +24,15 @@ case "$ANDROID_ABI" in
   *) echo "Unsupported Android ABI: $ANDROID_ABI" >&2; exit 2 ;;
 esac
 
+if ! git -C "$MESA_SOURCE_DIR" remote -v | grep -Fq "$SOURCE_REPOSITORY"; then
+  echo "Mesa checkout does not have the expected official remote $SOURCE_REPOSITORY" >&2
+  exit 2
+fi
 actual_commit="$(git -C "$MESA_SOURCE_DIR" rev-parse HEAD)"
 tag_commit="$(git -C "$MESA_SOURCE_DIR" rev-parse "refs/tags/$SOURCE_TAG^{commit}")"
-if [[ "$actual_commit" != "$SOURCE_COMMIT" || "$tag_commit" != "$SOURCE_COMMIT" ]]; then
-  echo "Official Mesa source pin mismatch: expected $SOURCE_COMMIT; HEAD=$actual_commit tag=$tag_commit" >&2
+tag_object="$(git -C "$MESA_SOURCE_DIR" rev-parse "refs/tags/$SOURCE_TAG")"
+if [[ "$actual_commit" != "$SOURCE_COMMIT" || "$tag_commit" != "$SOURCE_COMMIT" || "$tag_object" != "$SOURCE_TAG_OBJECT" ]]; then
+  echo "Official Mesa source pin mismatch: expected commit $SOURCE_COMMIT and tag object $SOURCE_TAG_OBJECT; HEAD=$actual_commit peeled-tag=$tag_commit tag-object=$tag_object" >&2
   exit 2
 fi
 if [[ -n "$(git -C "$MESA_SOURCE_DIR" status --porcelain)" ]]; then
@@ -129,6 +135,7 @@ info = {
     "strategy": "official-mesa-zink-turnip-kgsl",
     "source_repository": "https://android.googlesource.com/platform/external/mesa3d",
     "source_tag": "upstream-mesa-26.3.2",
+    "source_tag_object": "836d3e166a4ca671463fb12fd4d1370e68032863",
     "source_revision": "959338a325b2ef29977b68cd67fd34df39a97093",
     "mesa_version": "26.3.2",
     "android_abi": abi,

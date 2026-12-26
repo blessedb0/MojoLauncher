@@ -143,3 +143,10 @@ The existing custom Gallium KGSL fork is retained only as an experimental refere
 
 
 The launcher loader contract has now been traced to its pinned MojoExec submodule (`9ec4b836e93900135bad823eaac16ebc81cf6b98`): its custom Vulkan path directly opens the configured driver library by basename through an Android linker namespace and hooks the system `libvulkan.so`. The built-in Turnip library therefore belongs in `Tools.NATIVE_LIB_DIR`; an ICD JSON is not required by this custom override path. Transitive ELF dependencies and actual namespace loading still require APK/device validation. See the upstream strategy document.
+
+
+## Official upstream build script
+
+`tools/build_mesa_android_upstream_abi.sh` is the new candidate-only builder for official Mesa 26.3.2 Zink + Turnip/KGSL. It verifies the Google Android Mesa remote, annotated tag object and commit, clean source checkout, pinned NDK and build-tool versions, then creates one tarball per ABI with licenses and build provenance. It intentionally does not enable Gallium Freedreno on KGSL.
+
+The script passed `bash -n` only. No real NDK build has been run, and its expected core library matrix still needs ELF dependency inspection and Android runtime validation. See `UPSTREAM-BUILD-LOCK.json`.

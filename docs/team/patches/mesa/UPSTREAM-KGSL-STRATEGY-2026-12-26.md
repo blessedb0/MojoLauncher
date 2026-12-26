@@ -118,3 +118,12 @@ The production branch pins the `mojoexec` submodule at `9ec4b836e93900135bad823e
 The app's `BuiltinDriver` expects `libvulkan_freedreno.so` in `Tools.NATIVE_LIB_DIR`; the built-in path returns the basename rather than a package directory. Therefore the official Zink+Turnip AAR must place `libvulkan_freedreno.so` in the exact native library directory visible to the primary MojoExec namespace. A Vulkan ICD JSON is not part of this specific built-in override contract, although it may still be useful for independent Vulkan-loader validation.
 
 This removes one uncertainty from packaging, but does not prove the library can load: its ELF dependencies must also resolve in the primary namespace. Verify this with the final APK's native-library layout and device logs.
+
+
+## Official-source build pipeline added
+
+A candidate-only script now exists at `tools/build_mesa_android_upstream_abi.sh`. It pins both the official annotated tag object and peeled Mesa commit, verifies the checkout remote and clean state, checks NDK/Meson/Ninja/Python versions, reuses the 16 KiB-aligned cross-file generator, and configures Gallium Zink plus Turnip KGSL. It deliberately does not enable Gallium Freedreno.
+
+The script checks for `libEGL_mesa.so`, `libgallium_dri.so`, and (arm64 only) `libvulkan_freedreno.so`, preserves Mesa license files, and writes a build-info manifest into each ABI tarball.
+
+Validation: `bash -n` passed in the working container. The script has **not** been run against the Android NDK; Meson configure/build, AAR packaging, APK build, and device runtime validation remain pending. Its output library matrix is a minimum expected contract, not a completed transitive dependency audit.

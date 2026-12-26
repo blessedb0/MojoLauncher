@@ -277,3 +277,19 @@ Inspected the production `mojoexec` submodule at pinned commit `9ec4b836e9390013
 - the custom-driver override path does not enumerate an ICD JSON manifest.
 
 The app's `BuiltinDriver` uses the basename `libvulkan_freedreno.so` and checks for it in `Tools.NATIVE_LIB_DIR`. This establishes the expected placement for the built-in Turnip library, but not that its transitive dependencies resolve or that Zink/Turnip initializes on-device. Those remain APK and device test gates.
+
+
+## Official Mesa build pipeline authored — 2026-12-26
+
+Added `tools/build_mesa_android_upstream_abi.sh` and `UPSTREAM-BUILD-LOCK.json` for the official Mesa 26.3.2 Zink + Turnip/KGSL strategy.
+
+The script:
+- verifies the official Google Android Mesa remote, annotated tag object and peeled source commit;
+- rejects dirty or mismatched source checkouts;
+- pins NDK r29, Android API 29, Meson 1.10.2, Ninja 1.13.0 and Python 3.12;
+- reuses the Android cross-file generator with 16 KiB linker alignment;
+- builds Gallium Zink and the Freedreno Vulkan KGSL backend, without Gallium Freedreno;
+- checks the expected EGL/Gallium libraries and arm64 Turnip library;
+- preserves Mesa license files and emits build provenance.
+
+Validation performed: `bash -n` passed. Not performed: real NDK checkout/build, Meson configure, ABI output inspection, AAR packaging, APK build, or device runtime tests. The script is a candidate build definition only; no production build wiring changed.

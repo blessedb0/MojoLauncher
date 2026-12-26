@@ -1,0 +1,79 @@
+{
+  "status": "candidate-pipeline-authored-build-not-run",
+  "production_approved": false,
+  "source_repository": "https://android.googlesource.com/platform/external/mesa3d",
+  "source_tag": "upstream-mesa-26.3.2",
+  "source_tag_object": "836d3e166a4ca671463fb12fd4d1370e68032863",
+  "source_commit": "959338a325b2ef29977b68cd67fd34df39a97093",
+  "mesa_version": "26.3.2",
+  "ndk_version": "29.0.14206865",
+  "android_api": 29,
+  "meson_version": "1.10.2",
+  "ninja_version": "1.13.0",
+  "python_version": "3.12",
+  "abis": [
+    "armeabi-v7a",
+    "arm64-v8a",
+    "x86",
+    "x86_64"
+  ],
+  "strategy": "Gallium Zink + Vulkan Freedreno/Turnip KGSL; no Gallium Freedreno KGSL",
+  "vulkan_driver_by_abi": {
+    "armeabi-v7a": [],
+    "arm64-v8a": [
+      "freedreno"
+    ],
+    "x86": [],
+    "x86_64": []
+  },
+  "expected_core_libraries": {
+    "all": [
+      "libEGL_mesa.so",
+      "libgallium_dri.so"
+    ],
+    "arm64-v8a": [
+      "libvulkan_freedreno.so"
+    ]
+  },
+  "meson_options_common": [
+    "-Dplatforms=android",
+    "-Dplatform-sdk-version=29",
+    "-Dandroid-stub=true",
+    "-Dandroid-libbacktrace=disabled",
+    "-Dandroid-strict=false",
+    "-Dgallium-drivers=zink",
+    "-Dfreedreno-kmds=kgsl",
+    "-Degl=enabled",
+    "-Degl-lib-suffix=_mesa",
+    "-Dgles1=enabled",
+    "-Dgles2=enabled",
+    "-Dopengl=true",
+    "-Dglx=disabled",
+    "-Dgbm=disabled",
+    "-Dllvm=disabled",
+    "-Dexpat=disabled",
+    "-Dxmlconfig=disabled",
+    "-Dzstd=disabled",
+    "-Dlmsensors=disabled",
+    "-Dbuild-tests=false",
+    "-Dvideo-codecs=[]"
+  ],
+  "meson_options_by_abi": {
+    "armeabi-v7a": [
+      "-Dvulkan-drivers=[]"
+    ],
+    "arm64-v8a": [
+      "-Dvulkan-drivers=freedreno"
+    ],
+    "x86": [
+      "-Dvulkan-drivers=[]"
+    ],
+    "x86_64": [
+      "-Dvulkan-drivers=[]"
+    ]
+  },
+  "device_runtime_validated": false,
+  "fresh_build_executed": false,
+  "bash_syntax_validated": true,
+  "validation_note": "bash -n passed in the working container. No NDK build, Meson configure, APK build, or Android device test has been performed."
+}
