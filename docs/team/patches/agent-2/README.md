@@ -114,3 +114,20 @@ No claim of Agent 3 acceptance is made. No GLFW file was modified.
 - Rollback is to omit/revert the 0002a–0002c patch series; patch 0001 remains the standalone provider contract, and all current MojoExec behavior remains unchanged.
 
 Patches 0002a–0002c must be reviewed and transferred by the coordinator; do not merge the coordination branch wholesale.
+
+
+## Round 3 — concrete adapter ABI (review patch)
+
+Apply after 0001 and 0002a–0002c:
+
+1. `0003a-void-glfw-loader-adapter.patch`
+2. `0003b-void-glfw-loader-lease-tombstones.patch`
+3. `0003c-void-glfw-loader-adapter-tests.patch`
+
+The exact header is `app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.h`. It exposes create/configure/initialize, EGL and Vulkan acquire, lease-based release, shutdown and destroy. Configuration must be immutable before `glfwInit()`. Every acquire returns a borrowed native module pointer plus a unique opaque lease token. GLFW must retain the token and must not call ordinary `dlclose` for provider-owned pointers.
+
+The adapter mutex serializes provider and registry operations. Each lease token is unique per acquisition, even when `dlopen` returns the same native pointer. Released tokens remain as tombstones until adapter destruction, making duplicate release deterministic. Shutdown refuses while leases are active and is called only after GLFW termination. Isolated EGL and custom isolated Vulkan remain fail-closed; no weaker-mode fallback is attempted.
+
+Current capability support remains only EGL app namespace and explicit system Vulkan. The adapter does not replace MojoExec isolated namespaces, Mesa custom-driver loading or QGL. Existing MojoExec paths must remain available for those modes.
+
+Host tests and a standalone runner are included in 0003c, but **Round 3 tests have not yet been executed**. No Android NDK, ABI, APK, GLFW or device validation is claimed. Agent 3 must review and explicitly accept the ABI before any GLFW-owned integration patch is created.
