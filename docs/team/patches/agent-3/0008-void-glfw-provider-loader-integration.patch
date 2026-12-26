@@ -2,7 +2,7 @@
 # Patch: 0008-void-glfw-provider-loader-integration.patch
 # Applies after Agent 2 patches 0001, 0002a-0002c, 0003a-0003c and Agent 3 patches 0001-0007.
 # GLFW base: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
-# Scope: GLFW-side loader handoff, lease ownership, fail-closed policy and build wiring.
+# Scope: GLFW-side loader handoff, lease ownership and fail-closed policy.
 #
 # The adapter/provider implementation remains Agent 2-owned. GLFW stores only
 # borrowed native module pointers and opaque per-acquisition lease tokens.
@@ -10,10 +10,11 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,158 @@
+@@ -27,10 +27,156 @@
  
  #include "internal.h"
  
++#include <stdbool.h>
 +#include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
@@ -25,9 +26,6 @@ diff --git a/src/android_init.c b/src/android_init.c
 +extern bool egl_use_bypass;
 +extern char* native_egl_path;
 +
-+/* Existing renderer bootstrap state owned by MojoExec. */
-+extern bool egl_use_bypass;
-+extern char* native_egl_path;
  
 +/*
 + * GLFW owns the borrowed module pointers; the VOID adapter owns provider
@@ -263,6 +261,12 @@ diff --git a/src/android_init.c b/src/android_init.c
 diff --git a/src/egl_context.c b/src/egl_context.c
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
+@@ -35,4 +35,5 @@
+ #if defined(_GLFW_ANDROID)
+ #include "android_egl_context_hook.h"
+ #include "mojoexec.h"
++extern void _glfwReleaseEglAndroid(void* module);
+ #endif
 @@ -418,13 +418,16 @@ GLFWbool _glfwInitEGL(void)
      if (_glfw.egl.handle)
          return GLFW_TRUE;
@@ -303,6 +307,11 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 diff --git a/src/vulkan.c b/src/vulkan.c
 --- a/src/vulkan.c
 +++ b/src/vulkan.c
+@@ -33,3 +33,4 @@
+ #if defined(__ANDROID__)
+ #include "void_runtime_vulkan_config.h"
++extern void _glfwReleaseVulkanDriverAndroid(void* module);
+ #endif
 @@ -103,11 +103,5 @@ GLFWbool _glfwInitVulkan(int mode)
  #elif defined(__ANDROID__)
 -        // Use the custom loader when explicitly selected; never weaken that request.
