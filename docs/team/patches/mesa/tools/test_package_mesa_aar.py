@@ -31,7 +31,7 @@ class MesaAarPackagerTests(unittest.TestCase):
         cls.provenance=cls.root/"provenance.json"
         cls.provenance.write_text(json.dumps({"mesa_version":"test-fixture",
             "source_revision":"0123456789abcdef0123456789abcdef01234567","ndk_version":"test-ndk",
-            "android_api":29,"meson_options":["-Dplatforms=android"]}))
+            "android_api":29,"meson_options":["-Dplatforms=android"],"source_repository":"https://example.invalid/mesa","libdrm":{"version":"2.4.133"}}))
     @classmethod
     def tearDownClass(cls):
         if hasattr(cls,"temp"): cls.temp.cleanup()
@@ -53,6 +53,7 @@ class MesaAarPackagerTests(unittest.TestCase):
                 self.assertEqual(jar.read("META-INF/MANIFEST.MF"),b"Manifest-Version: 1.0\n\n")
             audit=json.loads(z.read("META-INF/void-mesa-build.json"))
             self.assertEqual(audit["source_revision"],"0123456789abcdef0123456789abcdef01234567")
+            self.assertEqual(audit["provenance"]["source_repository"],"https://example.invalid/mesa")
         inspected=inspector.inspect_archive(argparse.Namespace(aar=output,readelf=self.readelf,
             require_abi=["x86_64"],require_library=["libEGL_mesa.so"]))
         self.assertEqual(inspected["errors"],[]); self.assertEqual(inspected["missing_libraries_by_abi"],{})

@@ -101,6 +101,7 @@ def build(args):
         "library_matrix": matrix,
         "libraries": [record for _, _, record in libraries],
         "licenses": [{"path": name, "sha256": sha256(data)} for name, data in license_entries],
+        "provenance": provenance,
     }
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
