@@ -17,6 +17,7 @@ import androidx.core.app.ActivityCompat;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
+import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
@@ -41,11 +42,33 @@ import java.util.concurrent.TimeUnit;
 public class VoidApplication extends Application {
     private static volatile VoidApplication sInstance;
     private volatile VoidAccountRepository mAccountRepository;
+    private volatile VoidInstanceRepository mInstanceRepository;
 
     public static VoidApplication getInstance() {
         VoidApplication instance = sInstance;
         if (instance == null) throw new IllegalStateException("VoidApplication has not been created");
         return instance;
+    }
+
+    public VoidInstanceRepository getInstanceRepository() {
+        VoidInstanceRepository repository = mInstanceRepository;
+        if (repository != null) return repository;
+        synchronized (this) {
+            repository = mInstanceRepository;
+            if (repository == null) {
+                SharedPreferences preferences = LauncherPreferences.DEFAULT_PREF;
+                if (preferences == null) {
+                    preferences = PreferenceManager.getDefaultSharedPreferences(this);
+                    LauncherPreferences.DEFAULT_PREF = preferences;
+                }
+                File gameHome = Tools.DIR_GAME_HOME != null
+                        ? new File(Tools.DIR_GAME_HOME)
+                        : new File(getFilesDir(), "game");
+                repository = new VoidInstanceRepository(gameHome, preferences);
+                mInstanceRepository = repository;
+            }
+        }
+        return repository;
     }
 
     public VoidAccountRepository getAccountRepository() {

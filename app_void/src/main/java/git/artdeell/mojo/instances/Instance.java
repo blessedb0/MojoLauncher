@@ -6,7 +6,7 @@ import android.util.Log;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.utils.JSONUtils;
+import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -28,12 +28,18 @@ public class Instance extends DisplayInstance {
     public String selectedRuntime;
     public String controlLayout;
     public boolean sharedData;
+    protected transient VoidInstanceRepository mRepository;
 
-    protected Instance() {
+    public Instance() {
+    }
+
+    public void attachRepository(VoidInstanceRepository repository) {
+        if (repository == null) throw new IllegalArgumentException("repository == null");
+        mRepository = repository;
     }
 
     @Override
-    protected void sanitize() {
+    public void sanitize() {
         super.sanitize();
         sanitizeArgs();
     }
@@ -50,7 +56,8 @@ public class Instance extends DisplayInstance {
      * @throws IOException in case of write errors
      */
     public void write() throws IOException {
-        JSONUtils.writeToFile(Instances.metadataLocation(mInstanceRoot), this);
+        if (mRepository == null) throw new IllegalStateException("Instance is not attached to a VOID instance repository");
+        mRepository.write(this);
     }
 
     /**
@@ -111,7 +118,10 @@ public class Instance extends DisplayInstance {
     }
 
     public File getGameDirectory() {
-        if(sharedData) return Instances.SHARED_DATA_DIRECTORY;
+        if(sharedData) {
+            if (mRepository == null) throw new IllegalStateException("Instance is not attached to a VOID instance repository");
+            return mRepository.getSharedDataDirectory();
+        }
         return mInstanceRoot;
     }
 }

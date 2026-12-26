@@ -8,11 +8,20 @@ public class DisplayInstance {
     public String versionId;
     public String icon;
 
-    protected void sanitize() {
+    public void attachStorageRoot(File instanceRoot) {
+        if (instanceRoot == null) throw new IllegalArgumentException("instanceRoot == null");
+        this.mInstanceRoot = instanceRoot;
+    }
+
+    public File getStorageRoot() {
+        return mInstanceRoot;
+    }
+
+    public void sanitize() {
         sanitizeIcon();
     }
 
-    protected DisplayInstance() {
+    public DisplayInstance() {
     }
 
     protected File getInstanceIconLocation() {
