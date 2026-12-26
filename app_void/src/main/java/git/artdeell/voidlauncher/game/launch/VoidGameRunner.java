@@ -24,7 +24,7 @@ import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.game.renderer.GameRenderer;
+import git.artdeell.voidlauncher.game.renderer.VoidVoidGameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.utils.DateUtils;
 import git.artdeell.mojo.utils.FileUtils;
@@ -140,7 +140,7 @@ public final class VoidGameRunner {
     // Autoswitch to provided renderer if supported, otherwise - crash with resId dialog message
     private static void switchRendererIfSupported(boolean support,
                                                   RenderSpec renderer,
-                                                  GameRenderer gameRenderer,
+                                                  VoidGameRenderer gameRenderer,
                                                   Instance instance,
                                                   AppCompatActivity activity,
                                                   int resId) throws InterruptedException, IOException {
@@ -155,7 +155,7 @@ public final class VoidGameRunner {
     }
 
     public static void launchGame(final AppCompatActivity activity, Account account,
-                                  Instance instance, String versionId, File[] classpath, GameRenderer gameRenderer) throws Throwable {
+                                  Instance instance, String versionId, File[] classpath, VoidGameRenderer gameRenderer) throws Throwable {
         if(!performAuthPing(activity, account)) account = account.toLocal();
 
         int freeDeviceMemory = Tools.getFreeDeviceMemory(activity);
@@ -204,11 +204,11 @@ public final class VoidGameRunner {
         if(!versionInfo.disableRendererChecks) {
             // Switch renderer to GL4ES when running a compat context version on LTW
             if(isCompatContext(versionInfo) && !modCapabilities.hasAngelica && renderer instanceof GLESRenderSpec.LTWRenderSpec) {
-                switchRendererIfSupported(true, GameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0);
+                switchRendererIfSupported(true, VoidGameRenderer.getKnownRenderer(Renderers.GL4ES_RENDERER), gameRenderer, instance, activity, 0);
             }
 
             boolean isGl4es = renderer instanceof GLESRenderSpec.GL4ESRenderSpec;
-            RenderSpec ltw = GameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
+            RenderSpec ltw = VoidGameRenderer.getKnownRenderer(Renderers.LTW_RENDERER);
             boolean ltwSupported = ltw != null && ltw.compatibleDevice(activity);
             // Block Sodium from running with GL4ES on 1.17+
             if(!isCompatContext(versionInfo) && isGl4es && modCapabilities.hasSodium) {
@@ -222,7 +222,7 @@ public final class VoidGameRunner {
             }
         }
 
-        // Renderer switches above update GameRenderer; refresh the local reference before
+        // Renderer switches above update VoidGameRenderer; refresh the local reference before
         // applying renderer-specific options and initialization.
         renderer = gameRenderer.getCurrentRenderer();
         boolean hasSodiumMods = modCapabilities.hasSodium;

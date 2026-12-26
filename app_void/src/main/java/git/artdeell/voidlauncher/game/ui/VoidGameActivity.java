@@ -46,7 +46,7 @@ import com.kdt.LoggerView;
 
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
-import git.artdeell.mojo.game.renderer.GameRenderer;
+import git.artdeell.voidlauncher.game.renderer.VoidVoidGameRenderer;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
@@ -99,7 +99,7 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
     private ControlLayout mControlLayout;
     private HotbarView mHotbarView;
     private View mLoadingScreen;
-    private GameRenderer mGameRenderer;
+    private VoidGameRenderer mVoidGameRenderer;
 
     Instance instance;
     Account account;
@@ -125,10 +125,10 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
             finish();
             return;
         }
-        mGameRenderer = new GameRenderer(instance.getLaunchRenderer());
+        mVoidGameRenderer = new VoidGameRenderer(instance.getLaunchRenderer());
 
         if(!PREF_ZINK_PREFER_SYSTEM_DRIVER) {
-            mGameRenderer.overrideVulkanDriver();
+            mVoidGameRenderer.overrideVulkanDriver();
         }
 
         AsyncAssetManager.extractDefaultSettings(this, instance.getGameDirectory());
@@ -413,9 +413,9 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
 
     private void runCraft(String versionId, File[] classpath) throws Throwable {
         Logger.appendToLog("--------- Starting game with Launcher Debug!");
-        Tools.printLauncherInfo(versionId, instance.getLaunchArgs(), mGameRenderer.getCurrentRenderer(), this);
+        Tools.printLauncherInfo(versionId, instance.getLaunchArgs(), mVoidGameRenderer.getCurrentRenderer(), this);
         JREUtils.redirectAndPrintJRELog();
-        VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mGameRenderer);
+        VoidGameRunner.launchGame(this, account, instance, versionId, classpath, mVoidGameRenderer);
         //Note that we actually stall in the above function, even if the game crashes. But let's be safe.
         Tools.runOnUiThread(()-> mServiceBinder.isActive = false);
     }
