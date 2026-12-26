@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.kdt.SimpleArrayAdapter;
 
 import git.artdeell.voidlauncher.VoidApplication;
+import git.artdeell.mojo.modding.modpacks.SelfReferencingFuture;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
