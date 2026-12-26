@@ -1,34 +1,53 @@
 package com.kdt.mcgui;
 
-import android.content.*;
-import android.graphics.*;
-import android.util.*;
+import android.content.Context;
+import android.content.res.TypedArray;
+import android.util.AttributeSet;
+import android.util.TypedValue;
 
 import androidx.core.content.res.ResourcesCompat;
 
 import git.artdeell.mojo.R;
 
+/** Shared legacy widget kept for compatibility, with VOID-owned visual defaults. */
 public class MineButton extends androidx.appcompat.widget.AppCompatButton {
-	
-	public MineButton(Context ctx) {
-		this(ctx, null);
-	}
-	
-	public MineButton(Context ctx, AttributeSet attrs) {
-		super(ctx, attrs);
-		init();
-	}
 
-	public void init() {
-		setTypeface(ResourcesCompat.getFont(getContext(), R.font.noto_sans_bold));
-		// MineButton previously forced the upstream blue bitmap selector here,
-		// overriding every background declared in XML. Use the shared VOID surface
-		// so every screen (instances, installers, dialogs and account flows) stays
-		// monochrome instead of silently reverting to the old MJ blue.
-		setBackground(ResourcesCompat.getDrawable(getResources(), R.drawable.void_play_button, null));
-		setBackgroundTintList(null);
-		setTextColor(0xFF111111);
-		setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._13ssp));
-	}
+    public MineButton(Context ctx) {
+        this(ctx, null);
+    }
 
+    public MineButton(Context ctx, AttributeSet attrs) {
+        super(ctx, attrs);
+        init(attrs);
+    }
+
+    private void init(AttributeSet attrs) {
+        setTypeface(ResourcesCompat.getFont(getContext(), R.font.noto_sans_bold));
+
+        boolean hasXmlBackground = false;
+        boolean hasXmlTextColor = false;
+        if (attrs != null) {
+            TypedArray values = getContext().obtainStyledAttributes(
+                    attrs,
+                    new int[] { android.R.attr.background, android.R.attr.textColor });
+            try {
+                hasXmlBackground = values.hasValue(0);
+                hasXmlTextColor = values.hasValue(1);
+            } finally {
+                values.recycle();
+            }
+        }
+
+        // Preserve explicitly selected VOID surfaces (filled play button or dark card).
+        // Only provide a dark/white default when a screen has not chosen its own treatment.
+        if (!hasXmlBackground) {
+            setBackgroundResource(R.drawable.void_mine_button_background);
+        }
+        if (!hasXmlTextColor) {
+            setTextColor(0xFFFFFFFF);
+        }
+        setBackgroundTintList(null);
+        setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                getResources().getDimensionPixelSize(R.dimen._13ssp));
+    }
 }
