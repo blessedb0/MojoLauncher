@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Read-only inspection of a Mesa Android AAR and its ELF shared libraries."""
+"""Read-only structural inspection of an Android Mesa AAR and packaged ELF files."""
 from __future__ import annotations
 import argparse, hashlib, json, re, shutil, subprocess, sys, tempfile, zipfile
+from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
 ABI_MACHINES = {
-    "arm64-v8a": ("AArch64", "ARM aarch64"),
-    "armeabi-v7a": ("ARM",),
-    "x86": ("Intel 80386", "80386"),
-    "x86_64": ("Advanced Micro Devices X86-64", "x86-64"),
+    "arm64-v8a": ("AArch64",), "armeabi-v7a": ("ARM",),
+    "x86": ("Intel 80386",), "x86_64": ("Advanced Micro Devices X86-64",),
 }
+ELF_MAGIC = b"\x7fELF"
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -17,81 +17,83 @@ def sha256(data: bytes) -> str:
 def readelf_output(tool: str, args: list[str], path: Path) -> str:
     p = subprocess.run([tool, *args, str(path)], text=True, capture_output=True)
     if p.returncode:
-        raise RuntimeError(p.stderr.strip() or f"{tool} failed")
+        raise RuntimeError(p.stderr.strip() or f"{tool} failed with exit code {p.returncode}")
     return p.stdout
 
 def inspect_elf(data: bytes, name: str, abi: str, tool: str) -> dict:
+    if len(data) < 20 or not data.startswith(ELF_MAGIC):
+        raise ValueError("file is not a valid ELF object (missing ELF magic/header)")
     with tempfile.NamedTemporaryFile(prefix="void-mesa-", suffix=".so") as tmp:
         tmp.write(data); tmp.flush(); path = Path(tmp.name)
         header = readelf_output(tool, ["-h"], path)
         dynamic = readelf_output(tool, ["-d"], path)
-    machine = re.search(r"^\s*Machine:\s*(.+)$", header, re.M)
+    m = re.search(r"^\s*Machine:\s*(.+)$", header, re.M)
     soname = re.search(r"\(SONAME\).*?\[(.*?)\]", dynamic)
     needed = re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic)
     paths = re.findall(r"\((?:RPATH|RUNPATH)\).*?\[(.*?)\]", dynamic)
-    machine_name = machine.group(1).strip() if machine else None
-    expected = ABI_MACHINES.get(abi, ())
-    return {
-        "name": name, "abi": abi, "size": len(data), "sha256": sha256(data),
-        "elf_machine": machine_name,
-        "abi_machine_match": bool(machine_name and any(x.lower() in machine_name.lower() for x in expected)),
-        "soname": soname.group(1) if soname else None,
-        "needed": needed, "rpath_runpath": paths,
-    }
+    machine = m.group(1).strip() if m else None
+    return {"name":name,"abi":abi,"size":len(data),"sha256":sha256(data),
+            "elf_machine":machine,"abi_machine_match":bool(machine and machine in ABI_MACHINES.get(abi,())),
+            "soname":soname.group(1) if soname else None,"needed":needed,"rpath_runpath":paths}
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("aar", type=Path)
-    ap.add_argument("--readelf")
-    ap.add_argument("--require-abi", action="append", default=[])
-    ap.add_argument("--require-library", action="append", default=[])
-    ap.add_argument("--json", dest="json_path", type=Path)
-    args = ap.parse_args()
-    aar = args.aar.resolve()
-    if not aar.is_file(): ap.error(f"AAR does not exist: {aar}")
-    tool = args.readelf or shutil.which("llvm-readelf") or shutil.which("readelf")
-    if not tool:
-        print("ERROR: llvm-readelf or readelf is required", file=sys.stderr); return 2
-    required = args.require_library or ["libEGL_mesa.so"]
-    report = {
-        "archive": str(aar), "archive_size": aar.stat().st_size,
-        "archive_sha256": sha256(aar.read_bytes()), "readelf": tool,
-        "members": [], "abis": {}, "libraries": [],
-        "missing_libraries": [], "missing_required_abis": [], "errors": [],
-    }
+def safe_archive_path(name: str) -> bool:
+    p = PurePosixPath(name)
+    return not p.is_absolute() and ".." not in p.parts and "\\" not in name
+
+def inspect_archive(args: argparse.Namespace) -> dict:
+    aar=args.aar.resolve()
+    if not aar.is_file(): raise FileNotFoundError(f"AAR does not exist: {aar}")
+    tool=args.readelf or shutil.which("llvm-readelf") or shutil.which("readelf")
+    if not tool: raise RuntimeError("llvm-readelf or readelf is required")
+    raw=aar.read_bytes()
+    report={"archive":str(aar),"archive_size":len(raw),"archive_sha256":sha256(raw),"readelf":tool,
+            "members":[],"metadata":{},"abis":{},"libraries":[],
+            "required_libraries":args.require_library or ["libEGL_mesa.so"],"required_abis":args.require_abi,
+            "missing_libraries":[],"missing_required_abis":[],"missing_libraries_by_abi":{},"errors":[]}
     try:
         with zipfile.ZipFile(aar) as zf:
-            bad = zf.testzip()
-            if bad: raise RuntimeError(f"ZIP CRC failure in {bad}")
-            report["members"] = zf.namelist()
-            found: dict[str, set[str]] = {}
-            for member in zf.infolist():
-                p = PurePosixPath(member.filename)
-                if p.suffix != ".so" or len(p.parts) < 3 or p.parts[0] != "jni":
-                    continue
-                abi, name = p.parts[1], p.name
-                found.setdefault(name, set()).add(abi)
+            bad=zf.testzip()
+            if bad: report["errors"].append(f"ZIP CRC failure in {bad}")
+            infos=zf.infolist(); names=[x.filename for x in infos]; report["members"]=names
+            seen=set()
+            for name in names:
+                if name in seen: report["errors"].append(f"duplicate ZIP member: {name}")
+                seen.add(name)
+                if not safe_archive_path(name): report["errors"].append(f"unsafe ZIP member path: {name}")
+            for name in ("AndroidManifest.xml","META-INF/com/android/build/gradle/aar-metadata.properties"):
+                if name in names: report["metadata"][name]=zf.read(name).decode("utf-8",errors="replace")
+            report["metadata"]["license_files"]=[n for n in names if any(x in n.lower() for x in ("license","notice","copying"))]
+            found=defaultdict(set); byabi=defaultdict(set)
+            for item in infos:
+                p=PurePosixPath(item.filename)
+                if len(p.parts)!=3 or p.parts[0]!="jni" or p.suffix!=".so": continue
+                abi,name=p.parts[1],p.name; byabi[abi].add(name); found[name].add(abi)
                 try:
-                    item = inspect_elf(zf.read(member), name, abi, tool)
-                    item["archive_path"] = member.filename
-                    report["libraries"].append(item)
-                    report["abis"].setdefault(abi, []).append(name)
-                    if not item["abi_machine_match"]:
-                        report["errors"].append(f"ELF machine mismatch: {member.filename}: {item['elf_machine']}")
-                except Exception as exc:
-                    report["errors"].append(f"{member.filename}: {exc}")
-            report["missing_libraries"] = [n for n in required if n not in found]
-            report["missing_required_abis"] = [
-                abi for abi in args.require_abi if not any(abi in abis for abis in found.values())
-            ]
-    except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
-        report["errors"].append(str(exc))
-    output = json.dumps(report, indent=2, sort_keys=True)
-    print(output)
-    if args.json_path: args.json_path.write_text(output + "\n", encoding="utf-8")
-    failed = bool(report["errors"] or report["missing_libraries"] or report["missing_required_abis"])
-    print("Mesa AAR inspection: " + ("FAILED" if failed else "structurally valid; runtime compatibility NOT established"), file=sys.stderr)
+                    rec=inspect_elf(zf.read(item),name,abi,tool); rec["archive_path"]=item.filename
+                    report["libraries"].append(rec)
+                    if not rec["abi_machine_match"]: report["errors"].append(f"ELF machine mismatch: {item.filename}: {rec['elf_machine']}")
+                except Exception as exc: report["errors"].append(f"{item.filename}: {exc}")
+            report["abis"]={abi:sorted(names) for abi,names in sorted(byabi.items())}
+            report["missing_libraries"]=sorted(n for n in report["required_libraries"] if n not in found)
+            report["missing_required_abis"]=sorted(a for a in args.require_abi if a not in byabi)
+            for abi in args.require_abi:
+                missing=sorted(n for n in report["required_libraries"] if n not in byabi.get(abi,set()))
+                if missing: report["missing_libraries_by_abi"][abi]=missing
+    except (zipfile.BadZipFile,OSError,RuntimeError) as exc: report["errors"].append(str(exc))
+    return report
+
+def main() -> int:
+    ap=argparse.ArgumentParser(description=__doc__); ap.add_argument("aar",type=Path)
+    ap.add_argument("--readelf"); ap.add_argument("--require-abi",action="append",default=[])
+    ap.add_argument("--require-library",action="append",default=[]); ap.add_argument("--json",dest="json_path",type=Path)
+    args=ap.parse_args()
+    try: report=inspect_archive(args)
+    except (FileNotFoundError,RuntimeError) as exc:
+        print(f"ERROR: {exc}",file=sys.stderr); return 2
+    out=json.dumps(report,indent=2,sort_keys=True); print(out)
+    if args.json_path: args.json_path.write_text(out+"\n",encoding="utf-8")
+    failed=bool(report["errors"] or report["missing_libraries"] or report["missing_required_abis"] or report["missing_libraries_by_abi"])
+    print("Mesa AAR inspection: "+("FAILED" if failed else "structurally valid; runtime compatibility NOT established"),file=sys.stderr)
     return 1 if failed else 0
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())
