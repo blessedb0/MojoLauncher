@@ -71,7 +71,7 @@ Observed in this environment:
 - Full clean patch-series replay: patch 0001 `git apply --check` + apply, then each of 0002a, 0002b and 0002c with `git apply --check` + apply, followed by `git diff --check`, all succeeded.
 - The contract's original `void_runtime_provider_test` passed in normal and ASan/UBSan builds.
 
-The tests load temporary fake EGL and Vulkan shared objects, resolve a test symbol with `dlsym`, prove that handles remain loaded until release, test two independently retained EGL handles, reject malformed paths, reject isolated/custom modes without fallback, reject system Vulkan custom/QGL arguments, reject unknown capability bits, verify active-handle shutdown refusal, verify failed-initialization cleanup, and verify missing system Vulkan returns no handle.
+The tests load temporary fake EGL and Vulkan shared objects, resolve a test symbol with `dlsym`, prove that handles remain loaded until release, test two independently retained EGL handles, reject malformed and over-limit paths, reject isolated/custom modes without fallback, reject system Vulkan custom/QGL arguments, reject unknown capability bits, verify active-handle shutdown refusal, verify failed-initialization cleanup, and verify missing system Vulkan returns no handle. The missing-loader test wraps `dlopen` for `libvulkan.so`, so the failure case is deterministic even on hosts that have a Vulkan loader installed.
 
 ## Android NDK status
 
