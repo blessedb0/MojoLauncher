@@ -19,7 +19,7 @@ import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
 import git.artdeell.mojo.game.renderer.impl.MesaRenderSpec;
-import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 
 import java.io.File;
 import java.util.HashMap;

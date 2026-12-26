@@ -6,11 +6,11 @@ import git.artdeell.mojo.game.GameView;
 
 import static git.artdeell.mojo.Tools.dialogForceClose;
 import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
-import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_ENABLE_GYRO;
-import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
-import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
-import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_VIRTUAL_MOUSE_START;
-import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
+import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_ENABLE_GYRO;
+import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
+import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
+import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_VIRTUAL_MOUSE_START;
+import static git.artdeell.voidlauncher.preferences.VoidLauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -49,7 +49,7 @@ import com.kdt.LoggerView;
 
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
-import git.artdeell.voidlauncher.game.renderer.VoidVoidGameRenderer;
+import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
@@ -70,7 +70,7 @@ import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
-import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.mojo.services.GameService;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
