@@ -110,7 +110,6 @@ public final class VoidHttpDownloader {
                 output.flush();
                 output.getFD().sync();
             }
-            verifyContentLength(contentLength, total);
             publishTemporaryFile(temporaryFile, outputFile);
         } finally {
             if (temporaryFile.exists() && !temporaryFile.delete()) {
