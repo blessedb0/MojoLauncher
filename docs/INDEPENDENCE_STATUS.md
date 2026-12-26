@@ -2,7 +2,7 @@
 
 Updated: 2026-12-26
 
-## Current estimate: 29%
+## Current estimate: 30%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 46% | The progress and runtime subsystems, production runtime consumers, shared HTTP transport, transactional file downloads and SHA-1 integrity logic are implemented in VOID-owned packages; most of the remaining application code still resides under `git.artdeell.mojo`. |
+| Java application layer | 48% | VOID now also owns a signed-manifest parser/authenticator, monotonic release-sequence policy and atomic sequence store; the active updater still uses the Mojo feed/certificate until a VOID feed and production trust key exist. Most remaining application code still resides under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
-| Native layer | 5% | VOID-specific changes exist, but GLFW and MojoExec remain pinned submodules hosted under MojoLauncher; SDL now uses the official libsdl-org upstream with a VOID-maintained patch; LTW/Mesa binaries are also fetched from Mojo Actions. |
+| Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
 | Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
-| Verification and release process | 35% | Existing CI and releases work, but the recent cleanup commits have not received a consolidated full build and device regression test. |
+| Verification and release process | 38% | Dedicated native provider/adapter host tests, GLFW patch-application checks and Java unit tests pass. A consolidated Android/NDK build and device regression remain outstanding because CI stops at Mesa retrieval. |
 
-Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **29%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **30%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -42,6 +42,29 @@ Historical subsections below retain the estimate recorded at the time of each au
 - Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
 - Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper`, listener and downloader-wrapper compatibility classes were removed after migrating their final active consumer.
 - Replaced stale `MojoApplication.sExecutorService` references across 24 Java source files with the existing `VoidApplication.sExecutorService`, restoring the executor call sites to the VOID application owner.
+
+## VOID provider and signed-runtime security integration — 2026-12-26
+
+The Agent 2/3 native provider work has been adapted and connected to the existing Android GLFW build path:
+
+- Added VOID-owned provider and loader-backend implementations plus the GLFW loader adapter and opaque per-acquisition leases under app_void/src/main/jni/voidruntime.
+- The adapter keeps EGL app-namespace and Vulkan system-loader modes explicit, rejects unsupported isolated modes, and retains lease tombstones until adapter destruction so duplicate releases can be rejected safely.
+- The Android GLFW integration now acquires/releases EGL and Vulkan through the VOID adapter. Explicit isolated EGL and custom Vulkan driver requests continue through the established MojoExec path; no silent fallback is introduced.
+- The root CMake target compiles the provider/backend/adapter into libvoidruntime.so, links dl, and applies the guarded integration script only after the existing GLES patches.
+- Added native host tests for provider/adapter lifecycle, pointer reuse with unique leases, duplicate release, fail-closed modes and concurrency. The CI patch-check script also initializes the pinned GLFW submodule, applies the existing GLES adaptation, runs the production CMake integration script and checks the resulting diff.
+
+Agent 1's runtime-security primitives are also integrated:
+- Added strict VOID runtime manifest parsing and detached RSA signature authentication.
+- Added monotonic release-sequence policy and a persistent, atomic sequence store that commits only after the install callback succeeds.
+- Reused the existing Apache Commons Codec dependency for Base64 on the app's minimum Android API level rather than relying on java.util.Base64.
+
+Validation:
+- GitHub Actions run 51898542659 completed successfully: native provider/adapter host tests and the GLFW integration script both passed, including git diff --check.
+- GitHub Actions run 51897911136 completed successfully: gradle :app_void:testFullDebugUnitTest passed, including the manifest, authenticator, sequence policy/store and runtime-manager concurrency tests.
+- Android build run 51898433950 stopped at the pre-existing Mesa artifact retrieval step before CMake/NDK configuration. Therefore the GLFW integration is host-validated and wired into CMake, but is not yet Android-compiled or device-tested.
+- The active runtime updater has deliberately not switched to the new manifest path: VOID still needs its own published runtime feed, production signing key and artifact pipeline. The existing Mojo feed/certificate remain in use until that replacement is available.
+
+The overall estimate moves from 29% to 30%. The native layer moves from 5% to 9%, the Java application layer from 46% to 48%, and verification from 35% to 38%. These are conservative source-and-host-validation estimates, not proof of a working Android APK. No release was created.
 
 ## Definition of 100%
 
