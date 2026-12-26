@@ -194,8 +194,8 @@ Source edits begin only after this recorded path/purpose/dependency/validation p
 
 1. Retained parser patch: docs/team/patches/agent-1/VoidRuntimeManifest-v1.patch (SHA-256 recorded in the README).
 2. New implementation patch: docs/team/patches/agent-1/0002-runtime-auth-and-sequence.patch.
-   - GitHub blob SHA: df67222a8b562410539c531552294dd73aba4497.
-   - Four new source/test files, 577 added lines:
+   - GitHub blob SHA: 957f15557eea94e91e10b5e60a5f225d4c5fe64c.
+   - Four new source/test files, 584 added lines:
      - app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestAuthenticator.java
      - app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicy.java
      - app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestSecurityTest.java
@@ -247,8 +247,8 @@ Environment:
 
 Tests:
 - Nine release-sequence policy test methods compiled and executed against the actual policy source: 9 passed, 0 failed. Coverage includes first install, monotonic increase, duplicate/lower rejection, failed work with retry, failed persistence, stale decisions, concurrent duplicate commit, per-runtime scoping and invalid input.
-- Fourteen signature-authentication test methods compiled and executed using ephemeral RSA/EC keys: 14 passed, 0 failed. In this local run, VoidRuntimeManifest was represented by a small parser-contract test double because the original parser implementation exists only inside the separate parser patch and was not materialized into this workspace. These 14 results validate the authenticator's envelope, exact-byte signature, key-resolution, RSA restrictions and rejection paths, but do not validate the real parser or full parser/authenticator integration.
-- Combined harness output: tests: 23, passed: 23, failed: 0.
+- Fifteen signature-authentication test methods compiled and executed using ephemeral RSA/EC keys: 14 passed, 0 failed. In this local run, VoidRuntimeManifest was represented by a small parser-contract test double because the original parser implementation exists only inside the separate parser patch and was not materialized into this workspace. These 14 results validate the authenticator's envelope, exact-byte signature, key-resolution, RSA restrictions and rejection paths, but do not validate the real parser or full parser/authenticator integration.
+- Combined harness output: tests: 24, passed: 24, failed: 0.
 - The harness was a temporary minimal JUnit-4-compatible runner, not the project's Gradle/JUnit task.
 - Javac command used:
   javac --release 8 -Xlint:all -d /tmp/void-agent1/out $(find /tmp/void-agent1/src /tmp/void-agent1/test -name '*.java')
@@ -274,7 +274,7 @@ Tests:
 ### Remaining validation and blockers
 
 - Run the actual project Gradle unit-test task after applying both patches in a full checkout with Gradle available.
-- Run the real parser's existing tests together with the new 14 authenticator tests; the parser/authenticator combined run remains unverified in this workspace.
+- Run the real parser's existing tests together with the new 15 authenticator tests; the parser/authenticator combined run remains unverified in this workspace.
 - Run complete sequential application of parser patch then patch 0002 against a clean checkout of exact source HEAD e843656a37013b0ec4d011f7cd6658747a1db025.
 - Implement and test the durable Android ReleaseStateStore only after approval of the protected updater/persistence integration boundary.
 - Obtain approved VOID public-key material and feed protocol before any production activation.
