@@ -30,11 +30,11 @@ import git.artdeell.mojo.utils.FileUtils;
 import java.io.File;
 
 public class VoidHomeFragment extends Fragment {
-    public static final String TAG = "MainMenuFragment";
+    public static final String TAG = "VoidHomeFragment";
 
     private mcVersionSpinner mVersionSpinner;
 
-    public MainMenuFragment(){
+    public VoidHomeFragment(){
         super(R.layout.fragment_launcher);
     }
 

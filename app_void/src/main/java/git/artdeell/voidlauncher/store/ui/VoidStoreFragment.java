@@ -38,7 +38,7 @@ import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
 public class VoidStoreFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
 
-    public static final String TAG = "SearchModFragment";
+    public static final String TAG = "VoidStoreFragment";
     public static final String ARG_INITIAL_CATEGORY = "void_store_initial_category";
     public static final String CATEGORY_MODPACKS = "modpack";
     private View mOverlay;
@@ -65,7 +65,7 @@ public class VoidStoreFragment extends Fragment implements ModItemAdapter.Search
     private Button[] mCategoryButtons;
     private final String[] mCategoryTypes = {"mod", "shader", "resourcepack", "modpack"};
 
-    public SearchModFragment(){
+    public VoidStoreFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
         mSearchFilters.isModpack = false;
