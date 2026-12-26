@@ -454,3 +454,27 @@ Before reconsideration, Agent 2 must publish exact configure/acquire/error/relea
 - Review artifacts: README, FILE-ACCOUNTING, THIRD-PARTY-PROVENANCE and FAILURE-ROLLBACK under `docs/team/patches/agent-3/`.
 
 The technical work that could be validated independently is complete. The remaining work is gated on a network-capable clean checkout, Android NDK/device validation, exact AOSP source pin confirmation and Agent 2's adapter ABI.
+
+
+---
+
+## Round 3 — provider compatibility and GLFW integration gate (2026-12-26)
+
+The current source HEAD was rechecked as `e843656a37013b0ec4d011f7cd6658747a1db025`; no source files or submodule pins were changed. The expected Round 3 mission/batch files were not found at the candidate paths, so the owner-provided Round 3 instruction is treated as the task statement.
+
+Agent 2's public backend patch series was reviewed. It provides app-namespace EGL and explicitly selected system Vulkan through public `dlopen`/`dlclose`, and returns isolation-required for isolated EGL/custom Vulkan. It does not create private namespaces and is not yet connected to GLFW. Provider ABI v1 is externally serialized; native handles are borrowed raw pointers backed by provider wrapper handles that must be released exactly once before provider shutdown.
+
+A concrete issue remains in GLFW patch 0006: `_glfwInitEGL()` calls `_glfwLoadEglAndroid()`, then unconditionally tries the generic EGL soname loop if the Android acquisition returns NULL. The current function does not pass the requested EGL mode or distinguish an isolation-required error. Therefore mandatory EGL isolation can still be weakened by fallback. The patch-0007 Vulkan guard prevents system fallback when the existing VOID config says a custom driver was explicitly selected, but that path still calls MojoExec and is not integrated with Agent 2's provider.
+
+Passing Agent 2's raw native pointer directly into GLFW's ordinary module-free path is also unsafe: GLFW would `dlclose` the pointer while the provider wrapper still owns the release callback. The provider wrapper must be retained by an adapter outside GLFW; GLFW should see only the raw module pointer and a simple ownership discriminator, and adapter release must occur after EGL/Vulkan termination. Provider shutdown must happen after all leases are released. ABI v1 calls require owner-thread serialization or an adapter lock.
+
+The joint boundary proposal, candidate status model, teardown ordering, and exact approval questions are published in `docs/team/patches/agent-3/ROUND-3-INTEGRATION-REVIEW.md`. This is explicitly a proposal, not an accepted ABI. No adapter code or shared interface was implemented before Agent 2/coordinator approval; Agent 3 did not alter Agent 2 files, MojoExec, Java Runtime, shared CMake/Gradle, or `void-launcher`.
+
+Validation distinction:
+- Backend host tests: reported passed by Agent 2; not rerun by Agent 3.
+- Existing GLFW patch series: source-reviewed; clean-base apply not rerun.
+- New adapter code/tests: not implemented, blocked on joint ABI/ownership approval.
+- Android NDK/ABI, APK, device, EGL/Vulkan renderer startup: not run.
+- Launcher integration: not performed or authorized.
+
+Exact next dependency: Agent 2 and the coordinator must approve/amend adapter ownership, explicit mode configuration before GLFW initialization, raw-handle lease/release contract, serialized owner thread, error propagation, and provider shutdown ordering. Once approved, Agent 3 will implement the GLFW-side integration and tests on `void-team-coordination` only. No existing loader fallback will be removed before replacement validation.
