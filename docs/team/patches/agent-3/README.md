@@ -116,6 +116,7 @@ Added under this directory:
 - tools/verify_android_sources.py — static assertions for Android platform registration, surface ownership/lifecycle hooks, JNI surface/keyboard/clipboard/cursor/gamepad bridge, EGL/Vulkan integration, VOID display metadata, custom-Vulkan fail-closed ordering, and the queue's mutex/wait/wake/callback/destructor ordering.
 - tools/validate-series.sh — syntax-checks the shell/Python tools, clones or copies a local GLFW Git checkout, checks out the exact upstream base, runs git apply --check and applies patches 0001–0007 in order, runs static checks plus the host queue concurrency tests and git diff --check, then reverses the patches in reverse order to verify restoration. If an NDK is configured, it invokes the isolated compile fixture.
 - tests/android_input_queue_test.c and tools/test_android_input_queue.sh — host tests for FIFO order, growth beyond 512 events, concurrent producers, producer wakeups, eventless wakeups, timed waits and pending payload cleanup.
+- tools/test-host-cmake-fixture.sh — CMake/Ninja/Clang host fixture that compiles the patched queue and runs it through CTest without pretending to compile Android/JNI sources.
 - fixture/ and tools/build-android-fixture.sh — a CMake Android fixture with explicit MojoExec/VOID runtime link stubs. These stubs exist only to compile the GLFW translation units when the protected app-level build is unavailable; they do not validate loader behavior, linker namespaces, renderer startup or runtime ownership.
 
 Run from the VOID repository root:
