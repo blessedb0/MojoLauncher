@@ -92,7 +92,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         });
 
         mContentManagerButton.setOnClickListener(v -> {
-            if (mInstance != null) git.artdeell.mojo.instances.InstanceContentManager.show(requireContext(), mInstance);
+            if (mInstance != null) VoidInstanceContentManager.show(requireContext(), mInstance);
         });
 
         mDeleteButton.setOnClickListener(v -> {

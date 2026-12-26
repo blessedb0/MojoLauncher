@@ -1,4 +1,4 @@
-package git.artdeell.mojo.instances;
+package git.artdeell.voidlauncher.instances.ui;
 
 import android.content.Context;
 import android.app.AlertDialog;
@@ -12,10 +12,11 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import git.artdeell.mojo.instances.Instance;
 
 /** Per-instance manager for user-installed mods, resource packs and shader packs. */
-public final class InstanceContentManager {
-    private InstanceContentManager() {}
+public final class VoidInstanceContentManager {
+    private VoidInstanceContentManager() {}
 
     public static void show(Context context, Instance instance) {
         CharSequence[] categories = {
