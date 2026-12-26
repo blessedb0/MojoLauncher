@@ -1,0 +1,817 @@
+# VOID GLFW patch series
+# Patch: 0001-android-platform-registration.patch
+# Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
+# Fork snapshot: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+# Extracted from the preserved audit delta; no runtime-provider migration is included.
+
+diff --git a/.gitignore b/.gitignore
+--- a/.gitignore
++++ b/.gitignore
+@@ -102,3 +102,5 @@ tests/triangle-vulkan
+ tests/window
+ tests/windows
+ 
++# Android build intermediates
++.cxx
+
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -33,6 +33,7 @@ cmake_dependent_option(GLFW_USE_HYBRID_HPG "Force use of high-performance GPU on
+                        "WIN32" OFF)
+ cmake_dependent_option(USE_MSVC_RUNTIME_LIBRARY_DLL "Use MSVC runtime library DLL" ON
+                        "MSVC" OFF)
++cmake_dependent_option(GLFW_BUILD_ANDROID "Build support for Android" ON "UNIX;NOT APPLE" OFF)
+ 
+ set(GLFW_LIBRARY_TYPE "${GLFW_LIBRARY_TYPE}" CACHE STRING
+     "Library type override for GLFW (SHARED, STATIC, OBJECT, or empty to follow BUILD_SHARED_LIBS)")
+@@ -62,6 +63,9 @@ endif()
+ if (GLFW_BUILD_X11)
+     message(STATUS "Including X11 support")
+ endif()
++if (GLFW_BUILD_ANDROID)
++    message(STATUS "Including Android support")
++endif()
+ 
+ #--------------------------------------------------------------------
+ # Apply Microsoft C runtime library option
+
+
+diff --git a/include/GLFW/glfw3.h b/include/GLFW/glfw3.h
+--- a/include/GLFW/glfw3.h
++++ b/include/GLFW/glfw3.h
+@@ -1359,6 +1359,7 @@ extern "C" {
+ #define GLFW_PLATFORM_WAYLAND       0x00060003
+ #define GLFW_PLATFORM_X11           0x00060004
+ #define GLFW_PLATFORM_NULL          0x00060005
++#define GLFW_PLATFORM_ANDROID       0x00060006
+ /*! @} */
+ 
+ /* Reserved platform define for external Emscripten ports: 0x00060006
+
+
+diff --git a/jni_bindings/.gitignore b/jni_bindings/.gitignore
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/.gitignore
+@@ -0,0 +1 @@
++/build
+\ No newline at end of file
+
+
+diff --git a/jni_bindings/build.gradle b/jni_bindings/build.gradle
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/build.gradle
+@@ -0,0 +1,38 @@
++plugins {
++    id 'com.android.library' version '8.11.1'
++}
++
++android {
++    namespace 'git.artdeell.dnbglfw'
++    compileSdk 36
++
++    defaultConfig {
++        minSdk 21
++    }
++
++    buildTypes {
++        debug {
++            minifyEnabled false
++            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
++        }
++
++        release {
++            // Don't set to true or java.awt will be a.a or something similar.
++            minifyEnabled false
++            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
++        }
++
++    }
++
++    ndkVersion "29.0.14206865"
++
++    compileOptions {
++        sourceCompatibility JavaVersion.VERSION_11
++        targetCompatibility JavaVersion.VERSION_11
++    }
++}
++
++dependencies {
++    implementation 'androidx.annotation:annotation-jvm:1.10.0'
++    api project(":mojoexec:jni_bindings")
++}
+\ No newline at end of file
+
+
+diff --git a/jni_bindings/consumer-rules.pro b/jni_bindings/consumer-rules.pro
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/consumer-rules.pro
+
+
+
+diff --git a/jni_bindings/proguard-rules.pro b/jni_bindings/proguard-rules.pro
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/proguard-rules.pro
+@@ -0,0 +1,21 @@
++# Add project specific ProGuard rules here.
++# You can control the set of applied configuration files using the
++# proguardFiles setting in build.gradle.
++#
++# For more details, see
++#   http://developer.android.com/guide/developing/tools/proguard.html
++
++# If your project uses WebView with JS, uncomment the following
++# and specify the fully qualified class name to the JavaScript interface
++# class:
++#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
++#   public *;
++#}
++
++# Uncomment this to preserve the line number information for
++# debugging stack traces.
++#-keepattributes SourceFile,LineNumberTable
++
++# If you keep the line number information, uncomment this to
++# hide the original source file name.
++#-renamesourcefileattribute SourceFile
+\ No newline at end of file
+
+
+diff --git a/jni_bindings/src/main/AndroidManifest.xml b/jni_bindings/src/main/AndroidManifest.xml
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/AndroidManifest.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++
++</manifest>
+\ No newline at end of file
+
+
+diff --git a/jni_bindings/src/main/res/values/attributes.xml b/jni_bindings/src/main/res/values/attributes.xml
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/res/values/attributes.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <declare-styleable name="GLFWCursorView">
++        <attr name="defaultCursorDrawable" format="reference"/>
++    </declare-styleable>
++</resources>
+\ No newline at end of file
+
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -51,6 +51,11 @@ if (GLFW_BUILD_X11)
+                                 glx_context.c)
+ endif()
+ 
++if (GLFW_BUILD_ANDROID)
++    target_compile_definitions(glfw PRIVATE _GLFW_ANDROID)
++    target_sources(glfw PRIVATE android_platform.h android_joystick.h android_init.c android_joystick.c android_monitor.c android_window.c android_window_hook.c android_input_queue.c)
++endif()
++
+ if (GLFW_BUILD_WAYLAND)
+     target_compile_definitions(glfw PRIVATE _GLFW_WAYLAND)
+     target_sources(glfw PRIVATE wl_platform.h wl_init.c
+@@ -175,6 +180,13 @@ if (GLFW_BUILD_WAYLAND)
+     endif()
+ endif()
+ 
++if (GLFW_BUILD_ANDROID)
++    if (NOT TARGET mojoexec)
++        message(FATAL_ERROR "MojoExec is a required dependency! Make sure you have added it beforeincluding this")
++    endif ()
++    target_link_libraries(glfw PRIVATE android log mojoexec)
++endif ()
++
+ if (GLFW_BUILD_X11)
+     find_package(X11 REQUIRED)
+     target_include_directories(glfw PRIVATE "${X11_X11_INCLUDE_PATH}")
+
+
+diff --git a/src/android_init.c b/src/android_init.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_init.c
+@@ -0,0 +1,153 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++
++#include <stdlib.h>
++#include <string.h>
++#include <mojoexec.h>
++
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++GLFWbool _glfwConnectAndroid(int platformID, _GLFWplatform* platform)
++{
++    const _GLFWplatform null =
++    {
++        .platformID = GLFW_PLATFORM_ANDROID,
++        .init = _glfwInitAndroid,
++        .terminate = _glfwTerminateAndroid,
++        .getCursorPos = _glfwGetCursorPosAndroid,
++        .setCursorPos = _glfwSetCursorPosAndroid,
++        .setCursorMode = _glfwSetCursorModeAndroid,
++        .setRawMouseMotion = _glfwSetRawMouseMotionAndroid,
++        .rawMouseMotionSupported = _glfwRawMouseMotionSupportedAndroid,
++        .createCursor = _glfwCreateCursorAndroid,
++        .createStandardCursor = _glfwCreateStandardCursorAndroid,
++        .destroyCursor = _glfwDestroyCursorAndroid,
++        .setCursor = _glfwSetCursorAndroid,
++        .getScancodeName = _glfwGetScancodeNameAndroid,
++        .getKeyScancode = _glfwGetKeyScancodeAndroid,
++        .setClipboardString = _glfwSetClipboardStringAndroid,
++        .getClipboardString = _glfwGetClipboardStringAndroid,
++        .initJoysticks = _glfwInitJoysticksAndroid,
++        .terminateJoysticks = _glfwTerminateJoysticksAndroid,
++        .pollJoystick = _glfwPollJoystickAndroid,
++        .getMappingName = _glfwGetMappingNameAndroid,
++        .updateGamepadGUID = _glfwUpdateGamepadGUIDAndroid,
++        .freeMonitor = _glfwFreeMonitorAndroid,
++        .getMonitorPos = _glfwGetMonitorPosAndroid,
++        .getMonitorContentScale = _glfwGetMonitorContentScaleAndroid,
++        .getMonitorWorkarea = _glfwGetMonitorWorkareaAndroid,
++        .getVideoModes = _glfwGetVideoModesAndroid,
++        .getVideoMode = _glfwGetVideoModeAndroid,
++        .getGammaRamp = _glfwGetGammaRampAndroid,
++        .setGammaRamp = _glfwSetGammaRampAndroid,
++        .createWindow = _glfwCreateWindowAndroid,
++        .destroyWindow = _glfwDestroyWindowAndroid,
++        .setWindowTitle = _glfwSetWindowTitleAndroid,
++        .setWindowIcon = _glfwSetWindowIconAndroid,
++        .getWindowPos = _glfwGetWindowPosAndroid,
++        .setWindowPos = _glfwSetWindowPosAndroid,
++        .getWindowSize = _glfwGetWindowSizeAndroid,
++        .setWindowSize = _glfwSetWindowSizeAndroid,
++        .setWindowSizeLimits = _glfwSetWindowSizeLimitsAndroid,
++        .setWindowAspectRatio = _glfwSetWindowAspectRatioAndroid,
++        .getFramebufferSize = _glfwGetFramebufferSizeAndroid,
++        .getWindowFrameSize = _glfwGetWindowFrameSizeAndroid,
++        .getWindowContentScale = _glfwGetWindowContentScaleAndroid,
++        .iconifyWindow = _glfwIconifyWindowAndroid,
++        .restoreWindow = _glfwRestoreWindowAndroid,
++        .maximizeWindow = _glfwMaximizeWindowAndroid,
++        .showWindow = _glfwShowWindowAndroid,
++        .hideWindow = _glfwHideWindowAndroid,
++        .requestWindowAttention = _glfwRequestWindowAttentionAndroid,
++        .focusWindow = _glfwFocusWindowAndroid,
++        .setWindowMonitor = _glfwSetWindowMonitorAndroid,
++        .windowFocused = _glfwWindowFocusedAndroid,
++        .windowIconified = _glfwWindowIconifiedAndroid,
++        .windowVisible = _glfwWindowVisibleAndroid,
++        .windowMaximized = _glfwWindowMaximizedAndroid,
++        .windowHovered = _glfwWindowHoveredAndroid,
++        .framebufferTransparent = _glfwFramebufferTransparentAndroid,
++        .getWindowOpacity = _glfwGetWindowOpacityAndroid,
++        .setWindowResizable = _glfwSetWindowResizableAndroid,
++        .setWindowDecorated = _glfwSetWindowDecoratedAndroid,
++        .setWindowFloating = _glfwSetWindowFloatingAndroid,
++        .setWindowOpacity = _glfwSetWindowOpacityAndroid,
++        .setWindowMousePassthrough = _glfwSetWindowMousePassthroughAndroid,
++        .pollEvents = _glfwPollEventsAndroid,
++        .waitEvents = _glfwWaitEventsAndroid,
++        .waitEventsTimeout = _glfwWaitEventsTimeoutAndroid,
++        .postEmptyEvent = _glfwPostEmptyEventAndroid,
++        .getEGLPlatform = _glfwGetEGLPlatformAndroid,
++        .getEGLNativeDisplay = _glfwGetEGLNativeDisplayAndroid,
++        .getEGLNativeWindow = _glfwGetEGLNativeWindowAndroid,
++        .getRequiredInstanceExtensions = _glfwGetRequiredInstanceExtensionsAndroid,
++        .getPhysicalDevicePresentationSupport = _glfwGetPhysicalDevicePresentationSupportAndroid,
++        .createWindowSurface = _glfwCreateWindowSurfaceAndroid,
++        .setIMEStatus = _glfwSetIMEStatusAndroid,
++        .getIMEStatus = _glfwGetIMEStatusAndroid,
++        .updatePreeditCursorRectangle = _glfwUpdatePreeditCursorRectangleAndroid,
++        .resetPreeditText = _glfwResetPreeditTextAndroid
++    };
++
++    *platform = null;
++    return GLFW_TRUE;
++}
++
++extern GLFWbool android_init_window(void);
++extern void android_destroy_window(void);
++extern void android_notify_init();
++
++void* _glfwLoadVulkanDriverAndroid(void) {
++
++    return mojoexec_acq_vulkan_handle();
++}
++
++void* _glfwLoadEglAndroid(void) {
++    return mojoexec_acq_egl_handle();
++}
++
++int _glfwInitAndroid(void)
++{
++
++    _glfwPollMonitorsAndroid();
++    android_notify_init();
++    return android_init_window();
++}
++
++void _glfwTerminateAndroid(void)
++{
++    android_destroy_window();
++    free(_glfw.null.clipboardString);
++    _glfwTerminateOSMesa();
++    _glfwTerminateEGL();
++}
++
+
+
+diff --git a/src/android_monitor.c b/src/android_monitor.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_monitor.c
+@@ -0,0 +1,128 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2019 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++
++#include <stdlib.h>
++#include <string.h>
++#include <math.h>
++#include <mojoexec.h>
++
++// The the sole (fake) video mode of our (sole) fake monitor
++//
++static GLFWvidmode getVideoMode(void)
++{
++    GLFWvidmode mode;
++    mode.width = mojoexec_renderspec.disp_width;
++    mode.height = mojoexec_renderspec.disp_height;
++    mode.redBits = 8;
++    mode.greenBits = 8;
++    mode.blueBits = 8;
++    mode.refreshRate = (int) mojoexec_renderspec.disp_hz;
++    return mode;
++}
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW internal API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++void _glfwPollMonitorsAndroid(void)
++{
++    const float dpi = 141.f;
++    const GLFWvidmode mode = getVideoMode();
++    _GLFWmonitor* monitor = _glfwAllocMonitor("Android SuperNoop 0",
++                                              (int) (mode.width * 25.4f / dpi),
++                                              (int) (mode.height * 25.4f / dpi));
++    _glfwInputMonitor(monitor, GLFW_CONNECTED, _GLFW_INSERT_FIRST);
++}
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++void _glfwFreeMonitorAndroid(_GLFWmonitor* monitor)
++{
++}
++
++void _glfwGetMonitorPosAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos)
++{
++    if (xpos)
++        *xpos = 0;
++    if (ypos)
++        *ypos = 0;
++}
++
++void _glfwGetMonitorContentScaleAndroid(_GLFWmonitor* monitor,
++                                     float* xscale, float* yscale)
++{
++    if (xscale)
++        *xscale = 1.f;
++    if (yscale)
++        *yscale = 1.f;
++}
++
++void _glfwGetMonitorWorkareaAndroid(_GLFWmonitor* monitor,
++                                 int* xpos, int* ypos,
++                                 int* width, int* height)
++{
++    const GLFWvidmode mode = getVideoMode();
++
++    if (xpos)
++        *xpos = 0;
++    if (ypos)
++        *ypos = 0;
++    if (width)
++        *width = mode.width;
++    if (height)
++        *height = mode.height;
++}
++
++GLFWvidmode* _glfwGetVideoModesAndroid(_GLFWmonitor* monitor, int* found)
++{
++    GLFWvidmode* mode = _glfw_calloc(1, sizeof(GLFWvidmode));
++    *mode = getVideoMode();
++    *found = 1;
++    return mode;
++}
++
++GLFWbool _glfwGetVideoModeAndroid(_GLFWmonitor* monitor, GLFWvidmode* mode)
++{
++    *mode = getVideoMode();
++    return GLFW_TRUE;
++}
++
++GLFWbool _glfwGetGammaRampAndroid(_GLFWmonitor* monitor, GLFWgammaramp* ramp)
++{
++    // No native gamma control on Android
++    return GLFW_FALSE;
++}
++
++void _glfwSetGammaRampAndroid(_GLFWmonitor* monitor, const GLFWgammaramp* ramp)
++{
++
++}
++
+
+
+diff --git a/src/android_platform.h b/src/android_platform.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_platform.h
+@@ -0,0 +1,205 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include <jni.h>
++
++#define GLFW_ANDROID_WINDOW_STATE          _GLFWwindowAndroid android;
++#define GLFW_ANDROID_LIBRARY_WINDOW_STATE  _GLFWlibraryAndroid android;
++#define GLFW_ANDROID_MONITOR_STATE         _GLFWmonitorAndroid android;
++
++#define GLFW_ANDROID_CONTEXT_STATE
++#define GLFW_ANDROID_CURSOR_STATE _GLFWcursorAndroid android;
++#define GLFW_ANDROID_LIBRARY_CONTEXT_STATE
++
++
++typedef VkFlags VkAndroidSurfaceCreateFlagsKHR;
++
++typedef struct VkAndroidSurfaceCreateInfoKHR {
++    VkStructureType                   sType;
++    const void*                       pNext;
++    VkAndroidSurfaceCreateFlagsKHR    flags;
++    struct ANativeWindow*                    window;
++} VkAndroidSurfaceCreateInfoKHR;
++
++typedef enum VkQueueFlagBits {
++    VK_QUEUE_GRAPHICS_BIT = 0x00000001,
++    VK_QUEUE_COMPUTE_BIT = 0x00000002,
++    VK_QUEUE_TRANSFER_BIT = 0x00000004,
++    VK_QUEUE_SPARSE_BINDING_BIT = 0x00000008,
++    VK_QUEUE_PROTECTED_BIT = 0x00000010,
++    VK_QUEUE_VIDEO_DECODE_BIT_KHR = 0x00000020,
++    VK_QUEUE_VIDEO_ENCODE_BIT_KHR = 0x00000040,
++    VK_QUEUE_OPTICAL_FLOW_BIT_NV = 0x00000100,
++    VK_QUEUE_FLAG_BITS_MAX_ENUM = 0x7FFFFFFF
++} VkQueueFlagBits;
++
++typedef struct VkExtent3D {
++    uint32_t    width;
++    uint32_t    height;
++    uint32_t    depth;
++} VkExtent3D;
++
++typedef VkFlags VkQueueFlags;
++
++typedef struct VkQueueFamilyProperties {
++    VkQueueFlags    queueFlags;
++    uint32_t        queueCount;
++    uint32_t        timestampValidBits;
++    VkExtent3D      minImageTransferGranularity;
++} VkQueueFamilyProperties;
++
++typedef VkResult (APIENTRY *PFN_vkCreateAndroidSurfaceKHR)(VkInstance,const VkAndroidSurfaceCreateInfoKHR*,const VkAllocationCallbacks*,VkSurfaceKHR*);
++typedef void (APIENTRY *PFN_vkGetPhysicalDeviceQueueFamilyProperties)(VkPhysicalDevice, uint32_t*, VkQueueFamilyProperties*);
++
++typedef int32_t (*ANativeWindow_setBuffersTransform_t)(struct ANativeWindow *_Nonnull window,int32_t transform);
++
++
++// Android-specific per-window data
++//
++typedef struct _GLFWwindowAndroid
++{
++    int             xpos;
++    int             ypos;
++    int             width;
++    int             height;
++    GLFWbool        visible;
++    GLFWbool        hovered;
++    GLFWbool        iconified;
++    GLFWbool        maximized;
++    GLFWbool        resizable;
++    GLFWbool        decorated;
++    GLFWbool        floating;
++    GLFWbool        transparent;
++    float           opacity;
++    int             mode;
++    EGLint          visualId;
++} _GLFWwindowAndroid;
++
++// Android-specific per-monitor data
++//
++typedef struct _GLFWmonitorAndroid
++{
++    GLFWgammaramp   ramp;
++} _GLFWmonitorAndroid;
++
++// Android-specific global data
++//
++typedef struct _GLFWlibraryAndroid
++{
++    double          xcursor;
++    double          ycursor;
++    _GLFWwindow*    focusedWindow;
++} _GLFWlibraryAndroid;
++
++typedef struct _GLFWcursorAndroid
++{
++    jobject cursorRef;
++} _GLFWcursorAndroid;
++
++void _glfwPollMonitorsAndroid(void);
++
++GLFWbool _glfwConnectAndroid(int platformID, _GLFWplatform* platform);
++int _glfwInitAndroid(void);
++void _glfwTerminateAndroid(void);
++
++void _glfwFreeMonitorAndroid(_GLFWmonitor* monitor);
++void _glfwGetMonitorPosAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos);
++void _glfwGetMonitorContentScaleAndroid(_GLFWmonitor* monitor, float* xscale, float* yscale);
++void _glfwGetMonitorWorkareaAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos, int* width, int* height);
++GLFWvidmode* _glfwGetVideoModesAndroid(_GLFWmonitor* monitor, int* found);
++GLFWbool _glfwGetVideoModeAndroid(_GLFWmonitor* monitor, GLFWvidmode* mode);
++GLFWbool _glfwGetGammaRampAndroid(_GLFWmonitor* monitor, GLFWgammaramp* ramp);
++void _glfwSetGammaRampAndroid(_GLFWmonitor* monitor, const GLFWgammaramp* ramp);
++
++GLFWbool _glfwCreateWindowAndroid(_GLFWwindow* window, const _GLFWwndconfig* wndconfig, const _GLFWctxconfig* ctxconfig, const _GLFWfbconfig* fbconfig);
++void _glfwDestroyWindowAndroid(_GLFWwindow* window);
++void _glfwSetWindowTitleAndroid(_GLFWwindow* window, const char* title);
++void _glfwSetWindowIconAndroid(_GLFWwindow* window, int count, const GLFWimage* images);
++void _glfwSetWindowMonitorAndroid(_GLFWwindow* window, _GLFWmonitor* monitor, int xpos, int ypos, int width, int height, int refreshRate);
++void _glfwGetWindowPosAndroid(_GLFWwindow* window, int* xpos, int* ypos);
++void _glfwSetWindowPosAndroid(_GLFWwindow* window, int xpos, int ypos);
++void _glfwGetWindowSizeAndroid(_GLFWwindow* window, int* width, int* height);
++void _glfwSetWindowSizeAndroid(_GLFWwindow* window, int width, int height);
++void _glfwSetWindowSizeLimitsAndroid(_GLFWwindow* window, int minwidth, int minheight, int maxwidth, int maxheight);
++void _glfwSetWindowAspectRatioAndroid(_GLFWwindow* window, int n, int d);
++void _glfwGetFramebufferSizeAndroid(_GLFWwindow* window, int* width, int* height);
++void _glfwGetWindowFrameSizeAndroid(_GLFWwindow* window, int* left, int* top, int* right, int* bottom);
++void _glfwGetWindowContentScaleAndroid(_GLFWwindow* window, float* xscale, float* yscale);
++void _glfwIconifyWindowAndroid(_GLFWwindow* window);
++void _glfwRestoreWindowAndroid(_GLFWwindow* window);
++void _glfwMaximizeWindowAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowMaximizedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowHoveredAndroid(_GLFWwindow* window);
++GLFWbool _glfwFramebufferTransparentAndroid(_GLFWwindow* window);
++void _glfwSetWindowResizableAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowDecoratedAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowFloatingAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowMousePassthroughAndroid(_GLFWwindow* window, GLFWbool enabled);
++float _glfwGetWindowOpacityAndroid(_GLFWwindow* window);
++void _glfwSetWindowOpacityAndroid(_GLFWwindow* window, float opacity);
++void _glfwSetRawMouseMotionAndroid(_GLFWwindow *window, GLFWbool enabled);
++GLFWbool _glfwRawMouseMotionSupportedAndroid(void);
++void _glfwShowWindowAndroid(_GLFWwindow* window);
++void _glfwRequestWindowAttentionAndroid(_GLFWwindow* window);
++void _glfwHideWindowAndroid(_GLFWwindow* window);
++void _glfwFocusWindowAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowFocusedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowIconifiedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowVisibleAndroid(_GLFWwindow* window);
++void _glfwPollEventsAndroid(void);
++void _glfwWaitEventsAndroid(void);
++void _glfwWaitEventsTimeoutAndroid(double timeout);
++void _glfwPostEmptyEventAndroid(void);
++void _glfwGetCursorPosAndroid(_GLFWwindow* window, double* xpos, double* ypos);
++void _glfwSetCursorPosAndroid(_GLFWwindow* window, double x, double y);
++void _glfwSetCursorModeAndroid(_GLFWwindow* window, int mode);
++GLFWbool _glfwCreateCursorAndroid(_GLFWcursor* cursor, const GLFWimage* image, int xhot, int yhot);
++GLFWbool _glfwCreateStandardCursorAndroid(_GLFWcursor* cursor, int shape);
++void _glfwDestroyCursorAndroid(_GLFWcursor* cursor);
++void _glfwSetCursorAndroid(_GLFWwindow* window, _GLFWcursor* cursor);
++void _glfwSetClipboardStringAndroid(const char* string);
++const char* _glfwGetClipboardStringAndroid(void);
++const char* _glfwGetScancodeNameAndroid(int scancode);
++int _glfwGetKeyScancodeAndroid(int key);
++
++void _glfwUpdatePreeditCursorRectangleAndroid(_GLFWwindow* window);
++void _glfwResetPreeditTextAndroid(_GLFWwindow* window);
++void _glfwSetIMEStatusAndroid(_GLFWwindow* window, int active);
++int _glfwGetIMEStatusAndroid(_GLFWwindow* window);
++
++EGLenum _glfwGetEGLPlatformAndroid(EGLint** attribs);
++EGLNativeDisplayType _glfwGetEGLNativeDisplayAndroid(void);
++EGLNativeWindowType _glfwGetEGLNativeWindowAndroid(_GLFWwindow* window);
++
++void _glfwGetRequiredInstanceExtensionsAndroid(char** extensions);
++GLFWbool _glfwGetPhysicalDevicePresentationSupportAndroid(VkInstance instance, VkPhysicalDevice device, uint32_t queuefamily);
++VkResult _glfwCreateWindowSurfaceAndroid(VkInstance instance, _GLFWwindow* window, const VkAllocationCallbacks* allocator, VkSurfaceKHR* surface);
++
++void _glfwPollMonitorsAndroid(void);
++// Note: for a single window ONLY!
++int _glfwDisablePrerotationAndroid(struct ANativeWindow* nativeWindow);
++void* _glfwLoadVulkanDriverAndroid(void);
+
+
+diff --git a/src/internal.h b/src/internal.h
+--- a/src/internal.h
++++ b/src/internal.h
+@@ -289,6 +289,7 @@ typedef enum VkStructureType
+     VK_STRUCTURE_TYPE_MACOS_SURFACE_CREATE_INFO_MVK = 1000123000,
+     VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT = 1000217000,
+     VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT = 1000256000,
++    VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR = 1000008000,
+     VK_STRUCTURE_TYPE_MAX_ENUM = 0x7FFFFFFF
+ } VkStructureType;
+ 
+@@ -921,6 +922,7 @@ struct _GLFWlibrary
+         bool            KHR_xcb_surface;
+         bool            KHR_wayland_surface;
+         bool            EXT_headless_surface;
++        bool            KHR_android_surface;
+     } vk;
+ 
+     struct {
+
+
+diff --git a/src/platform.c b/src/platform.c
+--- a/src/platform.c
++++ b/src/platform.c
+@@ -56,6 +56,9 @@ static const struct
+ #if defined(_GLFW_X11)
+     { GLFW_PLATFORM_X11, _glfwConnectX11 },
+ #endif
++#if defined(_GLFW_ANDROID)
++    { GLFW_PLATFORM_X11, _glfwConnectAndroid },
++#endif
+ };
+ 
+ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+@@ -68,12 +71,18 @@ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+         desiredID != GLFW_PLATFORM_COCOA &&
+         desiredID != GLFW_PLATFORM_WAYLAND &&
+         desiredID != GLFW_PLATFORM_X11 &&
+-        desiredID != GLFW_PLATFORM_NULL)
++        desiredID != GLFW_PLATFORM_NULL &&
++        desiredID != GLFW_PLATFORM_ANDROID)
+     {
+         _glfwInputError(GLFW_INVALID_ENUM, "Invalid platform ID 0x%08X", desiredID);
+         return GLFW_FALSE;
+     }
+ 
++#if defined(_GLFW_ANDROID)
++    // When on Android, we actually dgaf about the user's wishes
++    return _glfwConnectAndroid(GLFW_PLATFORM_ANDROID, platform);
++#endif
++
+     // Only allow the Null platform if specifically requested
+     if (desiredID == GLFW_PLATFORM_NULL)
+         return _glfwConnectNull(desiredID, platform);
+
+
+diff --git a/src/platform.h b/src/platform.h
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -90,6 +90,16 @@
+  #define GLFW_GLX_LIBRARY_CONTEXT_STATE
+ #endif
+ 
++#if defined(_GLFW_ANDROID)
++ #include "android_platform.h"
++ #include "android_joystick.h"
++#else
++ #define GLFW_ANDROID_WINDOW_STATE
++ #define GLFW_ANDROID_MONITOR_STATE
++ #define GLFW_ANDROID_CURSOR_STATE
++ #define GLFW_ANDROID_LIBRARY_WINDOW_STATE
++#endif
++
+ #include "null_joystick.h"
+ 
+ #if defined(_GLFW_WIN32)
+@@ -122,20 +132,23 @@
+         GLFW_COCOA_WINDOW_STATE \
+         GLFW_WAYLAND_WINDOW_STATE \
+         GLFW_X11_WINDOW_STATE \
++        GLFW_ANDROID_WINDOW_STATE \
+         GLFW_NULL_WINDOW_STATE \
+ 
+ #define GLFW_PLATFORM_MONITOR_STATE \
+         GLFW_WIN32_MONITOR_STATE \
+         GLFW_COCOA_MONITOR_STATE \
+         GLFW_WAYLAND_MONITOR_STATE \
+         GLFW_X11_MONITOR_STATE \
++        GLFW_ANDROID_MONITOR_STATE \
+         GLFW_NULL_MONITOR_STATE \
+ 
+ #define GLFW_PLATFORM_CURSOR_STATE \
+         GLFW_WIN32_CURSOR_STATE \
+         GLFW_COCOA_CURSOR_STATE \
+         GLFW_WAYLAND_CURSOR_STATE \
+         GLFW_X11_CURSOR_STATE \
++        GLFW_ANDROID_CURSOR_STATE \
+         GLFW_NULL_CURSOR_STATE \
+ 
+ #define GLFW_PLATFORM_JOYSTICK_STATE \
+@@ -148,6 +161,7 @@
+         GLFW_COCOA_LIBRARY_WINDOW_STATE \
+         GLFW_WAYLAND_LIBRARY_WINDOW_STATE \
+         GLFW_X11_LIBRARY_WINDOW_STATE \
++        GLFW_ANDROID_LIBRARY_WINDOW_STATE \
+         GLFW_NULL_LIBRARY_WINDOW_STATE \
+ 
+ #define GLFW_PLATFORM_LIBRARY_JOYSTICK_STATE \
+
