@@ -240,7 +240,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         mProgressLayout.cleanUpObservers();
         VoidProgressManager.removeTaskCountListener(mProgressLayout);
         VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
-        ExtraCore.removeExtraListenerFromValue(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
