@@ -4,15 +4,15 @@
 
 ## Continuação confirmada — 2026-12-26
 
-- HEAD atual na branch `void-launcher`: `c15de4d4be9a2cc6c4bd39ae4afa89dbb556e93f`.
-- Lote de configurações validado pelo workflow `VOID Java Unit Tests`: run [51901797249](https://github.com/blessedb0/VoidLauncher/actions/runs/51901797249), conclusão **success**.
-- Migrados para namespaces VOID: cinco fragments de configurações, dois widgets de preferências, fragment principal/home e fragment de loja.
-- Atualizados os XMLs de preferências, layouts da activity, `LauncherActivity`, `ProfileTypeSelectFragment` e `LocalLoginFragment` para os novos tipos.
-- `VoidHomeHost` agora separa o fragment principal do event bus legado para iniciar o jogo e atualizar a lista de contas; a activity faz a ponte de compatibilidade.
-- `MineButton` preserva backgrounds e cores de texto definidos em cada tela e usa um estilo escuro VOID quando não há estilo explícito.
-- O usuário confirmou que o F3 está normal: não alterar esse overlay nem contabilizá-lo como pendência.
-- Não houve build integrada de APK/NDK, teste físico ou release neste lote. O workflow validou os testes Java.
-- Próxima prioridade: continuar migrações Java por subsistemas, substituindo dependências herdadas por contratos VOID em vez de apenas renomear pacotes; completar a auditoria visual das telas secundárias. Preservar as sessões ativas de Mesa e não editar seus arquivos.
+- HEAD de código na branch `void-launcher`: `0eab97a7fef28f0cf591e2cb95d52bfa190cfe81`.
+- Workflow [51903977246](https://github.com/blessedb0/VoidLauncher/actions/runs/51903977246) **success**: Java unit tests passaram no commit acima.
+- Migração de autenticação/contas concluída em nível de namespace: `AuthType`, `BackgroundLogin`, `Account`, `Accounts`, login Microsoft/Ely.by, listener e modelo OAuth estão em `git.artdeell.voidlauncher.auth`; os quatro callers principais foram atualizados.
+- Migração de interface concluída: telas de autenticação, editor/seletor de instâncias, adapters, gerenciador de conteúdo, telas de instalação de modloaders e widgets `VoidAccountSpinner`/`VoidInstanceSpinner` estão em namespaces VOID. XMLs portrait/landscape foram atualizados.
+- Migrações preservam formato JSON e caminhos de dados existentes; não houve mudança deliberada no protocolo de login nem no formato das instâncias.
+- F3 continua normal conforme confirmação do usuário; não modificar.
+- Não houve build integrada APK/NDK, teste físico, benchmark ou release.
+- Próxima prioridade: revisar dependências internas de autenticação e persistência de instâncias para substituir acoplamentos estáticos a `Tools`, `LauncherPreferences` e `ExtraCore` por contratos VOID, sem alterar o formato de dados. Depois completar a auditoria visual de diálogos/controles e aguardar a pipeline Mesa sem tocar nos arquivos da sessão paralela.
+
 
 > Atualizar ao final de cada lote relevante. Conferir os dados diretamente no GitHub antes de continuar.
 
@@ -20,7 +20,7 @@
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
 - Branch: `void-launcher`
-- Último HEAD de código validado: `c15de4d4be9a2cc6c4bd39ae4afa89dbb556e93f` (branch `void-launcher`); o commit posterior `7a2cb58defd444de347792ee8267958d7ef4e5ed` atualizou somente a documentação.
+- Último HEAD de código validado: `0eab97a7fef28f0cf591e2cb95d52bfa190cfe81` (branch `void-launcher`), validado pelo workflow `VOID Java Unit Tests` run `51903977246`.
 - Build integrada das alterações nativas recentes: pendente de confirmação.
 - Teste em dispositivo das alterações nativas recentes: pendente.
 - Release: não criar até validação e solicitação/etapa apropriada.
