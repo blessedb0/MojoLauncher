@@ -350,3 +350,107 @@ Additional blocker: current EGL loader code may continue to its generic soname l
 - The 29% independence estimate remains unchanged. A patch published on the coordination branch is not integrated or validated independence.
 - Agent 2 has **not** published an accepted GLFW adapter implementation or delivered a compatible provider backend; its published state remains contract/proposal only.
 - Current coordination artifacts are published on void-team-coordination. The exact final branch HEAD and artifact commit references are recorded in the handoff after verification.
+
+ 
+---
+
+## Round 2 continuation — queue/window correctness, bounded memory, host CMake and provenance
+
+**Status:** substantial source-level hardening and host validation delivered on `void-team-coordination`. Clean-base Git application and Android NDK/device validation remain blocked by the execution environment.
+
+### Files changed in this continuation
+
+- `docs/team/patches/agent-3/0002-android-window-surface-lifecycle.patch`
+- `docs/team/patches/agent-3/0003-android-input-queue-and-touch.patch`
+- `docs/team/patches/agent-3/tools/verify_patch_series.py`
+- `docs/team/patches/agent-3/tools/verify_android_sources.py`
+- `docs/team/patches/agent-3/tools/validate-series.sh`
+- `docs/team/patches/agent-3/tools/test-host-cmake-fixture.sh`
+- `docs/team/patches/agent-3/fixture/CMakeLists.txt`
+- `docs/team/patches/agent-3/tests/android_input_queue_test.c`
+- `docs/team/patches/agent-3/tools/test_android_input_queue.sh`
+- `docs/team/patches/agent-3/README.md`
+- `docs/team/patches/agent-3/FILE-ACCOUNTING.md`
+- `docs/team/patches/agent-3/THIRD-PARTY-PROVENANCE.md`
+- `docs/team/patches/agent-3/FAILURE-ROLLBACK.md`
+- This report.
+
+No application branch files, shared/root CMake, Gradle, MojoExec sources, submodule pin or files owned by other agents were changed.
+
+### Defects found and implementation delivered
+
+1. **Input queue lost wakeup:** producer notification was not synchronized with the consumer's condition predicate. The consumer could check an empty queue, a producer could signal, and the consumer could then sleep despite a queued event. The queue now checks and changes the predicate under the same mutex as the condition notification. Wait and timed-wait use predicate loops; a persistent `wake_pending` flag preserves eventless wakeups.
+2. **Fixed queue capacity:** the inherited two-buffer/atomic queue had a fixed 512-event capacity without a safe growth/rejection path. It is now a mutex-protected FIFO that grows geometrically from 64 to a hard limit of 65,536 events. Allocation overflow is checked. At the hard cap or on allocation failure, enqueue returns false rather than overwriting memory or growing without bound.
+3. **Payload ownership:** Unicode buffers are freed if enqueue fails. Queue destruction now drains pending events through a caller-supplied discard callback, and the Android callback frees pending Unicode payloads. The queue's producer/waiter threads must be stopped before destruction; this lifecycle precondition is documented.
+4. **Cursor-state data race:** JNI and GLFW threads shared cursor coordinates without a dedicated lock. Reads and writes now use `mouse_pos_mutex`.
+5. **Lost cursor notifications:** an unconditional flag clear could erase a producer update racing with dispatch. `push_flag_events` now uses `atomic_exchange(&update_flags, 0)`; a later producer update remains pending for the next processing pass.
+6. **Incorrect flag mask:** the inherited `FLAG_APP_FOCUS (1 >> 1)` expression evaluated to zero. The masks now use left shifts.
+7. **UTF-16 allocation:** allocation now uses `sizeof(*codepoints)`, checks failure before JNI writes, and avoids pointer-size allocation errors.
+8. **AOSP provenance:** `android_window_hook.c` now carries an explicit Android Open Source Project copyright/SPDX/Apache-2.0 notice for the native-window declarations adapted from AOSP headers.
+
+### Tests and validation actually executed
+
+**Host queue regression suite — seven tests:**
+- FIFO ordering and growth to 4,096 events.
+- Hard-cap rejection at 65,536 events without count/capacity corruption.
+- Four concurrent producers, preserving per-producer FIFO order across 4,000 events.
+- Producer enqueue wakes a blocked consumer.
+- Eventless wake notification is not lost.
+- Preposted wake and monotonic timed-wait behavior.
+- Pending owned payload is discarded during queue destruction.
+
+Results:
+- GCC 14.2 with `-std=c11 -Wall -Wextra -Werror -pedantic`: 7/7 passed.
+- Clang 17 with the same strict warnings: 7/7 passed.
+- GCC AddressSanitizer + UndefinedBehaviorSanitizer with leak detection: 7/7 passed.
+- GCC ThreadSanitizer with `halt_on_error=1`: 7/7 passed; no race report.
+- Unsanitized GCC stress loop after the hard-cap change: 50 consecutive runs passed.
+- CMake 3.31.6 + Ninja + Clang 17 host fixture: configure and build succeeded; CTest 1/1 passed. This host-only target compiles the queue implementation and test; it does not compile Android/JNI sources.
+
+**Python and shell validation:**
+- The current patch-parser self-test class was copied into a local execution workspace and run: 7/7 tests passed (valid patch, hunk mismatch, path traversal, duplicate sections, incomplete blank hunk, binary patch rejection, and valid hunk separator).
+- Python bytecode compilation passed for the local validator copies.
+- Queue-specific semantic assertions passed against the local queue source/header and a test stub containing the cursor synchronization entry points. The full source verifier was not run against an applied complete GLFW tree.
+- `bash -n` passed for all four shell scripts: series validator, Android fixture runner, host queue runner and host CMake runner.
+- The Android fixture runner was invoked and exited 2 with the expected missing-NDK diagnostic. This is a recorded environment blocker, not a build failure of the source.
+- The full Python `verify_series` step was attempted in the local workspace but could not find the patch files because the GitHub connector does not mount repository files into the container. The full committed validator therefore remains unexecuted against the actual patch directory.
+
+**Patch accounting performed through the GitHub file/history connector:**
+- 42 patch file sections across patches 0001–0007: 37 core sections plus five intentional overlay touches.
+- 66 unified-diff hunks total.
+- Core patches contain 37 unique audited paths; no duplicate path exists within the core series.
+- 33/37 core file sections remain identical to the preserved audit snapshot after removing Git index metadata. The four intentional changes are `src/android_window.c`, `src/android_window_hook.c`, `src/android_input_queue.c` and `src/android_input_queue.h`.
+- Zero added lines with trailing whitespace.
+- Patch 0007 was rechecked against the exact raw fork source at `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`: 14/14 old-context hunks matched across five files. This remains a source-context check, not `git apply`.
+
+### Clean-base checkout blocker
+
+GitHub API metadata confirms the required upstream commit `63e379983175bff6d66d1f5443d137167be26e4a) and the fork pin `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`. The compare endpoint in `MojoLauncher/glfw` reports the fork pin 48 commits ahead of the exact upstream base, with that base as merge base and 37 changed file paths.
+
+A real local `git ls-remote` and `git clone --filter=blob:none --no-checkout` were both attempted. Both exited 128 with `Could not resolve host: github.com`. The GitHub connector could read commit/tree/file APIs but could not create a local Git checkout.
+
+Consequently, these remain **not run**:
+- `git apply --check` and actual sequential application of 0001–0007.
+- Reverse application and post-application `git diff --check`.
+- Full Android CMake/NDK compile, all four ABI builds, JNI Gradle build, APK, renderer startup or device regression.
+
+`ANDROID_NDK_HOME` and `ANDROID_NDK_ROOT` are unset. The host CMake fixture validates the queue only and is not represented as Android compilation.
+
+### Provenance review and adapter decision
+
+The new `THIRD-PARTY-PROVENANCE.md` records the GLFW Zlib root license, Android backend notices, AOSP Apache-2.0 origins, and the Git history authorship for the Java bridge, native-window hook and input queue. The source hook now carries an AOSP Apache-2.0 SPDX notice. The exact historical AOSP `system/window.h` revision remains unrecorded, and the product license bundle must include the Apache-2.0 text. The Java bridge has no per-file license headers; its commit history identifies whitebelyash and Maksim Belov, and the root GLFW Zlib license is retained. Do not move or relicense those files independently.
+
+**Agent 2 adapter: REJECTED for implementation in this batch.** The reviewed Agent 2 README blob was `e890b9c5693b8aff228436f858e707b917a44dbe`; report blob was `b7999ce030cafb6323a7cf61abbf391ccb5a3155`. It describes a provider contract and ownership model, but no compile-visible GLFW adapter header, exported adapter functions, renderer/bootstrap mode handoff or GLFW teardown hook were found. No candidate adapter header exists in the Agent 2 artifact tree. The current proposal is not a complete bilateral ABI, so no provider-adapter patch was created.
+
+Before reconsideration, Agent 2 must publish exact configure/acquire/error/release function signatures; EGL app-namespace versus isolated-namespace and Vulkan system versus custom-isolated mode handoff before GLFW loader initialization; a fail-closed signal that suppresses the ordinary EGL soname loop when isolation is required; exact wrapper-release timing after GLFW/EGL/Vulkan teardown with thread serialization rules; and host tests for wrapper retention, failure cleanup, release exactly once and shutdown ordering.
+
+### Handoff state
+
+- Source branch at the continuation directive: `void-launcher` HEAD `e843656a37013b0ec4d011f7cd6658747a1db025`; GLFW submodule pin remains `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`.
+- No files were committed to `void-launcher`.
+- No code was transferred or integrated into the application branch.
+- Independence estimate remains 29%; coordination-branch patches and host-only tests are not integrated production independence.
+- Agent 2 has published its provider contract/proposal, but has **not** delivered the concrete GLFW adapter or real provider backend required for integration.
+- Review artifacts: README, FILE-ACCOUNTING, THIRD-PARTY-PROVENANCE and FAILURE-ROLLBACK under `docs/team/patches/agent-3/`.
+
+The technical work that could be validated independently is complete. The remaining work is gated on a network-capable clean checkout, Android NDK/device validation, exact AOSP source pin confirmation and Agent 2's adapter ABI.
