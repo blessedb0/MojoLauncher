@@ -17,7 +17,7 @@ import git.artdeell.voidlauncher.instances.install.ui.VoidForgeInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidQuiltInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidBTAInstallFragment;
 import git.artdeell.voidlauncher.instances.install.ui.VoidNeoforgeInstallFragment;
-import git.artdeell.voidlauncher.instances.install.ui.VoidLegacyFabricInstallFragment;
+import git.artdeell.voidlauncher.instances.install.ui.VoidLegacyVoidFabricInstallFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
@@ -45,26 +45,26 @@ public class VoidProfileTypeSelectFragment extends Fragment {
         });
 
         // NOTE: Special care needed! If you wll decide to add these to the back stack, please read
-        // the comment in FabricInstallFragment.onDownloadFinished() and amend the code
-        // in FabricInstallFragment.onDownloadFinished() and ModVersionListFragment.onDownloadFinished()
-        view.findViewById(R.id.optifine_profile).setOnClickListener(v -> Tools.swapFragment(requireActivity(), OptiFineInstallFragment.class,
-                OptiFineInstallFragment.TAG, null));
+        // the comment in VoidFabricInstallFragment.onDownloadFinished() and amend the code
+        // in VoidFabricInstallFragment.onDownloadFinished() and ModVersionListFragment.onDownloadFinished()
+        view.findViewById(R.id.optifine_profile).setOnClickListener(v -> Tools.swapFragment(requireActivity(), VoidOptiFineInstallFragment.class,
+                VoidOptiFineInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_fabric).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), FabricInstallFragment.class, FabricInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), VoidFabricInstallFragment.class, VoidFabricInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_forge).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), ForgeInstallFragment.class, ForgeInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), VoidForgeInstallFragment.class, VoidForgeInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_modpack).setOnClickListener((v)-> {
             Bundle storeArgs = new Bundle(1);
             storeArgs.putString(VoidStoreFragment.ARG_INITIAL_CATEGORY, VoidStoreFragment.CATEGORY_MODPACKS);
             Tools.swapFragment(requireActivity(), VoidStoreFragment.class, VoidStoreFragment.TAG, storeArgs);
         });
         view.findViewById(R.id.modded_profile_quilt).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), QuiltInstallFragment.class, QuiltInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), VoidQuiltInstallFragment.class, VoidQuiltInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_bta).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), BTAInstallFragment.class, BTAInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), VoidBTAInstallFragment.class, VoidBTAInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_neoforge).setOnClickListener((v)->
-                Tools.swapFragment(requireActivity(), NeoforgeInstallFragment.class, NeoforgeInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), VoidNeoforgeInstallFragment.class, VoidNeoforgeInstallFragment.TAG, null));
         view.findViewById(R.id.modded_profile_legacy_fabric).setOnClickListener((v) ->
-                Tools.swapFragment(requireActivity(), LegacyFabricInstallFragment.class, LegacyFabricInstallFragment.TAG, null));
+                Tools.swapFragment(requireActivity(), LegacyVoidFabricInstallFragment.class, LegacyVoidFabricInstallFragment.TAG, null));
     }
 }

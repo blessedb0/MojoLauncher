@@ -16,7 +16,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-public abstract class VoidForgelikeInstallFragment extends ModVersionListFragment<List<String>> {
+public abstract class VoidForgelikeInstallFragment extends VoidModVersionListFragment<List<String>> {
     private final ForgelikeUtils mUtils;
     public VoidForgelikeInstallFragment(ForgelikeUtils utils, String mFragmentTag) {
         super(mFragmentTag);

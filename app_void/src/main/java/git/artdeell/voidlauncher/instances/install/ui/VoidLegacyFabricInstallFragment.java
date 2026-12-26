@@ -2,7 +2,7 @@ package git.artdeell.voidlauncher.instances.install.ui;
 
 import git.artdeell.mojo.modding.fabric.FabriclikeUtils;
 
-public class VoidLegacyFabricInstallFragment extends FabriclikeInstallFragment {
+public class VoidLegacyFabricInstallFragment extends VoidFabriclikeInstallFragment {
 
     public static final String TAG = "VoidLegacyFabricInstallFragment";
     public VoidLegacyFabricInstallFragment() {

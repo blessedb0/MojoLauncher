@@ -13,7 +13,7 @@ import git.artdeell.mojo.modding.ModloaderListenerProxy;
 import java.io.File;
 import java.io.IOException;
 
-public class VoidBTAInstallFragment extends ModVersionListFragment<BTAUtils.BTAVersionList> {
+public class VoidBTAInstallFragment extends VoidModVersionListFragment<BTAUtils.BTAVersionList> {
     public static final String TAG = "VoidBTAInstallFragment";
 
     public VoidBTAInstallFragment() {

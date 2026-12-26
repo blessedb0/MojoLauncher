@@ -8,7 +8,7 @@ import git.artdeell.mojo.modding.forge.ForgelikeUtils;
 
 import git.artdeell.mojo.R;
 
-public class VoidNeoforgeInstallFragment extends ForgelikeInstallFragment {
+public class VoidNeoforgeInstallFragment extends VoidForgelikeInstallFragment {
     public static final String TAG = "VoidNeoforgeInstallFragment";
     public VoidNeoforgeInstallFragment() {
         super(ForgelikeUtils.NEOFORGE_UTILS, TAG);
