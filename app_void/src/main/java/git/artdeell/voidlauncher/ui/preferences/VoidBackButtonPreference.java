@@ -1,13 +1,12 @@
 package git.artdeell.voidlauncher.ui.preferences;
 
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.util.AttributeSet;
 
 import androidx.preference.Preference;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
 
 public final class VoidBackButtonPreference extends Preference {
     public VoidBackButtonPreference(Context context, AttributeSet attrs) {
@@ -31,7 +30,18 @@ public final class VoidBackButtonPreference extends Preference {
 
     @Override
     protected void onClick() {
-        // It is caught by an ExtraListener in the LauncherActivity
-        ExtraCore.setValue(ExtraConstants.BACK_PREFERENCE, "true");
+        VoidPreferenceHost host = findHost(getContext());
+        if (host != null) host.onPreferenceBackRequested();
+    }
+
+    private static VoidPreferenceHost findHost(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper) {
+            if (current instanceof VoidPreferenceHost) return (VoidPreferenceHost) current;
+            Context base = ((ContextWrapper) current).getBaseContext();
+            if (base == current) break;
+            current = base;
+        }
+        return current instanceof VoidPreferenceHost ? (VoidPreferenceHost) current : null;
     }
 }

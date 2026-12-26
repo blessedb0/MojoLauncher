@@ -74,12 +74,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         }
     };
 
-    /* Listener for the back button in settings */
-    private final ExtraListener<String> mBackPreferenceListener = (key, value) -> {
-        if(value.equals("true")) onBackPressed();
-        return false;
-    };
-
     /* Listener for the auth method selection screen */
     private final ExtraListener<Boolean> mSelectAuthMethod = (key, value) -> {
         // The "false" value is used to stop auth method selection
@@ -194,7 +188,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         mSettingsButton.setOnClickListener(mSettingButtonListener);
         bindVoidNavigation();
         VoidProgressManager.addTaskCountListener(mProgressLayout);
-        ExtraCore.addExtraListener(ExtraConstants.BACK_PREFERENCE, mBackPreferenceListener);
         ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
 
         ExtraCore.addExtraListener(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
@@ -298,6 +291,11 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
     @Override
     public boolean checkForPermissionRationale(int minApi, final String permission) {
         return checkForPermission(minApi, permission) || ActivityCompat.shouldShowRequestPermissionRationale(this, permission);
+    }
+
+    @Override
+    public void onPreferenceBackRequested() {
+        onBackPressed();
     }
 
     private void checkNotificationPermission() {
