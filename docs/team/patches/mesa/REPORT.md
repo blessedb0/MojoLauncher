@@ -221,3 +221,19 @@ Known reduced functionality:
 - `FD_FEATURE_DIRECT_RESET` is set, so the common context avoids the otherwise-unimplemented reset-counter query during ordinary initialization.
 
 These are not confirmed runtime failures, but they prevent approving the LLM-generated patch as production code based on compile logs alone. No patch from the candidate source was copied into VOID application code.
+
+
+## Candidate build orchestration added — 2026-12-26
+
+Added a VOID-maintained, candidate-only source-build and packaging pipeline under `tools/`:
+- pinned build requirements;
+- Android NDK Meson cross-file generator;
+- per-ABI build script with exact source/NDK/Meson/Ninja/libdrm checks;
+- packaging script that verifies build-info per ABI, rejects unsafe tar entries, embeds full provenance, and runs the inspector.
+
+Validation:
+- **26 host tests passed** (9 inspector, 12 packager, 5 cross-file generator).
+- Both candidate shell scripts passed `bash -n`.
+- The packaging script completed against the actual external CI Mesa shared libraries placed into test tarballs with locally generated build-info manifests. The resulting reference AAR is structurally valid, has the exact 4-ABI matrix, and includes full provenance. Size 24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`.
+
+Important distinction: the candidate Android source build script itself was not executed; no NDK source build, VOID CI build, APK build or device test has occurred. The packaging integration test does not substitute for those checks. No production workflow or Gradle file was changed.

@@ -179,3 +179,16 @@ The VOID packager assembled a reference AAR from these real external CI binaries
 The earlier stock-upstream conclusion remains true: stock Mesa 26.3 does not provide the direct Gallium KGSL path expected by `MESA_LOADER_DRIVER_OVERRIDE=kgsl`. The newly found downstream patch supplies that path, including Android EGL integration. It is a credible candidate to review and maintain as a VOID patch series, but it is not approved for production until its KGSL BO/submit/sync logic is reviewed and tested on real Adreno devices.
 
 Mesa 26.3.3 is newer than this candidate's 26.3.2 base. First reproduce and audit the known 26.3.2 recipe, then decide whether to rebase the reviewed KGSL patch to 26.3.3. Do not silently upgrade the source version or drop direct Freedreno support.
+
+
+## Candidate build orchestration added to VOID patch directory
+
+A candidate-only pipeline now exists under `docs/team/patches/mesa/tools/`:
+- `android_cross.py` generates NDK Meson cross files for arm64-v8a, armeabi-v7a, x86 and x86_64, including 16 KiB max-page-size linker flags.
+- `build_mesa_android_abi_candidate.sh` builds one ABI from the pinned source checkout, validates the exact commit/toolchain/libdrm hash, builds libdrm statically, compiles Mesa and emits a build-info manifest plus license notices.
+- `package_mesa_aar_candidate.sh` validates all four ABI manifests and per-ABI Meson options, rejects unsafe tar entries, assembles the AAR and runs the inspector.
+- `requirements-mesa-build.txt` pins the Python build dependencies.
+
+The cross-file generator passed five host tests; both shell scripts passed `bash -n`. The packaging script was exercised end-to-end against the actual external CI shared libraries placed in test tarballs with locally generated build-info manifests. That reference AAR passed the structural inspector.
+
+The source build script itself has not been executed in VOID because the current environment does not contain the pinned Mesa checkout and Android NDK toolchain. No workflow or Gradle integration was made. This is a reproducible candidate recipe, not yet a reproducibly rebuilt VOID artifact.

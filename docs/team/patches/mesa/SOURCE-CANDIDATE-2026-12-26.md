@@ -152,3 +152,19 @@ The packager now emits a valid empty `classes.jar`, AAR metadata, a deterministi
 A static review is now recorded in [`KGSL-CODE-REVIEW.md`](KGSL-CODE-REVIEW.md). The most important unresolved item is that `kgsl_bo_cpu_prep()` is a no-op even though the backend maps native and DMA-HEAP buffers, and the KGSL UAPI exposes explicit GPU-object cache synchronization. The patch also does not visibly honor `FD_BO_CACHED_COHERENT`, and its `FD_TIMESTAMP` implementation reads an ALWAYSON performance counter whose compatibility with the common GPU-timestamp conversion path is unproven.
 
 The device advertises `FD_FEATURE_DIRECT_RESET`, which avoids the unsupported fault-counter query during ordinary context initialization. `kgsl_pipe_set_param()` remains unimplemented; current call sites found are profiling paths. These findings are validation blockers, not claims of a confirmed device failure.
+
+
+## VOID-owned candidate build and packaging scripts
+
+The workstream now contains a candidate-only build orchestration layer:
+
+- `tools/requirements-mesa-build.txt` pins Meson 1.10.2, Ninja 1.13.0, Mako 1.3.10, packaging 25.0, ply 3.11 and PyYAML 6.0.3.
+- `tools/android_cross.py` generates Meson cross files for all four ABIs and applies the observed 16 KiB max-page-size linker flags.
+- `tools/build_mesa_android_abi_candidate.sh` requires the exact source commit and Mesa VERSION, checks the NDK/tool versions and libdrm wrap hash, builds static libdrm and Mesa out-of-tree, and emits one ABI tarball with a build-info manifest and license notices.
+- `tools/package_mesa_aar_candidate.sh` checks each ABI tarball's source/NDK/API/libdrm pins and exact per-ABI Meson options, rejects unsafe tar entries, assembles the minimal EGL/Gallium/Vulkan matrix, embeds provenance, and runs the AAR inspector.
+
+The package orchestrator was run end-to-end against the downloaded external CI binaries placed into four test tarballs with locally generated build-info manifests. It produced a structurally valid AAR (24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`). This validates the packaging stage and manifest checks, not the new source build.
+
+Host validation now totals **26 passing tests**: 9 inspector, 12 packager and 5 Android cross-file tests. Both candidate shell scripts pass `bash -n`.
+
+The actual Android NDK build script has **not** been executed in VOID. It remains a research candidate and is not wired into GitHub Actions or Gradle. A real build, device tests, and the KGSL code-review blockers remain outstanding.

@@ -76,3 +76,38 @@ python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
 The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. Its preliminary review found unresolved CPU/GPU cache synchronization, ignored coherent-cache flags, an unverified GPU timestamp source, and an unimplemented profiling parameter. See [KGSL-CODE-REVIEW.md](KGSL-CODE-REVIEW.md). It compiles, but no Android device runtime validation was found. Resolve those items and reproduce the build under VOID-owned CI before requesting changes to protected Gradle/workflow files.
 
 No production workflow, Gradle file, renderer selection, CMake file, or `void-launcher` source was changed in this batch.
+
+
+## Candidate source-build orchestration
+
+The patch directory now includes:
+- `tools/requirements-mesa-build.txt`: pinned Meson/Ninja/Python build dependencies;
+- `tools/android_cross.py`: VOID-owned NDK-to-Meson cross-file generator with 16 KiB linker alignment;
+- `tools/build_mesa_android_abi_candidate.sh`: one-ABI candidate build, strict source/NDK/toolchain pin checks, static libdrm build, Mesa build and build-info manifest;
+- `tools/package_mesa_aar_candidate.sh`: validates four ABI tarballs and their build-info manifests, rejects unsafe tar paths, assembles the AAR and runs the per-ABI inspector.
+
+Candidate build invocation (one isolated source checkout per ABI job):
+
+```bash
+MESA_SOURCE_DIR=/path/to/pinned/Mesa26.3.2 \
+ANDROID_NDK_HOME=/path/to/android-ndk-r29 \
+ANDROID_ABI=arm64-v8a \
+OUTPUT_DIR=/path/to/abi-artifacts \
+tools/build_mesa_android_abi_candidate.sh
+```
+
+After all four ABI tarballs exist:
+
+```bash
+tools/package_mesa_aar_candidate.sh /path/to/abi-artifacts dist/void-mesa-26.3.2.aar
+```
+
+This pipeline is **candidate-only**. The build script was syntax-checked but not run against the Android NDK in this session. No GitHub Actions workflow or production Gradle file was changed.
+
+## Latest host validation
+
+- **26 tests passed**: 9 AAR inspector, 12 AAR packager, 5 Android cross-file tests.
+- `bash -n` passed for both candidate shell scripts.
+- The candidate packaging script completed end-to-end using the real external Mesa CI shared libraries staged into four test tarballs with locally generated build-info manifests. It validated the ABI-specific library matrix and generated a structurally valid reference AAR.
+- Reference AAR with full provenance: 24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`.
+- The test tarballs were assembled for packaging validation; they are **not outputs of the new VOID candidate build script**.
