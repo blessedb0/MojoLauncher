@@ -86,11 +86,13 @@ arm64=extract_dir/"arm64-v8a"
 license_root=arm64/"share/licenses/mesa"
 license_file=license_root/"license.rst"
 license_dir=license_root/"licenses"
-if not license_file.is_file() or not license_dir.is_dir():
-    raise SystemExit("Mesa license.rst or licenses/ tree missing from arm64 artifact")
+libdrm_license=license_root/"libdrm-license.txt"
+if not license_file.is_file() or not license_dir.is_dir() or not libdrm_license.is_file():
+    raise SystemExit("Mesa license.rst, licenses/ tree, or libdrm MIT notice missing from arm64 artifact")
 with tarfile.open(license_bundle,"w:gz") as tf:
-    tf.add(license_file,arcname="docs/license.rst",recursive=False)
-    tf.add(license_dir,arcname="licenses",recursive=True)
+    tf.add(license_file,arcname="mesa/docs/license.rst",recursive=False)
+    tf.add(license_dir,arcname="mesa/licenses",recursive=True)
+    tf.add(libdrm_license,arcname="libdrm/LICENSE.txt",recursive=False)
 
 provenance={
     "strategy":lock["strategy"],

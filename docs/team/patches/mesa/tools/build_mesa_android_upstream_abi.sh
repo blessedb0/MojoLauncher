@@ -175,6 +175,17 @@ LICENSE_DIR="$MESA_INSTALL/share/licenses/mesa"
 mkdir -p "$LICENSE_DIR"
 cp "$MESA_SOURCE_DIR/docs/license.rst" "$LICENSE_DIR/"
 cp -a "$MESA_SOURCE_DIR/licenses" "$LICENSE_DIR/"
+# libdrm is statically linked, but its MIT copyright/license notice must remain
+# in the AAR's license bundle even though no libdrm shared object is shipped.
+python3 - "$LIBDRM_SOURCE/xf86drm.c" "$LICENSE_DIR/libdrm-license.txt" <<'PY'
+import sys
+from pathlib import Path
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+header = source.split("#include", 1)[0]
+if "Permission is hereby granted" not in header and "MIT" not in header:
+    raise SystemExit("Could not identify libdrm's MIT notice in xf86drm.c")
+Path(sys.argv[2]).write_text(header, encoding="utf-8")
+PY
 
 python3 - "$MESA_INSTALL/share/void-mesa/build-info.json" "$ANDROID_ABI" "$VULKAN_DRIVERS" "${MESON_OPTIONS[@]}" <<'PY'
 import json, sys

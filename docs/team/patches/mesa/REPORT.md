@@ -338,3 +338,8 @@ The first real NDK-backed Meson configure reached the official Mesa 26.3.2 sourc
 The official-source candidate script now parses and verifies Mesa's own `subprojects/libdrm.wrap` pin (expected libdrm 2.4.133 and SHA-256 `fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5`), downloads that exact wrap, cross-builds libdrm as a static library with the same Android cross file, installs it into a private staging prefix, and directs both `PKG_CONFIG_LIBDIR` and `PKG_CONFIG_SYSROOT_DIR` to that target prefix before configuring Mesa. The build manifest and AAR packager now verify the libdrm version/hash as part of provenance.
 
 This change preserves the intended no-dynamic-libdrm runtime contract. The corrected four-ABI build has not yet completed; no candidate AAR, APK or device validation is claimed.
+
+
+## libdrm license notice preserved in candidate AAR — 2026-12-26
+
+Because libdrm is built statically and therefore contributes no shared object to the AAR, its notice still needs to accompany the Mesa distribution. The ABI build now extracts the original MIT notice header from the pinned libdrm source's `xf86drm.c` into the per-ABI license tree. The AAR packager requires that notice and includes it as `libdrm/LICENSE.txt` alongside Mesa's complete license tree. The build lock records libdrm's MIT license. This is a packaging/provenance correction; the revised source build and final AAR inspection remain pending.
