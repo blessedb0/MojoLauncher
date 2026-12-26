@@ -50,11 +50,11 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify runner JDK for Android command-line tools
-        run: |
-          java -version
-          test -n "$JAVA_HOME"
-          echo "Using runner JDK at $JAVA_HOME"
+      - name: Set up JDK 17 for Android command-line tools
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Install Android NDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
