@@ -14,25 +14,25 @@ index 0000000000000000000000000000000000000000..90e0e08cbd38781aff104afb316f294f
 +cmake_minimum_required(VERSION 3.18)
 +project(void_runtime_loader_backend C)
 +
-+set(VOID_RUNTIME_NATIVE_DIR "\${CMAKE_CURRENT_LIST_DIR}/../../../main/jni/voidruntime")
++set(VOID_RUNTIME_NATIVE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../main/jni/voidruntime")
 +add_library(void_runtime_loader_backend STATIC
-+    "\${VOID_RUNTIME_NATIVE_DIR}/void_runtime_provider.c"
-+    "\${VOID_RUNTIME_NATIVE_DIR}/void_runtime_loader_backend.c"
++    "${VOID_RUNTIME_NATIVE_DIR}/void_runtime_provider.c"
++    "${VOID_RUNTIME_NATIVE_DIR}/void_runtime_loader_backend.c"
 +)
-+target_include_directories(void_runtime_loader_backend PUBLIC "\${VOID_RUNTIME_NATIVE_DIR}")
++target_include_directories(void_runtime_loader_backend PUBLIC "${VOID_RUNTIME_NATIVE_DIR}")
 +target_compile_features(void_runtime_loader_backend PUBLIC c_std_11)
 +target_compile_options(void_runtime_loader_backend PRIVATE -Wall -Wextra -Werror -pedantic)
-+target_link_libraries(void_runtime_loader_backend PUBLIC \${CMAKE_DL_LIBS})
++target_link_libraries(void_runtime_loader_backend PUBLIC ${CMAKE_DL_LIBS})
 +
 +option(VOID_RUNTIME_BUILD_HOST_TESTS "Build host-only loader tests" ON)
 +if(VOID_RUNTIME_BUILD_HOST_TESTS AND NOT ANDROID)
 +    enable_testing()
-+    add_library(fake_egl SHARED "\${CMAKE_CURRENT_LIST_DIR}/tests/fakes/fake_egl.c")
-+    set_target_properties(fake_egl PROPERTIES OUTPUT_NAME EGL LIBRARY_OUTPUT_DIRECTORY "\${CMAKE_CURRENT_BINARY_DIR}/fakes")
-+    add_library(fake_vulkan SHARED "\${CMAKE_CURRENT_LIST_DIR}/tests/fakes/fake_vulkan.c")
-+    set_target_properties(fake_vulkan PROPERTIES OUTPUT_NAME vulkan LIBRARY_OUTPUT_DIRECTORY "\${CMAKE_CURRENT_BINARY_DIR}/fakes")
++    add_library(fake_egl SHARED "${CMAKE_CURRENT_LIST_DIR}/tests/fakes/fake_egl.c")
++    set_target_properties(fake_egl PROPERTIES OUTPUT_NAME EGL LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fakes")
++    add_library(fake_vulkan SHARED "${CMAKE_CURRENT_LIST_DIR}/tests/fakes/fake_vulkan.c")
++    set_target_properties(fake_vulkan PROPERTIES OUTPUT_NAME vulkan LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fakes")
 +
-+    add_executable(test_provider_backend "\${CMAKE_CURRENT_LIST_DIR}/tests/test_provider_backend.c")
++    add_executable(test_provider_backend "${CMAKE_CURRENT_LIST_DIR}/tests/test_provider_backend.c")
 +    target_link_libraries(test_provider_backend PRIVATE void_runtime_loader_backend)
 +    target_compile_options(test_provider_backend PRIVATE -Wall -Wextra -Werror -pedantic)
 +    add_dependencies(test_provider_backend fake_egl fake_vulkan)
@@ -41,12 +41,12 @@ index 0000000000000000000000000000000000000000..90e0e08cbd38781aff104afb316f294f
 +    set_tests_properties(provider_backend PROPERTIES
 +        ENVIRONMENT "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:fake_vulkan>")
 +
-+    add_executable(test_missing_vulkan "\${CMAKE_CURRENT_LIST_DIR}/tests/test_missing_vulkan.c")
++    add_executable(test_missing_vulkan "${CMAKE_CURRENT_LIST_DIR}/tests/test_missing_vulkan.c")
 +    target_link_libraries(test_missing_vulkan PRIVATE void_runtime_loader_backend)
 +    target_compile_options(test_missing_vulkan PRIVATE -Wall -Wextra -Werror -pedantic)
 +    add_test(NAME missing_vulkan COMMAND test_missing_vulkan)
 +    set_tests_properties(missing_vulkan PROPERTIES
-+        ENVIRONMENT "LD_LIBRARY_PATH=\${CMAKE_CURRENT_BINARY_DIR}/empty-loader-path")
++        ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}/empty-loader-path")
 +endif()
 diff --git a/app_void/src/test/native/voidruntime_backend/build-android-abis.sh b/app_void/src/test/native/voidruntime_backend/build-android-abis.sh
 new file mode 100755
@@ -57,16 +57,16 @@ index 0000000000000000000000000000000000000000..cc08c5b49a12100abfcf006796623c98
 +#!/bin/sh
 +set -eu
 +SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-+NDK=\${ANDROID_NDK_HOME:-\${ANDROID_NDK_ROOT:-}}
++NDK=${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}
 +if [ -z "$NDK" ] || [ ! -f "$NDK/build/cmake/android.toolchain.cmake" ]; then
 +    echo "Android NDK unavailable: set ANDROID_NDK_HOME or ANDROID_NDK_ROOT to an installed NDK" >&2
 +    exit 2
 +fi
-+ABIS=\${ANDROID_ABIS:-arm64-v8a,armeabi-v7a,x86,x86_64}
++ABIS=${ANDROID_ABIS:-arm64-v8a,armeabi-v7a,x86,x86_64}
 +OLD_IFS=$IFS
 +IFS=,
 +for ABI in $ABIS; do
-+    BUILD_DIR=\${VOID_RUNTIME_ANDROID_BUILD_ROOT:-/tmp/void-runtime-android-build}/$ABI
++    BUILD_DIR=${VOID_RUNTIME_ANDROID_BUILD_ROOT:-/tmp/void-runtime-android-build}/$ABI
 +    cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" \
 +        -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
 +        -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-21 \
@@ -87,12 +87,12 @@ index 0000000000000000000000000000000000000000..e7ff57657403dd67ce2d223525f3b97d
 +NATIVE="$REPO_ROOT/app_void/src/main/jni/voidruntime"
 +BUILD="$ROOT/build"
 +mkdir -p "$BUILD/fakes"
-+CC=\${CC:-cc}
++CC=${CC:-cc}
 +CFLAGS='-std=c11 -Wall -Wextra -Werror -pedantic -fPIC'
 +$CC $CFLAGS -shared "$ROOT/tests/fakes/fake_egl.c" -o "$BUILD/fakes/libEGL.so"
 +$CC $CFLAGS -shared "$ROOT/tests/fakes/fake_vulkan.c" -o "$BUILD/fakes/libvulkan.so"
 +SAN_FLAGS=''
-+if [ "\${SANITIZE:-0}" = 1 ]; then
++if [ "${SANITIZE:-0}" = 1 ]; then
 +    SAN_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
 +fi
 +$CC -std=c11 -Wall -Wextra -Werror -pedantic -g $SAN_FLAGS \
@@ -101,7 +101,7 @@ index 0000000000000000000000000000000000000000..e7ff57657403dd67ce2d223525f3b97d
 +  "$NATIVE/void_runtime_loader_backend.c" \
 +  "$ROOT/tests/test_provider_backend.c" \
 +  -ldl -o "$BUILD/test_provider_backend"
-+LD_LIBRARY_PATH="$BUILD/fakes\${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
++LD_LIBRARY_PATH="$BUILD/fakes${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
 +  "$BUILD/test_provider_backend" "$BUILD/fakes/libEGL.so"
 +
 +$CC -std=c11 -Wall -Wextra -Werror -pedantic -g $SAN_FLAGS \
