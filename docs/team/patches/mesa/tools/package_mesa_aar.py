@@ -20,7 +20,7 @@ def build(args):
     if not root.is_dir(): raise ValueError(f"input directory does not exist: {root}")
     if not args.abi or not args.library: raise ValueError("at least one --abi and --library are required")
     if not args.license: raise ValueError("at least one --license file is required")
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+", args.package_name):
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+", args.package_name):
         raise ValueError(f"invalid Android package name: {args.package_name}")
     if not args.provenance.is_file(): raise ValueError("a build provenance JSON file is required")
     provenance = json.loads(args.provenance.read_bytes())
