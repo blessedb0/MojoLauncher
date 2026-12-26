@@ -3,7 +3,7 @@ package git.artdeell.voidlauncher.ui.auth;
 import android.net.Uri;
 import android.util.Base64;
 
-import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.voidlauncher.auth.AuthType;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -40,7 +40,7 @@ public class ElyByLoginFragment extends OAuthFragment {
     }
 
     private ElyByLoginFragment(String state, String verifier) {
-        super("internalredirect", buildAuthorizationUrl(state, verifier), ExtraConstants.ELYBY_LOGIN_TODO);
+        super("internalredirect", buildAuthorizationUrl(state, verifier), AuthType.ELY_BY);
         mState = state;
         mCodeVerifier = verifier;
         PENDING_VERIFIERS.put(state, verifier);

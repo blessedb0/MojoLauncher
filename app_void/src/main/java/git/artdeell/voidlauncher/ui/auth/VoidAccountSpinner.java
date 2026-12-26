@@ -3,6 +3,7 @@ package git.artdeell.voidlauncher.ui.auth;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -34,9 +35,6 @@ import git.artdeell.voidlauncher.auth.BackgroundLogin;
 import git.artdeell.voidlauncher.auth.accounts.Accounts;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.auth.listener.LoginListener;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
 import java.io.IOException;
@@ -54,40 +52,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
     private final Paint mLoginBarPaint = new Paint();
     private float mLoginStep;
 
-    class LoginExtraListener implements ExtraListener<String> {
-        private final AuthType mAuthType;
 
-        LoginExtraListener(AuthType mAuthType) {
-            this.mAuthType = mAuthType;
-        }
-
-        @Override
-        public boolean onValueSet(String key, @NonNull String value) {
-            mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
-            BackgroundLogin backgroundLogin = mAuthType.createAuth();
-            backgroundLogin.createAccount(VoidAccountSpinner.this, value);
-            return false;
-        }
-    }
-
-    /* Login listeners */
-    private final ExtraListener<String> mMicrosoftLoginListener = new LoginExtraListener(AuthType.MICROSOFT);
-    private final ExtraListener<String> mElyByLoginListener = new LoginExtraListener(AuthType.ELY_BY);
-    private final ExtraListener<String[]> mMojangLoginListener = (key, value) -> {
-        try {
-            Account account = Accounts.create(acc-> acc.username = value[0]);
-            onLoginDone(account);
-        }catch (IOException e) {
-            onLoginError(e);
-        }
-        return false;
-    };
-
-    /* Account main menu refresh listener */
-    private final ExtraListener<Boolean> mRefreshAccountsListener = (k,v)->{
-        reload();
-        return false;
-    };
 
     public VoidAccountSpinner(@NonNull Context context, int mode) {
         super(context, mode);
@@ -133,10 +98,6 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
         mLoginStepAnimator.addUpdateListener(this);
         mLoginStep = mMaxSteps;
 
-        ExtraCore.addExtraListener(ExtraConstants.MOJANG_LOGIN_TODO, mMojangLoginListener);
-        ExtraCore.addExtraListener(ExtraConstants.MICROSOFT_LOGIN_TODO, mMicrosoftLoginListener);
-        ExtraCore.addExtraListener(ExtraConstants.ELYBY_LOGIN_TODO, mElyByLoginListener);
-        ExtraCore.addExtraListener(ExtraConstants.REFRESH_ACCOUNT_SPINNER, mRefreshAccountsListener);
     }
 
     private void reload() {
@@ -187,7 +148,41 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
     private void createAccount() {
         setSelection(0);
         dismissPopup();
-        ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true);
+        VoidAuthenticationHost host = findAuthenticationHost();
+        if (host != null) {
+            host.onAuthenticationMethodRequested();
+        } else {
+            Tools.showError(getContext(), new IllegalStateException("Authentication host is unavailable"));
+        }
+    }
+
+    @Nullable
+    private VoidAuthenticationHost findAuthenticationHost() {
+        Context context = getContext();
+        while (context != null) {
+            if (context instanceof VoidAuthenticationHost) return (VoidAuthenticationHost) context;
+            if (context instanceof ContextWrapper) context = ((ContextWrapper) context).getBaseContext();
+            else break;
+        }
+        return null;
+    }
+
+    public void onAuthorizationCode(@NonNull AuthType authType, @NonNull String code) {
+        mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
+        authType.createAuth().createAccount(this, code);
+    }
+
+    public void onLocalAccountRequested(@NonNull String username) {
+        try {
+            Account account = Accounts.create(acc -> acc.username = username);
+            onLoginDone(account);
+        } catch (IOException e) {
+            onLoginError(e);
+        }
+    }
+
+    public void reloadAccounts() {
+        reload();
     }
 
     @Override

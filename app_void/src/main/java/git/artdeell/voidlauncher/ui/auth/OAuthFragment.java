@@ -7,7 +7,7 @@ import android.widget.Toast;
 import androidx.fragment.app.FragmentActivity;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraCore;
+import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.mojo.R;
 
 public class OAuthFragment extends WebViewCompletionFragment {
@@ -15,11 +15,11 @@ public class OAuthFragment extends WebViewCompletionFragment {
     private static final String QUERY_ERROR_DECRIPTION = "error_description";
     private static final String QUERY_OAUTH_CODE = "code";
     private static final String ERROR_ACCESS_DENIED = "access_denied";
-    private final String mExtraCoreConstant;
+    private final AuthType mAuthType;
 
-    protected OAuthFragment(String mTrackedUrl, String mAuthUrl, String mExtraCoreConstant) {
+    protected OAuthFragment(String mTrackedUrl, String mAuthUrl, AuthType authType) {
         super(mTrackedUrl, mAuthUrl);
-        this.mExtraCoreConstant = mExtraCoreConstant;
+        this.mAuthType = authType;
     }
 
     private void displayError(Context context, Uri uri) {
@@ -53,7 +53,12 @@ public class OAuthFragment extends WebViewCompletionFragment {
             Toast.makeText(activity, "Ely.by authorization validation failed. Please try again.", Toast.LENGTH_LONG).show();
             return;
         }
-        ExtraCore.setValue(mExtraCoreConstant, authorizationResult);
+        if (!(activity instanceof VoidAuthenticationHost)) {
+            activity.onBackPressed();
+            Tools.showErrorRemote(new IllegalStateException("Authentication host is unavailable"));
+            return;
+        }
+        ((VoidAuthenticationHost) activity).onAuthorizationCode(mAuthType, authorizationResult);
         Toast.makeText(activity, R.string.oauth_web_complete, Toast.LENGTH_SHORT).show();
         Tools.backToMainMenu(activity);
     }

@@ -18,8 +18,6 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
 
 import java.util.regex.Pattern;
 
@@ -83,7 +81,11 @@ public class LocalLoginFragment extends Fragment {
         InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(usernameInput.getWindowToken(), 0);
 
-        ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{username, ""});
+        if (!(requireActivity() instanceof VoidAuthenticationHost)) {
+            Tools.showError(context, new IllegalStateException("Authentication host is unavailable"));
+            return;
+        }
+        ((VoidAuthenticationHost) requireActivity()).onLocalAccountRequested(username);
         Tools.swapFragment(requireActivity(), VoidHomeFragment.class, VoidHomeFragment.TAG, null);
     }
 }

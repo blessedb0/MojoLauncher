@@ -33,6 +33,9 @@ import git.artdeell.voidlauncher.ui.home.VoidHomeFragment;
 import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 import git.artdeell.voidlauncher.ui.auth.MicrosoftLoginFragment;
 import git.artdeell.voidlauncher.ui.auth.SelectAuthFragment;
+import git.artdeell.voidlauncher.ui.auth.VoidAccountSpinner;
+import git.artdeell.voidlauncher.ui.auth.VoidAuthenticationHost;
+import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceInstaller;
 import git.artdeell.mojo.instances.Instances;
@@ -51,7 +54,7 @@ import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
 
-public class LauncherActivity extends BaseActivity implements VoidPreferenceHost, VoidHomeHost {
+public class LauncherActivity extends BaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
@@ -73,19 +76,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
             }
             updateVoidNavigationSelection(f);
         }
-    };
-
-    /* Listener for the auth method selection screen */
-    private final ExtraListener<Boolean> mSelectAuthMethod = (key, value) -> {
-        // The "false" value is used to stop auth method selection
-        FragmentManager manager = getSupportFragmentManager();
-        if(!value || manager.isStateSaved()) return false;
-        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        // Allow starting the add account only from the main menu, should it be moved to fragment itself ?
-        if(!(fragment instanceof VoidHomeFragment)) return false;
-
-        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
-        return false;
     };
 
     /* Listener for the settings fragment */
@@ -123,7 +113,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
 
         if(Accounts.getCurrent() == null){
             Toast.makeText(this, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
-            ExtraCore.setValue(ExtraConstants.SELECT_AUTH_METHOD, true);
+            onAuthenticationMethodRequested();
             return false;
         }
         String normalizedVersionId = MoJsonExtras.normalizeVersionId(selectedInstance.versionId);
@@ -144,7 +134,29 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
 
     @Override
     public void refreshAccountSpinner() {
-        ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
+        VoidAccountSpinner spinner = findViewById(R.id.account_spinner);
+        if (spinner != null) spinner.reloadAccounts();
+    }
+
+    @Override
+    public void onAuthorizationCode(AuthType authType, String authorizationResult) {
+        VoidAccountSpinner spinner = findViewById(R.id.account_spinner);
+        if (spinner != null) spinner.onAuthorizationCode(authType, authorizationResult);
+    }
+
+    @Override
+    public void onLocalAccountRequested(String username) {
+        VoidAccountSpinner spinner = findViewById(R.id.account_spinner);
+        if (spinner != null) spinner.onLocalAccountRequested(username);
+    }
+
+    @Override
+    public void onAuthenticationMethodRequested() {
+        FragmentManager manager = getSupportFragmentManager();
+        if (manager.isStateSaved()) return;
+        Fragment fragment = manager.findFragmentById(mFragmentView.getId());
+        if (!(fragment instanceof VoidHomeFragment)) return;
+        Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
     }
 
     private final VoidTaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
@@ -199,7 +211,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         mSettingsButton.setOnClickListener(mSettingButtonListener);
         bindVoidNavigation();
         VoidProgressManager.addTaskCountListener(mProgressLayout);
-        ExtraCore.addExtraListener(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
 
         ExtraCore.addExtraListener(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
@@ -251,7 +262,6 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         mProgressLayout.cleanUpObservers();
         VoidProgressManager.removeTaskCountListener(mProgressLayout);
         VoidProgressManager.removeTaskCountListener(mProgressServiceKeeper);
-        ExtraCore.removeExtraListenerFromValue(ExtraConstants.SELECT_AUTH_METHOD, mSelectAuthMethod);
         ExtraCore.removeExtraListenerFromValue(ExtraConstants.LAUNCH_GAME, mLaunchGameListener);
 
     }
