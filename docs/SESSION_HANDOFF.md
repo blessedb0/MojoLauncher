@@ -368,3 +368,16 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Independence remains **29% overall**, with **46% Java layer** and **6% build/runtime supply chain**. The reliability change does not count as a major independence percentage increase.
 - The previous failed CI attempt `51874046830` exposed the missing truncated-body check; the follow-up test then exposed a misplaced scope reference, which was corrected before the passing run. Keep the failure history visible rather than describing the first attempt as successful.
 - Next: continue auditing the remaining legacy download/cache helpers and move their actual behavior into VOID-owned modules only where call sites and compatibility contracts are understood. Do not change the runtime feed/certificate or native renderer path without a reproducible replacement and validation.
+
+
+## VOID-owned architecture resolver hardening — 2026-12-26
+
+- Code commits: `49227bc17e5bff132b1cf80d9ee3068ced216520` and `1bbdd6eacd4f80baa7214aa06b9d6ec3215d55de`.
+- Reworked `VoidArchitecture` so ABI selection is independently testable and no longer silently classifies unknown/missing ABI lists as ARM.
+- ABI resolution inspects the complete supported list and preserves x86 detection when the native ABI appears after a compatibility ABI.
+- `archAsInt` now handles null/blank values safely and uses locale-independent normalization.
+- The old `git.artdeell.mojo.Architecture` entry point remains as a deprecated compatibility facade; all constants and methods delegate to `VoidArchitecture`.
+- Added unit tests for ARM/ARM64/x86/x86_64 selection, mixed ABI ordering, unknown/missing ABI values, null input and legacy facade delegation.
+- GitHub Actions run `51877967950` was queued for commit `1bbdd6eacd4f80baa7214aa06b9d6ec3215d55de`; its result must be checked before recording test success.
+- No APK assembly, native CMake/NDK build or Android device test was performed by this batch.
+- Keep the overall independence estimate at **29%** until this batch and other source migrations complete the required integrated validation.
