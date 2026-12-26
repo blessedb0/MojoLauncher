@@ -19,7 +19,7 @@ import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
 import git.artdeell.mojo.game.renderer.impl.MesaRenderSpec;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
 
 import java.io.File;
 import java.util.HashMap;
@@ -57,7 +57,7 @@ public class VoidGameRenderer {
         if(this.currentRenderer == null) this.currentRenderer = getKnownRenderer(GL4ES_RENDERER);
         if(this.currentRenderer == null) throw new IllegalStateException("Failed to create the current renderer!");
         // Setting it up here so SDL/GLFW can take it later
-        VoidRuntimeBridge.setBigCoreAffinityEnabled(LauncherPreferences.PREF_BIG_CORE_AFFINITY);
+        VoidRuntimeBridge.setBigCoreAffinityEnabled(VoidLauncherPreferences.PREF_BIG_CORE_AFFINITY);
     }
 
     /**
@@ -184,8 +184,8 @@ public class VoidGameRenderer {
      */
     public void overrideVulkanDriver() {
         // In most cases we load Turnip so use Turnip environment variables
-        if(LauncherPreferences.PREF_FREEDRENO_SYSMEM) environment.put("TU_DEBUG", "sysmem");
-        if(LauncherPreferences.PREF_UBWC_WORKAROUND) environment.put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1");
+        if(VoidLauncherPreferences.PREF_FREEDRENO_SYSMEM) environment.put("TU_DEBUG", "sysmem");
+        if(VoidLauncherPreferences.PREF_UBWC_WORKAROUND) environment.put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1");
 
         Driver driver = DriverManager.getPreferredDriver();
         File root = DriverManager.getDriverRoot(driver);

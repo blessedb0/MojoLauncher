@@ -23,7 +23,7 @@ import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.LocaleUtils;
@@ -56,10 +56,10 @@ public class VoidApplication extends Application {
         synchronized (this) {
             repository = mInstanceRepository;
             if (repository == null) {
-                SharedPreferences preferences = LauncherPreferences.DEFAULT_PREF;
+                SharedPreferences preferences = VoidLauncherPreferences.DEFAULT_PREF;
                 if (preferences == null) {
                     preferences = PreferenceManager.getDefaultSharedPreferences(this);
-                    LauncherPreferences.DEFAULT_PREF = preferences;
+                    VoidLauncherPreferences.DEFAULT_PREF = preferences;
                 }
                 File gameHome = Tools.DIR_GAME_HOME != null
                         ? new File(Tools.DIR_GAME_HOME)
@@ -77,10 +77,10 @@ public class VoidApplication extends Application {
         synchronized (this) {
             repository = mAccountRepository;
             if (repository == null) {
-                SharedPreferences preferences = LauncherPreferences.DEFAULT_PREF;
+                SharedPreferences preferences = VoidLauncherPreferences.DEFAULT_PREF;
                 if (preferences == null) {
                     preferences = PreferenceManager.getDefaultSharedPreferences(this);
-                    LauncherPreferences.DEFAULT_PREF = preferences;
+                    VoidLauncherPreferences.DEFAULT_PREF = preferences;
                 }
                 File accountDirectory = Tools.DIR_ACCOUNT_NEW != null
                         ? new File(Tools.DIR_ACCOUNT_NEW)
@@ -127,8 +127,8 @@ public class VoidApplication extends Application {
 	@Override
 	public void onCreate() {
         sInstance = this;
-        if (LauncherPreferences.DEFAULT_PREF == null) {
-            LauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
+        if (VoidLauncherPreferences.DEFAULT_PREF == null) {
+            VoidLauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
         }
 		ContextExecutor.setApplication(this);
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
@@ -141,7 +141,7 @@ public class VoidApplication extends Application {
 			if(Tools.checkStorageRoot(this)){
 				// Implicitly initializes early constants and storage constants.
 				// Required to run the main activity properly.
-				LauncherPreferences.loadPreferences(this);
+				VoidLauncherPreferences.loadPreferences(this);
 			} else {
 				// In other cases, only initialize enough for the basicmost basics to work
 				// and not explode.

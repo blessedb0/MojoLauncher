@@ -23,7 +23,7 @@ import git.artdeell.mojo.utils.DownloadUtils;
 import git.artdeell.mojo.utils.lifecycle.LifecycleAwareAlertDialog;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
 import git.artdeell.voidlauncher.game.renderer.VoidVoidGameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.utils.DateUtils;
@@ -98,7 +98,7 @@ public final class VoidGameRunner {
      */
 
     private static boolean affectedByRenderDistanceIssue(JVersionList.Version version) throws ParseException {
-        if(LauncherPreferences.PREF_USE_ANGLE) return false;
+        if(VoidLauncherPreferences.PREF_USE_ANGLE) return false;
         GpuUtils.GLInfo info = GpuUtils.getGlInfo();
         return info.isAdreno() &&
                 info.glesMajorVersion >= 3 &&
@@ -170,16 +170,16 @@ public final class VoidGameRunner {
             localeString = R.string.memory_warning_msg;
         }
 
-        if(LauncherPreferences.PREF_RAM_ALLOCATION > freeDeviceMemory && (showAddressMemoryWarning || LauncherPreferences.PREF_SHOW_MEMORY_WARNING_DIALOG)) {
+        if(VoidLauncherPreferences.PREF_RAM_ALLOCATION > freeDeviceMemory && (showAddressMemoryWarning || VoidLauncherPreferences.PREF_SHOW_MEMORY_WARNING_DIALOG)) {
             int finalDeviceMemory = freeDeviceMemory;
             LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder) -> {
-                builder.setMessage(activity.getString(localeString, finalDeviceMemory, LauncherPreferences.PREF_RAM_ALLOCATION))
+                builder.setMessage(activity.getString(localeString, finalDeviceMemory, VoidLauncherPreferences.PREF_RAM_ALLOCATION))
                         .setPositiveButton(android.R.string.ok, (d, w) -> {
                         });
 
                 if (!showAddressMemoryWarning) {
                     builder.setNegativeButton(R.string.option_do_not_show_again, (d, w) -> {
-                        LauncherPreferences.DEFAULT_PREF.edit().putBoolean("showMemoryWarning", false).apply();
+                        VoidLauncherPreferences.DEFAULT_PREF.edit().putBoolean("showMemoryWarning", false).apply();
                         Toast.makeText(activity, R.string.notification_permission_toast, Toast.LENGTH_SHORT).show();
                     });
                 }
@@ -350,7 +350,7 @@ public final class VoidGameRunner {
         javaArgList.add("-Dorg.lwjgl.opengl.libname=libGLMojo.so");
         javaArgList.add("-Dorg.lwjgl.freetype.libname="+ Tools.NATIVE_LIB_DIR+"/libfreetype.so");
 
-        activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,LauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
+        activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,VoidLauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
 
         Log.i("GameRunner", "Running with "+ launchArgs.toString());
 
@@ -410,7 +410,7 @@ public final class VoidGameRunner {
     }
 
     private static void addNoBlocklistArgs(List<String> javaArgList) {
-        if(!LauncherPreferences.PREF_DISABLE_BLOCKLIST) return;
+        if(!VoidLauncherPreferences.PREF_DISABLE_BLOCKLIST) return;
         javaArgList.add("-javaagent:"+Tools.DIR_DATA+"/noblocklist/NoBlocklist-1.0-SNAPSHOT-all.jar");
     }
 

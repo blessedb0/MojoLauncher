@@ -6,11 +6,11 @@ import git.artdeell.mojo.game.GameView;
 
 import static git.artdeell.mojo.Tools.dialogForceClose;
 import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ENABLE_GYRO;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_VIRTUAL_MOUSE_START;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
+import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_ENABLE_GYRO;
+import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
+import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
+import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_VIRTUAL_MOUSE_START;
+import static git.artdeell.mojo.prefs.VoidLauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -70,7 +70,7 @@ import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidVoidLauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
 import git.artdeell.mojo.services.GameService;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
@@ -179,7 +179,7 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
                 }
                 return insets;
             }
-            if(mForcedPanningHeight == 0 && !LauncherPreferences.PREF_KEYBOARD_AUTOPANNING)
+            if(mForcedPanningHeight == 0 && !VoidLauncherPreferences.PREF_KEYBOARD_AUTOPANNING)
                 return insets;
             mImeHeight = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
             int translationY;
@@ -231,7 +231,7 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
-        launcherGLView.mCursorView.setCursorScale(LauncherPreferences.PREF_MOUSESCALE);
+        launcherGLView.mCursorView.setCursorScale(VoidLauncherPreferences.PREF_MOUSESCALE);
         weakCursor = new WeakReference<>(launcherGLView.mCursorView);
 
         try {
@@ -405,9 +405,9 @@ public class VoidGameActivity extends BaseActivity implements ControlButtonMenuL
             // If the storage root got unmounted/unreadable we won't be able to load the file anyway,
             // and MissingStorageActivity will be started.
             if(!Tools.checkStorageRoot(this)) return;
-            LauncherPreferences.loadPreferences(getApplicationContext());
+            VoidLauncherPreferences.loadPreferences(getApplicationContext());
             try {
-                mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
+                mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
             } catch (IOException e) {
                 e.printStackTrace();
             }
