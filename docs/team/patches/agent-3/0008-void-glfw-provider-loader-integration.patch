@@ -10,12 +10,11 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,156 @@
+@@ -27,10 +27,155 @@
  
  #include "internal.h"
  
 +#include <stdbool.h>
-+#include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
  #include <mojoexec.h>
