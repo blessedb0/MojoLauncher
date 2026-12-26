@@ -69,7 +69,7 @@ Status: **expanded review series; clean Git application and Android build remain
 
 ### Current ordered series
 
-The six core patches still cover the exact 37 audited file paths. Thirty-four file sections remain byte-for-byte equivalent to the audit delta (ignoring Git index metadata); three sections were deliberately hardened after a source-level defect review: `src/android_window.c`, `src/android_input_queue.c`, and `src/android_input_queue.h`. A seventh, separate state-integration patch is also included:
+The six core patches still cover the exact 37 audited file paths. Thirty-three file sections remain byte-for-byte equivalent to the audit delta (ignoring Git index metadata); four sections were deliberately revised: `src/android_window.c`, `src/android_window_hook.c`, `src/android_input_queue.c`, and `src/android_input_queue.h` (queue correctness plus AOSP provenance). A seventh, separate state-integration patch is also included:
 
 7. **0007-void-renderer-state-bridge.patch** — replaces GLFW-specific configure-time source rewrites with explicit patch hunks for VOID-owned display metadata, monitor identity, forced-GLES process configuration, EGL context/affinity behavior, the app-namespace GLES client handoff, optional successful-swap profiling, and custom-Vulkan fail-closed selection.
 
@@ -111,7 +111,7 @@ The unrelated MojoExec patch and MojoExec source integration are outside this ag
 
 Added under this directory:
 
-- tools/verify_patch_series.py — checks exact base metadata, unified-diff hunk counts, safe/unique paths, exact core-six path coverage, 34 unchanged diff bodies against the audit snapshot, the three expected queue/window reworks, and required state-bridge markers. Includes malformed-hunk and binary-patch parser self-tests.
+- tools/verify_patch_series.py — checks exact base metadata, unified-diff hunk counts, safe/unique paths, exact core-six path coverage, 33 unchanged diff bodies against the audit snapshot, four expected queue/window/provenance reworks, and required state-bridge markers. Includes malformed-hunk and binary-patch parser self-tests.
 - tools/verify_android_sources.py — static assertions for Android platform registration, surface ownership/lifecycle hooks, JNI surface/keyboard/clipboard/cursor/gamepad bridge, EGL/Vulkan integration, VOID display metadata, custom-Vulkan fail-closed ordering, and the queue's mutex/wait/wake/callback/destructor ordering.
 - tools/validate-series.sh — syntax-checks the shell/Python tools, clones or copies a local GLFW Git checkout, checks out the exact upstream base, runs git apply --check and applies patches 0001–0007 in order, runs static checks plus the host queue concurrency tests and git diff --check, then reverses the patches in reverse order to verify restoration. If an NDK is configured, it invokes the isolated compile fixture.
 - tests/android_input_queue_test.c and tools/test_android_input_queue.sh — host tests for FIFO order, growth beyond 512 events, concurrent producers, producer wakeups, eventless wakeups, timed waits and pending payload cleanup.
@@ -136,7 +136,7 @@ A local GLFW checkout can be supplied with GLFW_SOURCE_DIR=/path/to/glfw. The so
 ### Round 2 evidence actually obtained
 
 - The six core patches were parsed: 37 file sections, no hunk-count mismatch, no duplicate path, no missing path.
-- The six core patches contain 37 file sections and 52 hunks. After the correctness hardening, 34/37 diff sections still match the preserved audit snapshot exactly after removing Git index metadata; the three documented window/queue sections intentionally differ.
+- The six core patches contain 37 file sections and 52 hunks. After the correctness hardening, 33/37 diff sections still match the preserved audit snapshot exactly after removing Git index metadata; the four documented window/queue/provenance sections intentionally differ.
 - Patch 0007 was replayed with a unified-diff context checker against the raw GLFW fork files at exact commit 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6: 14 hunks across five files matched their old context, and all post-transform source assertions passed. This was a source-level patch replay, **not** git apply.
 - The source branch HEAD at the completion directive was rechecked as `e843656a37013b0ec4d011f7cd6658747a1db025`; its GLFW gitlink remains `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`. No application-branch file was changed.
 - The local environment has CMake 3.31.6, Ninja and Clang 17. It has no configured Android NDK (ANDROID_NDK_HOME and ANDROID_NDK_ROOT are unset).
@@ -153,7 +153,7 @@ A local GLFW checkout can be supplied with GLFW_SOURCE_DIR=/path/to/glfw. The so
 The clean-base workflow and compile fixture are committed for reproducible execution when a checkout and NDK are available. No Android compatibility or build success is claimed from the static evidence above.
 
 
-Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md).
+Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md). License/source origins and remaining provenance conditions are listed in [THIRD-PARTY-PROVENANCE.md](THIRD-PARTY-PROVENANCE.md).
 
  
 ### Queue regression test commands and results
