@@ -10,6 +10,9 @@ on:
       - void-launcher
     paths:
       - ".github/workflows/android.yml"
+      - "app_void/src/main/jni/CMakeLists.txt"
+      - "app_void/src/main/jni/patches/glfw-void-provider-loader.patch"
+      - "app_void/src/main/jni/voidruntime/**"
   workflow_dispatch:
     inputs:
       publish_release:
