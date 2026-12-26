@@ -47,8 +47,10 @@ fi
 if [[ "$(meson --version)" != "1.10.2" ]]; then
   echo "Meson 1.10.2 required; found $(meson --version)" >&2; exit 2
 fi
-if [[ "$(ninja --version)" != "1.13.0" ]]; then
-  echo "Ninja 1.13.0 required; found $(ninja --version)" >&2; exit 2
+ninja_version="$(ninja --version)"
+# The pinned PyPI Ninja release can append its Kitware jobserver build suffix.
+if [[ "${ninja_version%%.git.*}" != "1.13.0" ]]; then
+  echo "Ninja 1.13.0 required; found $ninja_version" >&2; exit 2
 fi
 python3 - <<'PY'
 import sys
