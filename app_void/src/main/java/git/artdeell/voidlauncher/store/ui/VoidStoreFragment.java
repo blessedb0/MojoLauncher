@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.store.ui;
 
 import static git.artdeell.mojo.Tools.runOnUiThread;
 
@@ -36,7 +36,7 @@ import git.artdeell.voidlauncher.progress.VoidProgressManager;
 
 
 
-public class SearchModFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
+public class VoidStoreFragment extends Fragment implements ModItemAdapter.SearchResultCallback {
 
     public static final String TAG = "SearchModFragment";
     public static final String ARG_INITIAL_CATEGORY = "void_store_initial_category";

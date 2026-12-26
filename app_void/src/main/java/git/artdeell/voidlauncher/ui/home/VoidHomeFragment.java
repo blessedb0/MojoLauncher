@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.ui.home;
 
 import static git.artdeell.mojo.Tools.openPath;
 import static git.artdeell.mojo.Tools.shareLog;
@@ -29,7 +29,7 @@ import git.artdeell.mojo.utils.FileUtils;
 
 import java.io.File;
 
-public class MainMenuFragment extends Fragment {
+public class VoidHomeFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;

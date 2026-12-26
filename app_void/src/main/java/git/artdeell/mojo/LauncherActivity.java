@@ -29,7 +29,7 @@ import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
-import git.artdeell.mojo.fragments.MainMenuFragment;
+import git.artdeell.voidlauncher.ui.home.VoidHomeFragment;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
@@ -67,7 +67,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
             if (mSettingsButton != null) {
-                mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
+                mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof VoidHomeFragment
                         ? R.drawable.void_ic_settings : R.drawable.void_ic_display));
             }
             updateVoidNavigationSelection(f);
@@ -81,7 +81,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         if(!value || manager.isStateSaved()) return false;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         // Allow starting the add account only from the main menu, should it be moved to fragment itself ?
-        if(!(fragment instanceof MainMenuFragment)) return false;
+        if(!(fragment instanceof VoidHomeFragment)) return false;
 
         Tools.swapFragment(this, SelectAuthFragment.class, SelectAuthFragment.TAG, null);
         return false;
@@ -92,7 +92,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         FragmentManager manager = getSupportFragmentManager();
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
-        if(fragment instanceof MainMenuFragment){
+        if(fragment instanceof VoidHomeFragment){
             Tools.swapFragment(this, VoidPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
@@ -345,8 +345,8 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
      */
     private void updateVoidNavigationSelection(@NonNull Fragment fragment) {
         if (mVoidNavigationController == null) return;
-        int selectedItem = fragment instanceof MainMenuFragment ? R.id.void_nav_home
-                : fragment instanceof git.artdeell.mojo.fragments.SearchModFragment ? R.id.void_nav_store
+        int selectedItem = fragment instanceof VoidHomeFragment ? R.id.void_nav_home
+                : fragment instanceof git.artdeell.voidlauncher.store.ui.VoidStoreFragment ? R.id.void_nav_store
                 : fragment instanceof VoidPreferenceFragment ? R.id.void_nav_settings
                 : View.NO_ID;
         mVoidNavigationController.select(selectedItem);
@@ -358,19 +358,19 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         mVoidNavigationController.bind(new VoidNavigationController.Actions() {
             @Override public void onHome() {
                 Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-                if (!(current instanceof MainMenuFragment)) mSettingsButton.performClick();
+                if (!(current instanceof VoidHomeFragment)) mSettingsButton.performClick();
             }
             @Override public void onInstances() {
                 Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-                if (current instanceof MainMenuFragment) {
-                    ((MainMenuFragment) current).openInstanceManager();
+                if (current instanceof VoidHomeFragment) {
+                    ((VoidHomeFragment) current).openInstanceManager();
                 } else {
                     Toast.makeText(LauncherActivity.this, R.string.void_return_home_for_instances, Toast.LENGTH_SHORT).show();
                 }
             }
             @Override public void onStore() {
-                Tools.swapFragment(LauncherActivity.this, git.artdeell.mojo.fragments.SearchModFragment.class,
-                        git.artdeell.mojo.fragments.SearchModFragment.TAG, null);
+                Tools.swapFragment(LauncherActivity.this, git.artdeell.voidlauncher.store.ui.VoidStoreFragment.class,
+                        git.artdeell.voidlauncher.store.ui.VoidStoreFragment.TAG, null);
             }
             @Override public void onControls() {
                 startActivity(new Intent(LauncherActivity.this, CustomControlsActivity.class));
