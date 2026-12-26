@@ -148,9 +148,15 @@ def verify_queue_semantics(source: Path) -> list[str]:
     queue_c = (source / "src/android_input_queue.c").read_text(encoding="utf-8")
     queue_h = (source / "src/android_input_queue.h").read_text(encoding="utf-8")
     push = _function_body(queue_c, "_input_queue_push")
-    _require_order(push, "_input_queue_push", (
-        "pthread_mutex_lock", "reserve_event_storage", "++top->count",
-        "pthread_cond_signal", "pthread_mutex_unlock"))
+    push_positions = [
+        push.find("pthread_mutex_lock"),
+        push.find("reserve_event_storage"),
+        push.find("++top->count"),
+        push.find("pthread_cond_signal"),
+        push.rfind("pthread_mutex_unlock"),
+    ]
+    if any(position < 0 for position in push_positions) or push_positions != sorted(push_positions):
+        raise ValueError("_input_queue_push: successful enqueue must lock, reserve, publish, signal and unlock in order")
 
     wait = _function_body(queue_c, "_input_queue_wait")
     if "while (top->count == 0 && !top->wake_pending)" not in wait or "pthread_cond_wait" not in wait:
