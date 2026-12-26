@@ -274,6 +274,7 @@ Validation tools/fixture:
 
 Documentation:
 - docs/team/patches/agent-3/README.md
+- docs/team/patches/agent-3/FILE-ACCOUNTING.md
 - docs/team/reports/agent-3.md
 
 No other agent paths, GLFW submodule contents, MojoExec source, root CMake/Gradle, submodule pin, Android manifest, or application branch files were edited.
