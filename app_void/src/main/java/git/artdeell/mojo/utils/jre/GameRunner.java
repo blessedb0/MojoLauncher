@@ -12,7 +12,7 @@ import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
 import git.artdeell.mojo.instances.Instance;

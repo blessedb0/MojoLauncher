@@ -51,7 +51,7 @@ import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.accounts.Accounts;
+import git.artdeell.voidlauncher.auth.accounts.Accounts;
 import git.artdeell.mojo.input.ControlButtonMenuListener;
 import git.artdeell.mojo.input.ControlData;
 import git.artdeell.mojo.input.ControlDrawerData;
@@ -73,7 +73,7 @@ import git.artdeell.mojo.services.GameService;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
-import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.utils.jre.GameRunner;
 
 import java.io.File;

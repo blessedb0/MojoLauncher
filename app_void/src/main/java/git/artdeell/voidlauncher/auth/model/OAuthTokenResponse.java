@@ -1,4 +1,4 @@
-package git.artdeell.mojo.authenticator.model;
+package git.artdeell.voidlauncher.auth.model;
 
 import com.google.gson.annotations.SerializedName;
 

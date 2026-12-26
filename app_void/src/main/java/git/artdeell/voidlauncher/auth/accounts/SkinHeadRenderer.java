@@ -1,4 +1,4 @@
-package git.artdeell.mojo.authenticator.accounts;
+package git.artdeell.voidlauncher.auth.accounts;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;

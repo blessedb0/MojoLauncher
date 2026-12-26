@@ -1,4 +1,4 @@
-package git.artdeell.mojo.authenticator.impl;
+package git.artdeell.voidlauncher.auth.impl;
 
 import static git.artdeell.voidlauncher.VoidApplication.sExecutorService;
 
@@ -9,12 +9,12 @@ import androidx.annotation.NonNull;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.AuthType;
-import git.artdeell.mojo.authenticator.BackgroundLogin;
-import git.artdeell.mojo.authenticator.accounts.Accounts;
-import git.artdeell.mojo.authenticator.accounts.Account;
-import git.artdeell.mojo.authenticator.listener.LoginListener;
-import git.artdeell.mojo.authenticator.model.OAuthTokenResponse;
+import git.artdeell.voidlauncher.auth.AuthType;
+import git.artdeell.voidlauncher.auth.BackgroundLogin;
+import git.artdeell.voidlauncher.auth.accounts.Accounts;
+import git.artdeell.voidlauncher.auth.accounts.Account;
+import git.artdeell.voidlauncher.auth.listener.LoginListener;
+import git.artdeell.voidlauncher.auth.model.OAuthTokenResponse;
 import git.artdeell.mojo.utils.PresentableException;
 
 import java.io.IOException;

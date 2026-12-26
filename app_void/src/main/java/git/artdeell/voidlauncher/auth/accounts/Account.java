@@ -1,11 +1,11 @@
-package git.artdeell.mojo.authenticator.accounts;
+package git.artdeell.voidlauncher.auth.accounts;
 
 
 import android.graphics.BitmapFactory;
 import android.util.Log;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.AuthType;
+import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.JSONUtils;
 

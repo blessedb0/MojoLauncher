@@ -29,11 +29,11 @@ import androidx.lifecycle.LifecycleOwner;
 
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.AuthType;
-import git.artdeell.mojo.authenticator.BackgroundLogin;
-import git.artdeell.mojo.authenticator.accounts.Accounts;
-import git.artdeell.mojo.authenticator.accounts.Account;
-import git.artdeell.mojo.authenticator.listener.LoginListener;
+import git.artdeell.voidlauncher.auth.AuthType;
+import git.artdeell.voidlauncher.auth.BackgroundLogin;
+import git.artdeell.voidlauncher.auth.accounts.Accounts;
+import git.artdeell.voidlauncher.auth.accounts.Account;
+import git.artdeell.voidlauncher.auth.listener.LoginListener;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;

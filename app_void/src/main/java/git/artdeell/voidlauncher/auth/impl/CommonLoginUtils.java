@@ -1,9 +1,9 @@
-package git.artdeell.mojo.authenticator.impl;
+package git.artdeell.voidlauncher.auth.impl;
 
 import android.util.Log;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.authenticator.model.OAuthTokenResponse;
+import git.artdeell.voidlauncher.auth.model.OAuthTokenResponse;
 import git.artdeell.mojo.utils.PresentableException;
 
 import java.io.IOException;

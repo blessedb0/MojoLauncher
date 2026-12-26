@@ -1,9 +1,9 @@
-package git.artdeell.mojo.authenticator;
+package git.artdeell.voidlauncher.auth;
 
 import com.google.gson.annotations.SerializedName;
 
-import git.artdeell.mojo.authenticator.impl.ElyByBackgroundLogin;
-import git.artdeell.mojo.authenticator.impl.MicrosoftBackgroundLogin;
+import git.artdeell.voidlauncher.auth.impl.ElyByBackgroundLogin;
+import git.artdeell.voidlauncher.auth.impl.MicrosoftBackgroundLogin;
 
 import git.artdeell.mojo.R;
 

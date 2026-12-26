@@ -1,6 +1,6 @@
-package git.artdeell.mojo.authenticator.listener;
+package git.artdeell.voidlauncher.auth.listener;
 
-import git.artdeell.mojo.authenticator.accounts.Account;
+import git.artdeell.voidlauncher.auth.accounts.Account;
 
 public interface LoginListener{
     void onLoginDone(Account account);
