@@ -2,106 +2,136 @@ package git.artdeell.voidlauncher;
 
 import android.os.Build;
 
+import java.util.Locale;
+
 /**
- * This class aims at providing a simple and easy way to deal with the device architecture.
+ * Resolves Android device ABI information used by the launcher and runtime selector.
+ *
+ * The resolver is kept independent of Android's static Build fields so its decision
+ * rules can be unit-tested on the host JVM.
  */
 public final class VoidArchitecture {
-	public static final int UNSUPPORTED_ARCH = -1;
-	public static final int ARCH_ARM64 = 0x1;
-	public static final int ARCH_ARM = 0x2;
-	public static final int ARCH_X86 = 0x4;
-	public static final int ARCH_X86_64 = 0x8;
+    public static final int UNSUPPORTED_ARCH = -1;
+    public static final int ARCH_ARM64 = 0x1;
+    public static final int ARCH_ARM = 0x2;
+    public static final int ARCH_X86 = 0x4;
+    public static final int ARCH_X86_64 = 0x8;
 
-	/* On both 32-bit ARM and x86, the top 1GB is reserved for kernel use. */
-	public static final long ADDRESS_SPACE_LIMIT_32_BIT = 0xbfffffffL;
-	/*
-	 * Technically, this is supposed to be 48 bits on x86_64, but nobody's allocating
-	 * 524288 terabytes of RAM on the launcher.
-	 */
-	public static final long ADDRESS_SPACE_LIMIT_64_BIT = 0x7fffffffffL;
+    /* Highest user-space address used by the launcher's existing 32-bit/64-bit limits. */
+    public static final long ADDRESS_SPACE_LIMIT_32_BIT = 0xbfffffffL;
+    public static final long ADDRESS_SPACE_LIMIT_64_BIT = 0x7fffffffffL;
 
-	/**
-	 * Get the highest byte accessible within the process's address space.
-	 * @return the highest byte accessible within the process's address space.
-	 */
-	public static long getAddressSpaceLimit() {
-		return is64BitsDevice() ? ADDRESS_SPACE_LIMIT_64_BIT : ADDRESS_SPACE_LIMIT_32_BIT;
-	}
+    private VoidArchitecture() {
+        // Static utility.
+    }
 
-	/**
-	 * Tell us if the device supports 64 bits architecture
-	 * @return If the device supports 64 bits architecture
-	 */
-	public static boolean is64BitsDevice(){
-		return Build.SUPPORTED_64_BIT_ABIS.length != 0;
-	}
+    /** Returns the highest byte accessible under the launcher's address-space policy. */
+    public static long getAddressSpaceLimit() {
+        return is64BitsDevice() ? ADDRESS_SPACE_LIMIT_64_BIT : ADDRESS_SPACE_LIMIT_32_BIT;
+    }
 
-	/**
-	 * Tell us if the device supports 32 bits architecture
-	 * Note, that a 64 bits device won't be reported as supporting 32 bits.
-	 * @return If the device supports 32 bits architecture
-	 */
-	public static boolean is32BitsDevice(){
-		return !is64BitsDevice();
-	}
+    /** Returns whether Android reports at least one 64-bit ABI for this device. */
+    public static boolean is64BitsDevice() {
+        return hasAbis(Build.SUPPORTED_64_BIT_ABIS);
+    }
 
-	/**
-	 * Tells the device supported architecture.
-	 * Since mips(/64) has been phased out long ago, is isn't checked here.
-	 *
-	 * @return ARCH_ARM || ARCH_ARM64 || ARCH_X86 || ARCH_86_64
-	 */
-	public static int getDeviceArchitecture(){
-		if(isx86Device()){
-			return is64BitsDevice() ? ARCH_X86_64 : ARCH_X86;
-		}
-		return is64BitsDevice() ? ARCH_ARM64 : ARCH_ARM;
-	}
+    /**
+     * Preserves the launcher's historical meaning: a device is considered 32-bit only
+     * when Android reports no 64-bit ABI, even if it also supports 32-bit applications.
+     */
+    public static boolean is32BitsDevice() {
+        return !is64BitsDevice();
+    }
 
-	/**
-	 * Tell is the device is based on an x86 processor.
-	 * It doesn't tell if the device is 64 or 32 bits.
-	 * @return Whether or not the device is x86 based.
-	 */
-	public static boolean isx86Device(){
-		//We check the whole range of supported ABIs,
-		//Since asus zenfones can place arm before their native instruction set.
-		String[] ABI = is64BitsDevice() ? Build.SUPPORTED_64_BIT_ABIS : Build.SUPPORTED_32_BIT_ABIS;
-		int comparedArch = is64BitsDevice() ? ARCH_X86_64 : ARCH_X86;
-		for (String str : ABI) {
-			if (archAsInt(str) == comparedArch) return true;
-		}
-		return false;
-	}
+    /**
+     * Resolves the device architecture from Android's supported ABI lists.
+     *
+     * On 64-bit devices, the 64-bit ABI list is authoritative. On 32-bit devices,
+     * the 32-bit list is used. All entries are inspected because some devices expose
+     * compatibility ABIs before their native ABI.
+     *
+     * @return one of ARCH_ARM64, ARCH_ARM, ARCH_X86_64, ARCH_X86, or UNSUPPORTED_ARCH
+     */
+    public static int getDeviceArchitecture() {
+        return resolveDeviceArchitecture(
+                Build.SUPPORTED_64_BIT_ABIS,
+                Build.SUPPORTED_32_BIT_ABIS
+        );
+    }
 
+    /** Returns whether the resolved device ABI is x86 or x86_64. */
+    public static boolean isx86Device() {
+        int architecture = getDeviceArchitecture();
+        return architecture == ARCH_X86 || architecture == ARCH_X86_64;
+    }
 
+    /**
+     * Resolves an architecture using supplied Android ABI lists.
+     * This method is public so the selection rules can be verified without an Android device.
+     */
+    public static int resolveDeviceArchitecture(String[] supported64BitAbis,
+                                                String[] supported32BitAbis) {
+        boolean supports64Bit = hasAbis(supported64BitAbis);
+        String[] candidates = supports64Bit ? supported64BitAbis : supported32BitAbis;
+        if (!hasAbis(candidates)) {
+            return UNSUPPORTED_ARCH;
+        }
 
-	/**
-	 * Convert an architecture from a String to an int.
-	 * @param arch The architecture as a String
-	 * @return The architecture as an int, can be UNSUPPORTED_ARCH if unknown.
-	 */
-	public static int archAsInt(String arch){
-		arch = arch.toLowerCase().trim().replace(" ", "");
-		if(arch.contains("arm64") || arch.equals("aarch64")) return ARCH_ARM64;
-		if(arch.contains("arm") || arch.equals("aarch32")) return ARCH_ARM;
-		if(arch.contains("x86_64") || arch.contains("amd64")) return ARCH_X86_64;
-		if(arch.contains("x86") || (arch.startsWith("i") && arch.endsWith("86"))) return ARCH_X86;
-		//Shouldn't happen
-		return UNSUPPORTED_ARCH;
-	}
+        int x86Architecture = supports64Bit ? ARCH_X86_64 : ARCH_X86;
+        int armArchitecture = supports64Bit ? ARCH_ARM64 : ARCH_ARM;
+        boolean foundArm = false;
 
-	/**
-	 * Convert to a string an architecture.
-	 * @param arch The architecture as an int.
-	 * @return "arm64" || "arm" || "x86_64" || "x86" || "UNSUPPORTED_ARCH"
-	 */
-	public static String archAsString(int arch){
-		if(arch == ARCH_ARM64) return "arm64";
-		if(arch == ARCH_ARM) return "arm";
-		if(arch == ARCH_X86_64) return "x86_64";
-		if(arch == ARCH_X86) return "x86";
-		return "UNSUPPORTED_ARCH";
-	}
+        for (String abi : candidates) {
+            int architecture = archAsInt(abi);
+            if (architecture == x86Architecture) {
+                // Preserve the previous behavior of checking the full ABI list.
+                return x86Architecture;
+            }
+            if (architecture == armArchitecture) {
+                foundArm = true;
+            }
+        }
 
+        return foundArm ? armArchitecture : UNSUPPORTED_ARCH;
+    }
+
+    private static boolean hasAbis(String[] abis) {
+        return abis != null && abis.length > 0;
+    }
+
+    /** Converts a known Android ABI/architecture name to the launcher's architecture ID. */
+    public static int archAsInt(String architectureName) {
+        if (architectureName == null) {
+            return UNSUPPORTED_ARCH;
+        }
+
+        String architecture = architectureName.trim().toLowerCase(Locale.ROOT);
+        if (architecture.isEmpty()) {
+            return UNSUPPORTED_ARCH;
+        }
+
+        if (architecture.contains("arm64") || architecture.equals("aarch64")) {
+            return ARCH_ARM64;
+        }
+        if (architecture.contains("arm") || architecture.equals("aarch32")) {
+            return ARCH_ARM;
+        }
+        if (architecture.contains("x86_64") || architecture.contains("amd64")) {
+            return ARCH_X86_64;
+        }
+        if (architecture.equals("x86")
+                || (architecture.startsWith("i") && architecture.endsWith("86"))) {
+            return ARCH_X86;
+        }
+        return UNSUPPORTED_ARCH;
+    }
+
+    /** Converts a launcher architecture ID to its canonical ABI label. */
+    public static String archAsString(int architecture) {
+        if (architecture == ARCH_ARM64) return "arm64";
+        if (architecture == ARCH_ARM) return "arm";
+        if (architecture == ARCH_X86_64) return "x86_64";
+        if (architecture == ARCH_X86) return "x86";
+        return "UNSUPPORTED_ARCH";
+    }
 }
