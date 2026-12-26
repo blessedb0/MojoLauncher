@@ -9,14 +9,30 @@ This folder is the shared coordination point for parallel VOID Launcher sessions
 
 Do not merge this coordination branch wholesale into the application branch. Transfer only reviewed documentation when the coordinator requests it.
 
+## One-line instruction for agents
+
+When the project owner says **"ler a pasta de instrução do agente"**, interpret it as this complete startup command:
+
+1. Read `docs/team/README.md`, `docs/team/BOARD.md`, and your own `docs/team/AGENT_<N>_*.md` assignment.
+2. Read every project document listed under **Read first** in your assignment.
+3. Read your existing report in `docs/team/reports/` and continue from it; do not repeat completed research.
+4. Fetch the latest `void-launcher` HEAD and inspect recent commits and relevant diffs.
+5. Check the board for ownership, protected files, and other active sessions.
+6. Before any source edit, post the exact intended file paths, purpose, dependencies, and validation plan in your report.
+7. Wait for the coordinator's explicit **START** approval. A report, audit, or "ready" message is not permission to edit source.
+8. Work only within your assigned scope. If a dependency crosses another agent's boundary or touches a protected file, stop and request a decision.
+9. Keep the report current with diffs, commits, tests actually run, and unresolved risks.
+
+The agent must reply with exactly one status: `READY` (read and understood, waiting for START), `BLOCKED: <reason>`, or `NEEDS CLARIFICATION: <question>`. Do not begin implementation until all three agents have reported READY and the coordinator has issued START.
+
 ## Required startup procedure
 
 Every agent must:
-1. Read this file and `BOARD.md`.
-2. Read its assigned task file.
-3. Fetch the current `void-launcher` HEAD and inspect recent commits before editing.
-4. Check the board for file ownership and conflicts.
-5. Never assume an older handoff or conversation summary is current.
+- Read this file and `BOARD.md`.
+- Read its assigned task file and all documents listed in its "Read first" section.
+- Fetch the current `void-launcher` HEAD and inspect recent commits before editing.
+- Check the board for file ownership and conflicts.
+- Never assume an older handoff or conversation summary is current.
 
 ## Parallel-work protocol
 
