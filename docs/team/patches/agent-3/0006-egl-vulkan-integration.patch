@@ -1,0 +1,298 @@
+# VOID GLFW patch series
+# Patch: 0006-egl-vulkan-integration.patch
+# Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
+# Fork snapshot: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+# Extracted from the preserved audit delta; no runtime-provider migration is included.
+
+diff --git a/src/egl_context.c b/src/egl_context.c
+--- a/src/egl_context.c
++++ b/src/egl_context.c
+@@ -32,6 +32,10 @@
+ #include <stdlib.h>
+ #include <assert.h>
+ 
++#if defined(_GLFW_ANDROID)
++#include "android_egl_context_hook.h"
++#include "mojoexec.h"
++#endif
+ 
+ // Return a description of the specified EGL error
+ //
+@@ -244,16 +248,24 @@ static void makeContextCurrentEGL(_GLFWwindow* window)
+ {
+     if (window)
+     {
++        EGLSurface target = window->context.egl.surface;
++#if defined(_GLFW_ANDROID)
++        if(_glfw.platform.platformID == GLFW_PLATFORM_ANDROID) {
++            target = _glfwManageEglSurfaceAndroid(window);
++        }
++#endif
+         if (!eglMakeCurrent(_glfw.egl.display,
+-                            window->context.egl.surface,
+-                            window->context.egl.surface,
++                            target, target,
+                             window->context.egl.handle))
+         {
+             _glfwInputError(GLFW_PLATFORM_ERROR,
+                             "EGL: Failed to make context current: %s",
+                             getEGLErrorString(eglGetError()));
+             return;
+         }
++#if defined(_GLFW_ANDROID)
++        mojoexec_make_bigcore_affine();
++#endif
+ 
+ #if defined(_GLFW_WAYLAND)
+         // NOTE: Disable EGL vsync so we can substitute our own that includes a timeout
+@@ -286,6 +298,13 @@ static void swapBuffersEGL(_GLFWwindow* window)
+                         "EGL: The context must be current on the calling thread when swapping buffers");
+         return;
+     }
++#if defined(_GLFW_ANDROID)
++    if (_glfw.platform.platformID == GLFW_PLATFORM_ANDROID)
++    {
++        if(_glfwSwapBuffersAttentionEglAndroid(window))
++            makeContextCurrentEGL(window);
++    }
++#endif
+ 
+ #if defined(_GLFW_WAYLAND)
+     if (_glfw.platform.platformID == GLFW_PLATFORM_WAYLAND)
+@@ -399,6 +418,8 @@ GLFWbool _glfwInitEGL(void)
+         "libEGL-1.so",
+ #elif defined(__OpenBSD__) || defined(__NetBSD__)
+         "libEGL.so",
++#elif defined(__ANDROID__)
++        "libEGL.so",
+ #else
+         "libEGL.so.1",
+ #endif
+@@ -408,12 +429,16 @@ GLFWbool _glfwInitEGL(void)
+     if (_glfw.egl.handle)
+         return GLFW_TRUE;
+ 
+-    for (i = 0;  sonames[i];  i++)
+-    {
+-        _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
+-        if (_glfw.egl.handle)
+-            break;
+-    }
++#if defined(__ANDROID__)
++    _glfw.egl.handle = _glfwLoadEglAndroid();
++    i = 0;
++    if(!_glfw.egl.handle)
++#endif
++        for (i = 0; sonames[i]; i++) {
++            _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
++            if (_glfw.egl.handle)
++                break;
++        }
+ 
+     if (!_glfw.egl.handle)
+     {
+@@ -423,40 +448,49 @@ GLFWbool _glfwInitEGL(void)
+ 
+     _glfw.egl.prefix = (strncmp(sonames[i], "lib", 3) == 0);
+ 
++    _glfw.egl.GetProcAddress = (PFN_eglGetProcAddress)
++        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetProcAddress");
++
++    if(!_glfw.egl.GetProcAddress) {
++        _glfwInputError(GLFW_PLATFORM_ERROR,
++                        "EGL: Failed to load eglGetProcAddress");
++
++        _glfwTerminateEGL();
++        return GLFW_FALSE;
++    }
++
+     _glfw.egl.GetConfigAttrib = (PFN_eglGetConfigAttrib)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetConfigAttrib");
++            _glfw.egl.GetProcAddress("eglGetConfigAttrib");
+     _glfw.egl.GetConfigs = (PFN_eglGetConfigs)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetConfigs");
++            _glfw.egl.GetProcAddress("eglGetConfigs");
+     _glfw.egl.GetDisplay = (PFN_eglGetDisplay)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetDisplay");
++            _glfw.egl.GetProcAddress("eglGetDisplay");
+     _glfw.egl.GetError = (PFN_eglGetError)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetError");
++            _glfw.egl.GetProcAddress("eglGetError");
+     _glfw.egl.Initialize = (PFN_eglInitialize)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglInitialize");
++            _glfw.egl.GetProcAddress("eglInitialize");
+     _glfw.egl.Terminate = (PFN_eglTerminate)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglTerminate");
++            _glfw.egl.GetProcAddress("eglTerminate");
+     _glfw.egl.BindAPI = (PFN_eglBindAPI)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglBindAPI");
++            _glfw.egl.GetProcAddress("eglBindAPI");
+     _glfw.egl.CreateContext = (PFN_eglCreateContext)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreateContext");
++            _glfw.egl.GetProcAddress("eglCreateContext");
+     _glfw.egl.DestroySurface = (PFN_eglDestroySurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglDestroySurface");
++            _glfw.egl.GetProcAddress("eglDestroySurface");
+     _glfw.egl.DestroyContext = (PFN_eglDestroyContext)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglDestroyContext");
++            _glfw.egl.GetProcAddress("eglDestroyContext");
+     _glfw.egl.CreateWindowSurface = (PFN_eglCreateWindowSurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreateWindowSurface");
++            _glfw.egl.GetProcAddress("eglCreateWindowSurface");
+     _glfw.egl.CreatePbufferSurface = (PFN_eglCreatePbufferSurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreatePbufferSurface");
++            _glfw.egl.GetProcAddress("eglCreatePbufferSurface");
+     _glfw.egl.MakeCurrent = (PFN_eglMakeCurrent)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglMakeCurrent");
++            _glfw.egl.GetProcAddress("eglMakeCurrent");
+     _glfw.egl.SwapBuffers = (PFN_eglSwapBuffers)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglSwapBuffers");
++            _glfw.egl.GetProcAddress("eglSwapBuffers");
+     _glfw.egl.SwapInterval = (PFN_eglSwapInterval)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglSwapInterval");
++            _glfw.egl.GetProcAddress("eglSwapInterval");
+     _glfw.egl.QueryString = (PFN_eglQueryString)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglQueryString");
+-    _glfw.egl.GetProcAddress = (PFN_eglGetProcAddress)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetProcAddress");
++            _glfw.egl.GetProcAddress("eglQueryString");
+ 
+     if (!_glfw.egl.GetConfigAttrib ||
+         !_glfw.egl.GetConfigs ||
+@@ -473,8 +507,7 @@ GLFWbool _glfwInitEGL(void)
+         !_glfw.egl.MakeCurrent ||
+         !_glfw.egl.SwapBuffers ||
+         !_glfw.egl.SwapInterval ||
+-        !_glfw.egl.QueryString ||
+-        !_glfw.egl.GetProcAddress)
++        !_glfw.egl.QueryString)
+     {
+         _glfwInputError(GLFW_PLATFORM_ERROR,
+                         "EGL: Failed to load required entry points");
+@@ -675,19 +708,19 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+         if (ctxconfig->noerror)
+         {
+             if (_glfw.egl.KHR_create_context_no_error)
+-                SET_ATTRIB(EGL_CONTEXT_OPENGL_NO_ERROR_KHR, true);
++            SET_ATTRIB(EGL_CONTEXT_OPENGL_NO_ERROR_KHR, true);
+         }
+ 
+         if (mask)
+-            SET_ATTRIB(EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, mask);
++        SET_ATTRIB(EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, mask);
+ 
+         if (flags)
+-            SET_ATTRIB(EGL_CONTEXT_FLAGS_KHR, flags);
++        SET_ATTRIB(EGL_CONTEXT_FLAGS_KHR, flags);
+     }
+     else
+     {
+         if (ctxconfig->client == GLFW_OPENGL_ES_API)
+-            SET_ATTRIB(EGL_CONTEXT_CLIENT_VERSION, ctxconfig->major);
++        SET_ATTRIB(EGL_CONTEXT_CLIENT_VERSION, ctxconfig->major);
+     }
+ 
+     if (_glfw.egl.KHR_context_flush_control)
+@@ -746,34 +779,34 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+ 
+     SET_ATTRIB(EGL_NONE, EGL_NONE);
+ 
+-    native = _glfw.platform.getEGLNativeWindow(window);
+-    if (!_glfw.egl.platform || _glfw.egl.platform == EGL_PLATFORM_ANGLE_ANGLE)
+-    {
+-        // HACK: Also use non-platform function for ANGLE, as it does not
+-        //       implement eglCreatePlatformWindowSurfaceEXT despite reporting
+-        //       support for EGL_EXT_platform_base
+-        window->context.egl.surface =
+-            eglCreateWindowSurface(_glfw.egl.display, config, native, attribs);
+-    }
+-    else if (_glfw.egl.platform == EGL_PLATFORM_SURFACELESS_MESA)
+-    {
+-        // HACK: Use a pbuffer surface as the default framebuffer
+-        window->context.egl.surface =
+-            eglCreatePbufferSurface(_glfw.egl.display, config, attribs);
+-    }
+-    else
+-    {
+-        window->context.egl.surface =
+-            eglCreatePlatformWindowSurfaceEXT(_glfw.egl.display, config, native, attribs);
++    // On Android, the window is owned completely by the OS. So, Android windows are managed inside
++    // of swapBuffers/makeCurrent
++    if(_glfw.platform.platformID != GLFW_PLATFORM_ANDROID) {
++        native = _glfw.platform.getEGLNativeWindow(window);
++        if (!_glfw.egl.platform || _glfw.egl.platform == EGL_PLATFORM_ANGLE_ANGLE) {
++            // HACK: Also use non-platform function for ANGLE, as it does not
++            //       implement eglCreatePlatformWindowSurfaceEXT despite reporting
++            //       support for EGL_EXT_platform_base
++            window->context.egl.surface =
++                    eglCreateWindowSurface(_glfw.egl.display, config, native, attribs);
++        } else if (_glfw.egl.platform == EGL_PLATFORM_SURFACELESS_MESA) {
++            // HACK: Use a pbuffer surface as the default framebuffer
++            window->context.egl.surface =
++                    eglCreatePbufferSurface(_glfw.egl.display, config, attribs);
++        } else {
++            window->context.egl.surface =
++                    eglCreatePlatformWindowSurfaceEXT(_glfw.egl.display, config, native, attribs);
++        }
++        if (window->context.egl.surface == EGL_NO_SURFACE)
++        {
++            _glfwInputError(GLFW_PLATFORM_ERROR,
++                            "EGL: Failed to create window surface: %s",
++                            getEGLErrorString(eglGetError()));
++            return GLFW_FALSE;
++        }
+     }
+ 
+-    if (window->context.egl.surface == EGL_NO_SURFACE)
+-    {
+-        _glfwInputError(GLFW_PLATFORM_ERROR,
+-                        "EGL: Failed to create window surface: %s",
+-                        getEGLErrorString(eglGetError()));
+-        return GLFW_FALSE;
+-    }
++
+ 
+     window->context.egl.config = config;
+ 
+@@ -854,6 +887,15 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+                 break;
+         }
+ 
++#if defined(_GLFW_ANDROID)
++        // As a last resort try getting client handle from MojoExec
++        // It might appear as a real client library
++        if(!window->context.egl.client){
++            window->context.egl.client = mojoexec_acq_egl_handle();
++            fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);
++        }
++#endif
++
+         if (!window->context.egl.client)
+         {
+             _glfwInputError(GLFW_API_UNAVAILABLE,
+
+
+diff --git a/src/vulkan.c b/src/vulkan.c
+--- a/src/vulkan.c
++++ b/src/vulkan.c
+@@ -97,6 +97,11 @@ GLFWbool _glfwInitVulkan(int mode)
+             _glfw.vk.handle = loadLocalVulkanLoaderMacOS();
+ #elif defined(__OpenBSD__) || defined(__NetBSD__)
+         _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so");
++#elif defined(__ANDROID__)
++        // Use the custom Vulkan loader
++        _glfw.vk.handle = _glfwLoadVulkanDriverAndroid();
++        if(_glfw.vk.handle == NULL)
++            _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so");
+ #else
+         _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so.1");
+ #endif
+@@ -178,6 +183,8 @@ GLFWbool _glfwInitVulkan(int mode)
+             _glfw.vk.KHR_wayland_surface = true;
+         else if (strcmp(ep[i].extensionName, "VK_EXT_headless_surface") == 0)
+             _glfw.vk.EXT_headless_surface = true;
++        else if (strcmp(ep[i].extensionName, "VK_KHR_android_surface") == 0)
++            _glfw.vk.KHR_android_surface = GLFW_TRUE;
+     }
+ 
+     _glfw_free(ep);
