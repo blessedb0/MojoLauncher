@@ -4,15 +4,16 @@
 
 ## Continuação confirmada — 2026-12-26
 
-- HEAD de código na branch `void-launcher`: `3b222e475328c60109f05b82cb45dc7366c8baa6`.
-- Workflow [51904764089](https://github.com/blessedb0/VoidLauncher/actions/runs/51904764089) **success**: testes Java passaram após a remoção do refresh event-bus da lista de instâncias.
+- HEAD da branch `void-launcher`: `ba29b4c4983765cba97ed6a17afde144827ed7d9`.
+- Workflow [51907237587](https://github.com/blessedb0/VoidLauncher/actions/runs/51907237587) **success**: `:app_void:testFullDebugUnitTest` passou após a migração do seletor de arquivos para Fragment Result.
 - Autenticação e criação de conta usam `VoidAuthenticationHost`; `VoidAccountSpinner` não registra listeners globais de login/refresh.
 - `VoidHomeHost.requestGameLaunch()` chama `launchSelectedInstance()` diretamente; o listener legado de lançamento permanece somente como adaptador de compatibilidade.
 - `VoidInstanceSpinner` atualiza perfis por lifecycle (attach e `VoidHomeFragment.onResume`), sem `ExtraCore` para refresh.
 - Telas de autenticação, modelos/serviços de conta, editor/seletor de instâncias, adapters, gerenciador de conteúdo, telas de instalação de modloaders e widgets de conta/instância estão em namespaces VOID.
 - F3 segue normal conforme confirmação do usuário; não alterar.
 - Não houve build integrada APK/NDK, teste físico, benchmark ou release.
-- Próxima prioridade: substituir persistência estática de contas/instâncias por repositórios VOID com dependências injetadas, preservando JSON e caminhos de dados; depois migrar o retorno do seletor de arquivos para Fragment Result e concluir a auditoria visual de diálogos/controles. Não tocar nos arquivos da sessão Mesa.
+- O editor de instâncias agora recebe a seleção de layout de controles via Fragment Result API; `VoidFileSelectorFragment` é a implementação VOID e a classe antiga permanece como fachada de compatibilidade, publicando também o evento legado para consumidores ainda não migrados.
+- Próxima prioridade: substituir persistência estática de contas/instâncias por repositórios VOID com dependências injetadas, preservando JSON e caminhos de dados; depois concluir a auditoria visual de diálogos/controles. Não tocar nos arquivos da sessão Mesa.
 
 
 > Atualizar ao final de cada lote relevante. Conferir os dados diretamente no GitHub antes de continuar.
@@ -21,10 +22,18 @@
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
 - Branch: `void-launcher`
-- Último HEAD de código validado: `3b222e475328c60109f05b82cb45dc7366c8baa6` (branch `void-launcher`), validado pelo workflow `VOID Java Unit Tests` run `51904764089`.
+- Último HEAD de código Java validado: `ba29b4c4983765cba97ed6a17afde144827ed7d9` (branch `void-launcher`), validado pelo workflow `VOID Java Unit Tests` run `51907237587`.
 - Build integrada das alterações nativas recentes: pendente de confirmação.
 - Teste em dispositivo das alterações nativas recentes: pendente.
 - Release: não criar até validação e solicitação/etapa apropriada.
+
+## Migração do seletor de arquivos para Fragment Result — 2026-12-26
+
+- A implementação do seletor foi movida para `git.artdeell.voidlauncher.files.ui.VoidFileSelectorFragment`.
+- `VoidInstanceEditorFragment` agora recebe o caminho selecionado por `FragmentManager.setFragmentResultListener`, sem consumir `ExtraCore.FILE_SELECTOR`.
+- A classe histórica `git.artdeell.mojo.fragments.FileSelectorFragment` foi mantida como fachada de compatibilidade; o seletor publica o resultado novo e mantém temporariamente o evento legado para consumidores antigos.
+- Java workflow [51907237587](https://github.com/blessedb0/VoidLauncher/actions/runs/51907237587) passou `:app_void:testFullDebugUnitTest`.
+- Não houve build APK/NDK, teste físico ou benchmark. F3 não foi alterado.
 
 ## Trabalho recente registrado
 

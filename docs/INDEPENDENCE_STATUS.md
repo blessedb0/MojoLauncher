@@ -13,7 +13,7 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 88% | Both launcher orientations use VOID-owned layouts, monochrome design tokens and a custom sidebar. Home/store, settings, auth and instance-management screens now live in VOID packages. The account and instance spinners have VOID-owned implementations and updated XML references; custom buttons preserve explicit screen styling. Remaining legacy assets, secondary dialogs and control screens still need a complete audit. F3 was confirmed normal by the user and remains untouched. |
-| Java application layer | 66% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, and account/instance widgets. Authentication uses a direct `VoidAuthenticationHost`; home launch calls the coordinator directly; instance-profile refresh now follows view/fragment lifecycle rather than a global event listener. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy Mojo packages and APIs. |
+| Java application layer | 66% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, and account/instance widgets. Authentication uses a direct `VoidAuthenticationHost`; home launch calls the coordinator directly; instance-profile refresh now follows view/fragment lifecycle rather than a global event listener. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy Mojo packages and APIs. The instance editor now receives control-layout selection through Fragment Result; the old file-selector class remains a compatibility facade. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
 | Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
@@ -39,6 +39,14 @@ Historical subsections below retain the estimate recorded at the time of each au
 - The home Play action now calls `launchSelectedInstance()` directly through `VoidHomeHost`. The old `ExtraCore` launch listener remains only as a compatibility adapter for any legacy callers.
 - Java unit-test workflow [51904396391](https://github.com/blessedb0/VoidLauncher/actions/runs/51904396391) passed the direct authentication contract; workflow [51904553289](https://github.com/blessedb0/VoidLauncher/actions/runs/51904553289) passed the direct launch-path refactor.
 - No integrated APK/NDK build, physical-device regression, benchmark or release was performed.
+
+## VOID file-selector result contract — 2026-12-26
+
+- Added `VoidFileSelectorFragment` under the VOID files UI namespace.
+- Migrated `VoidInstanceEditorFragment` from consuming `ExtraCore.FILE_SELECTOR` to the Fragment Result API.
+- Kept the historical `FileSelectorFragment` class as a compatibility facade and dual-published the legacy event so un-migrated callers continue to work.
+- Validation: Java workflow [51907237587](https://github.com/blessedb0/VoidLauncher/actions/runs/51907237587) passed `:app_void:testFullDebugUnitTest` on commit `ba29b4c4983765cba97ed6a17afde144827ed7d9`.
+- No integrated APK/NDK build or device test was performed.
 
 ## VOID lifecycle-based instance refresh — 2026-12-26
 
