@@ -126,6 +126,10 @@ public class VoidApplication extends Application {
 
 	@Override
 	public void onCreate() {
+        sInstance = this;
+        if (LauncherPreferences.DEFAULT_PREF == null) {
+            LauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(this);
+        }
 		ContextExecutor.setApplication(this);
 		// Disable fatal errors on gplay. This is necessary so that google can collect crash report data and send it to me
 		// (where i can find the cause and fix it)
@@ -163,6 +167,7 @@ public class VoidApplication extends Application {
 	@Override
 	public void onTerminate() {
 		super.onTerminate();
+        if (sInstance == this) sInstance = null;
 		ContextExecutor.clearApplication();
 	}
 
