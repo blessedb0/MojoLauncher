@@ -104,3 +104,17 @@ The Zink renderer already selects `MESA_LOADER_DRIVER_OVERRIDE=zink` and preload
 - **Experimental only:** `Vera-Firefly/Mesa26.3.2` custom Gallium KGSL backend.
 - **Not approved:** switching the current AAR download, changing Gradle/workflow wiring, removing the direct Freedreno option, or shipping either candidate.
 - **Reason:** upstream has a supported KGSL route through Turnip/Zink; the custom Gallium KGSL patch has unresolved cache/coherency issues and is not upstream-supported.
+
+## VOID Vulkan loader contract verified against the pinned MojoExec submodule
+
+The production branch pins the `mojoexec` submodule at `9ec4b836e93900135bad823eaac16ebc81cf6b98`. Its `vulkan_loader.c` implements a direct-library override:
+
+- it receives a Vulkan driver library basename and optional isolated search path;
+- creates an isolated Android linker namespace only when a custom search path is supplied;
+- opens the configured driver library directly with `linker_ns_dlopen()`;
+- installs the linker hook and obtains the hooked `libvulkan.so` handle;
+- does not enumerate Vulkan ICD JSON manifests for this custom-driver path.
+
+The app's `BuiltinDriver` expects `libvulkan_freedreno.so` in `Tools.NATIVE_LIB_DIR`; the built-in path returns the basename rather than a package directory. Therefore the official Zink+Turnip AAR must place `libvulkan_freedreno.so` in the exact native library directory visible to the primary MojoExec namespace. A Vulkan ICD JSON is not part of this specific built-in override contract, although it may still be useful for independent Vulkan-loader validation.
+
+This removes one uncertainty from packaging, but does not prove the library can load: its ELF dependencies must also resolve in the primary namespace. Verify this with the final APK's native-library layout and device logs.

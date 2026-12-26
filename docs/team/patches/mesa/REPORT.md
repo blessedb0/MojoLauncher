@@ -266,3 +266,14 @@ The official Android guide demonstrates Turnip KGSL with `-Dvulkan-drivers=freed
 Decision: prioritize an official Mesa Zink+Turnip build as the default candidate. Keep the Vera-Firefly custom Gallium KGSL fork experimental only. The in-app direct Freedreno renderer expects Gallium KGSL and is not compatible with the upstream strategy unless a separately validated backend is included. Do not change the selector or production build wiring in this research pass.
 
 Detailed strategy and acceptance gates: `UPSTREAM-KGSL-STRATEGY-2026-12-26.md`.
+
+
+## Launcher Vulkan loader contract trace — 2026-12-26
+
+Inspected the production `mojoexec` submodule at pinned commit `9ec4b836e93900135bad823eaac16ebc81cf6b98`:
+- `vulkan_loader.c` directly opens the configured driver library with `linker_ns_dlopen()`;
+- when a custom search path is provided it creates a separate Android linker namespace; the built-in path uses the primary namespace;
+- it injects the linker hook and references the hooked system `libvulkan.so`;
+- the custom-driver override path does not enumerate an ICD JSON manifest.
+
+The app's `BuiltinDriver` uses the basename `libvulkan_freedreno.so` and checks for it in `Tools.NATIVE_LIB_DIR`. This establishes the expected placement for the built-in Turnip library, but not that its transitive dependencies resolve or that Zink/Turnip initializes on-device. Those remain APK and device test gates.

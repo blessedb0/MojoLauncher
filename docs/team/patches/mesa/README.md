@@ -140,3 +140,6 @@ The official Mesa 26.3.2 source explicitly states that Gallium Freedreno does no
 Official source pin: `upstream-mesa-26.3.2`, commit `959338a325b2ef29977b68cd67fd34df39a97093`. The Android guide's Turnip example uses `-Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl`; VOID must adapt it to EGL + Zink and validate the complete output. The exact strategy and gates are in [UPSTREAM-KGSL-STRATEGY-2026-12-26.md](UPSTREAM-KGSL-STRATEGY-2026-12-26.md).
 
 The existing custom Gallium KGSL fork is retained only as an experimental reference. The launcher's direct Freedreno renderer uses Gallium KGSL semantics and must not be assumed compatible with an upstream Zink+Turnip-only AAR.
+
+
+The launcher loader contract has now been traced to its pinned MojoExec submodule (`9ec4b836e93900135bad823eaac16ebc81cf6b98`): its custom Vulkan path directly opens the configured driver library by basename through an Android linker namespace and hooks the system `libvulkan.so`. The built-in Turnip library therefore belongs in `Tools.NATIVE_LIB_DIR`; an ICD JSON is not required by this custom override path. Transitive ELF dependencies and actual namespace loading still require APK/device validation. See the upstream strategy document.
