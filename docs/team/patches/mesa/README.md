@@ -43,11 +43,11 @@ The script requires `llvm-readelf` or `readelf`. A structurally valid AAR is not
 
 ## Validation performed
 
-- Python syntax compilation: passed.
-- Synthetic AAR fixture containing an x86_64 ELF shared object: passed.
-- SONAME extraction, ABI-machine matching, and SHA-256 report: passed.
-- Actual Mojo Mesa AAR inspection: **not run**, because the artifact is not available in the VOID repository or current accessible build outputs.
-- Mesa Android compilation and device validation: **not run**.
+- Python syntax compilation: passed for both tools and both test modules.
+- Combined host suite: 15 tests passed (7 inspector tests and 8 packager tests) using GCC-built x86_64 ELF fixtures and GNU readelf.
+- Coverage includes SONAME/ABI checks, per-ABI library presence, malformed ELF, ZIP duplicate/path safety, deterministic AAR bytes, embedded provenance/license metadata, package-name validation, and packager-to-inspector round trip.
+- Two public-fork placeholder AARs were inspected and correctly rejected; they are not original Mesa artifacts.
+- Actual original Mojo Mesa AAR inspection, Mesa Android compilation, APK packaging validation, and device validation: **not run**.
 
 ## Build direction
 
