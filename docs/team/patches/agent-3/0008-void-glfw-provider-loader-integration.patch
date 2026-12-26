@@ -1,0 +1,307 @@
+# VOID GLFW patch series
+# Patch: 0008-void-glfw-provider-loader-integration.patch
+# Applies after Agent 2 patches 0001, 0002a-0002c, 0003a-0003c and Agent 3 patches 0001-0007.
+# GLFW base: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+# Scope: GLFW-side loader handoff, lease ownership, fail-closed policy and build wiring.
+#
+# The adapter/provider implementation remains Agent 2-owned. GLFW stores only
+# borrowed native module pointers and opaque per-acquisition lease tokens.
+
+diff --git a/app_void/src/main/jni/CMakeLists.txt b/app_void/src/main/jni/CMakeLists.txt
+--- a/app_void/src/main/jni/CMakeLists.txt
++++ b/app_void/src/main/jni/CMakeLists.txt
+@@ -69,6 +69,9 @@ add_library(voidruntime SHARED
+         voidruntime/void_runtime_paths_jni.c
+         voidruntime/void_runtime_vulkan_config.c
+         voidruntime/void_runtime_vulkan_config_jni.c
++        voidruntime/void_runtime_provider.c
++        voidruntime/void_runtime_loader_backend.c
++        voidruntime/void_glfw_loader_adapter.c
+ )
+ target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
+-target_link_libraries(voidruntime PRIVATE log)
++target_link_libraries(voidruntime PRIVATE log dl)
+@@ -180,6 +183,7 @@ add_subdirectory(glfw)
+ target_link_libraries(glfw PRIVATE voidruntime)
+ 
+diff --git a/src/android_init.c b/src/android_init.c
+--- a/src/android_init.c
++++ b/src/android_init.c
+@@ -27,9 +27,13 @@
+ 
+ #include "internal.h"
+ 
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <mojoexec.h>
++#include "void_glfw_loader_adapter.h"
++#include "void_runtime_vulkan_config.h"
+ 
++/*
++ * GLFW owns the borrowed module pointers; the VOID adapter owns provider
++ * handles.  Never pass these pointers to _glfwPlatformFreeModule/dlclose.
++ */
++static void_glfw_loader_adapter_t* g_void_loader_adapter;
++static void_glfw_loader_lease_t* g_void_egl_lease;
++static void_glfw_loader_lease_t* g_void_vulkan_lease;
++static void* g_void_egl_module;
++static void* g_void_vulkan_module;
++
++static int initializeVoidGraphicsLoader(void)
++{
++    void_glfw_loader_result_t result;
++    void_glfw_loader_config_t config;
++    void_runtime_vulkan_config_t vulkan;
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    const char* isolated_egl = getenv("VOID_EGL_ISOLATED_NAMESPACE");
++    const char* egl_path = getenv("VOID_EGL_LIBRARY_PATH");
++
++    if (g_void_loader_adapter)
++        return GLFW_TRUE;
++
++    result = void_glfw_loader_adapter_create(&g_void_loader_adapter);
++    if (result != VOID_GLFW_LOADER_OK)
++        goto failed;
++
++    memset(&config, 0, sizeof(config));
++    config.struct_size = sizeof(config);
++    config.egl_mode =
++        (isolated_egl && strcmp(isolated_egl, "1") == 0)
++            ? VOID_GLFW_EGL_ISOLATED_NAMESPACE
++            : VOID_GLFW_EGL_APP_NAMESPACE;
++    config.vulkan_mode = VOID_GLFW_VULKAN_SYSTEM_LOADER;
++    config.egl_library_path = egl_path;
++
++    vulkan = void_runtime_get_vulkan_config();
++    if (vulkan.driver_library && vulkan.driver_library[0] != '\0') {
++        config.vulkan_mode = VOID_GLFW_VULKAN_CUSTOM_ISOLATED_DRIVER;
++        config.vulkan_driver_library = vulkan.driver_library;
++        config.vulkan_driver_search_path = vulkan.driver_search_path;
++        config.qgl_config_path = vulkan.qgl_config_path;
++    }
++
++    result = void_glfw_loader_adapter_configure(g_void_loader_adapter, &config);
++    if (result != VOID_GLFW_LOADER_OK)
++        goto failed;
++
++    result = void_glfw_loader_adapter_initialize(g_void_loader_adapter);
++    if (result != VOID_GLFW_LOADER_OK)
++        goto failed;
++
++    return GLFW_TRUE;
++
++failed:
++    _glfwInputError(GLFW_PLATFORM_ERROR,
++                    "VOID graphics loader initialization failed: %s (%s)",
++                    void_glfw_loader_result_string(result), error);
++    if (g_void_loader_adapter) {
++        (void) void_glfw_loader_adapter_destroy(g_void_loader_adapter);
++        g_void_loader_adapter = NULL;
++    }
++    return GLFW_FALSE;
++}
++
++static void reportVoidLoaderFailure(const char* operation,
++                                   void_glfw_loader_result_t result,
++                                   const char* error)
++{
++    _glfwInputError(GLFW_PLATFORM_ERROR, "VOID %s failed: %s: %s",
++                    operation, void_glfw_loader_result_string(result),
++                    error ? error : "");
++}
++
++void _glfwReleaseEglAndroid(void* module)
++{
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    void_glfw_loader_result_t result;
++    if (!module || module != g_void_egl_module || !g_void_egl_lease ||
++        !g_void_loader_adapter) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader lease state is invalid");
++        return;
++    }
++    result = void_glfw_loader_release(g_void_loader_adapter, g_void_egl_lease,
++                                      error, sizeof(error));
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("EGL lease release", result, error);
++        return;
++    }
++    g_void_egl_lease = NULL;
++    g_void_egl_module = NULL;
++}
++
++void _glfwReleaseVulkanDriverAndroid(void* module)
++{
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    void_glfw_loader_result_t result;
++    if (!module || module != g_void_vulkan_module || !g_void_vulkan_lease ||
++        !g_void_loader_adapter) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader lease state is invalid");
++        return;
++    }
++    result = void_glfw_loader_release(g_void_loader_adapter, g_void_vulkan_lease,
++                                      error, sizeof(error));
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("Vulkan lease release", result, error);
++        return;
++    }
++    g_void_vulkan_lease = NULL;
++    g_void_vulkan_module = NULL;
++}
++
++static void terminateVoidGraphicsLoader(void)
++{
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    void_glfw_loader_result_t result;
++    if (!g_void_loader_adapter)
++        return;
++    result = void_glfw_loader_adapter_shutdown(g_void_loader_adapter,
++                                                error, sizeof(error));
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("adapter shutdown", result, error);
++        return;
++    }
++    result = void_glfw_loader_adapter_destroy(g_void_loader_adapter);
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("adapter destruction", result, "");
++        return;
++    }
++    g_void_loader_adapter = NULL;
++}
++
+ //////////////////////////////////////////////////////////////////////////
+ //////                       GLFW platform API                      //////
+ //////////////////////////////////////////////////////////////////////////
+@@ -125,14 +229,51 @@ extern GLFWbool android_init_window(void);
+ extern void android_destroy_window(void);
+ extern void android_notify_init();
+ 
+ void* _glfwLoadVulkanDriverAndroid(void) {
+-
+-    return mojoexec_acq_vulkan_handle();
++    void* module = NULL;
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    void_glfw_loader_result_t result;
++    if (!g_void_loader_adapter || g_void_vulkan_lease) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader is not ready or already acquired");
++        return NULL;
++    }
++    result = void_glfw_loader_acquire_vulkan(g_void_loader_adapter, &module,
++                                              &g_void_vulkan_lease,
++                                              error, sizeof(error));
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("Vulkan loader acquisition", result, error);
++        g_void_vulkan_lease = NULL;
++        return NULL;
++    }
++    g_void_vulkan_module = module;
++    return module;
+ }
+ 
+ void* _glfwLoadEglAndroid(void) {
+-    return mojoexec_acq_egl_handle();
++    void* module = NULL;
++    char error[VOID_GLFW_LOADER_ERROR_CAPACITY] = {0};
++    void_glfw_loader_result_t result;
++    if (!g_void_loader_adapter || g_void_egl_lease) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
++        return NULL;
++    }
++    result = void_glfw_loader_acquire_egl(g_void_loader_adapter, &module,
++                                           &g_void_egl_lease,
++                                           error, sizeof(error));
++    if (result != VOID_GLFW_LOADER_OK) {
++        reportVoidLoaderFailure("EGL loader acquisition", result, error);
++        g_void_egl_lease = NULL;
++        return NULL;
++    }
++    g_void_egl_module = module;
++    return module;
+ }
+ 
+ int _glfwInitAndroid(void)
+ {
+-
+     _glfwPollMonitorsAndroid();
+     android_notify_init();
++    if (!initializeVoidGraphicsLoader())
++        return GLFW_FALSE;
+     return android_init_window();
+ }
+ 
+ void _glfwTerminateAndroid(void)
+ {
+     android_destroy_window();
+     free(_glfw.null.clipboardString);
+     _glfwTerminateOSMesa();
+     _glfwTerminateEGL();
++    terminateVoidGraphicsLoader();
+ }
+diff --git a/src/egl_context.c b/src/egl_context.c
+--- a/src/egl_context.c
++++ b/src/egl_context.c
+@@ -418,15 +418,12 @@ GLFWbool _glfwInitEGL(void)
+     if (_glfw.egl.handle)
+         return GLFW_TRUE;
+ 
+ #if defined(__ANDROID__)
++    /* Provider acquisition is authoritative on Android; never try a generic soname. */
+     _glfw.egl.handle = _glfwLoadEglAndroid();
+     i = 0;
+-    if(!_glfw.egl.handle)
+-#endif
+-        for (i = 0; sonames[i]; i++) {
+-            _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
+-            if (_glfw.egl.handle)
+-                break;
+-        }
++    if (!_glfw.egl.handle)
++        return GLFW_FALSE;
++#else
++    for (i = 0; sonames[i]; i++) {
++        _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
++        if (_glfw.egl.handle)
++            break;
++    }
++#endif
+@@ -592,12 +589,17 @@ void _glfwTerminateEGL(void)
+     // Free modules only after all wayland termination functions are called
+     if (_glfw.platform.platformID != GLFW_PLATFORM_WAYLAND)
+     {
++#if defined(__ANDROID__)
++        if (_glfw.egl.handle)
++            _glfwReleaseEglAndroid(_glfw.egl.handle);
++#else
+         _glfwPlatformFreeModule(_glfw.egl.handle);
++#endif
+         _glfw.egl.handle = NULL;
+     }
+ }
+diff --git a/src/vulkan.c b/src/vulkan.c
+--- a/src/vulkan.c
++++ b/src/vulkan.c
+@@ -103,12 +103,10 @@ GLFWbool _glfwInitVulkan(int mode)
+ #elif defined(__ANDROID__)
+-        // Use the custom loader when explicitly selected; never weaken that request.
+         _glfw.vk.handle = _glfwLoadVulkanDriverAndroid();
+-        if (_glfw.vk.handle == NULL) {
+-            if (void_runtime_has_custom_vulkan_driver()) {
+-                _glfwInputError(GLFW_API_UNAVAILABLE,
+-                                "Vulkan: selected custom driver could not be loaded");
+-                return GLFW_FALSE;
+-            }
+-            _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so");
+-        }
++        /* The adapter implements both explicit system and custom-isolated modes. */
++        if (_glfw.vk.handle == NULL)
++            return GLFW_FALSE;
+@@ -192,7 +190,11 @@ void _glfwTerminateVulkan(void)
+ {
++#if defined(__ANDROID__)
++    if (_glfw.vk.handle)
++        _glfwReleaseVulkanDriverAndroid(_glfw.vk.handle);
++#else
+     _glfwPlatformFreeModule(_glfw.vk.handle);
++#endif
+     _glfw.vk.handle = NULL;
+ }
