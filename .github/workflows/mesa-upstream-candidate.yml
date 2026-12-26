@@ -95,6 +95,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/glslang-build" --target glslang-standalone --parallel 4
           test -x "$RUNNER_TEMP/glslang-build/StandAlone/glslangValidator"
           echo "$RUNNER_TEMP/glslang-build/StandAlone" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/glslang-build/StandAlone:$PATH"
           glslangValidator --version | tee "$RUNNER_TEMP/glslang-version.txt"
           grep -Fq "Glslang Version: 15.1.0" "$RUNNER_TEMP/glslang-version.txt"
           echo "GLSLANG_VERSION=15.1.0" >> "$GITHUB_ENV"
