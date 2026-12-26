@@ -24,6 +24,8 @@ import androidx.fragment.app.Fragment;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
+import git.artdeell.mojo.fragments.DeleteConfirmDialogFragment;
+import git.artdeell.mojo.fragments.FileSelectorFragment;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
@@ -32,7 +34,6 @@ import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.instances.InstanceIconProvider;
-import git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.utils.CropperUtils;
 
