@@ -367,3 +367,100 @@ index 0000000..ec6807e
 +                } else {
 +                    value.append(current);
 +                }
++                if (value.length() > MAX_STRING_CHARS) throw error("JSON string is too long");
++            }
++            throw error("Unterminated JSON string");
++        }
++
++        private char readUnicodeEscape() {
++            if (position + 4 > input.length()) throw error("Incomplete Unicode escape");
++            int value = 0;
++            for (int i = 0; i < 4; i++) {
++                char c = input.charAt(position++);
++                int digit;
++                if (c >= '0' && c <= '9') digit = c - '0';
++                else if (c >= 'a' && c <= 'f') digit = c - 'a' + 10;
++                else if (c >= 'A' && c <= 'F') digit = c - 'A' + 10;
++                else throw error("Invalid Unicode escape");
++                value = (value << 4) | digit;
++            }
++            return (char) value;
++        }
++
++        private void validateSurrogates(StringBuilder value) {
++            for (int i = 0; i < value.length(); i++) {
++                char c = value.charAt(i);
++                if (Character.isHighSurrogate(c)) {
++                    if (i + 1 >= value.length() || !Character.isLowSurrogate(value.charAt(i + 1))) {
++                        throw error("Unpaired high surrogate in JSON string");
++                    }
++                    i++;
++                } else if (Character.isLowSurrogate(c)) {
++                    throw error("Unpaired low surrogate in JSON string");
++                }
++            }
++        }
++
++        private JsonNumber parseNumber() {
++            int start = position;
++            consume('-');
++            if (consume('0')) {
++                if (position < input.length() && isDigit(input.charAt(position))) {
++                    throw error("Leading zero in JSON number");
++                }
++            } else {
++                requireDigitOneToNine();
++                while (position < input.length() && isDigit(input.charAt(position))) position++;
++            }
++            if (consume('.')) {
++                if (position >= input.length() || !isDigit(input.charAt(position))) {
++                    throw error("Fraction requires at least one digit");
++                }
++                while (position < input.length() && isDigit(input.charAt(position))) position++;
++            }
++            if (position < input.length()
++                    && (input.charAt(position) == 'e' || input.charAt(position) == 'E')) {
++                position++;
++                if (position < input.length()
++                        && (input.charAt(position) == '+' || input.charAt(position) == '-')) {
++                    position++;
++                }
++                if (position >= input.length() || !isDigit(input.charAt(position))) {
++                    throw error("Exponent requires at least one digit");
++                }
++                while (position < input.length() && isDigit(input.charAt(position))) position++;
++            }
++            return new JsonNumber(input.substring(start, position));
++        }
++
++        private Object parseLiteral(String literal, Object value) {
++            if (!input.regionMatches(position, literal, 0, literal.length())) {
++                throw error("Invalid JSON literal");
++            }
++            position += literal.length();
++            return value;
++        }
++
++        private void requireDigitOneToNine() {
++            if (position >= input.length()) throw error("Expected JSON number");
++            char c = input.charAt(position);
++            if (c < '1' || c > '9') throw error("Invalid JSON number");
++            position++;
++        }
++
++        private static boolean isDigit(char c) { return c >= '0' && c <= '9'; }
++
++        private void skipWhitespace() {
++            while (position < input.length()) {
++                char c = input.charAt(position);
++                if (c == ' ' || c == '\t' || c == '\r' || c == '\n') position++;
++                else return;
++            }
++        }
++
++        private boolean consume(char expected) {
++            if (position < input.length() && input.charAt(position) == expected) {
++                position++;
++                return true;
++            }
++            return false;
