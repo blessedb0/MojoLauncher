@@ -329,3 +329,12 @@ The next candidate run passed source checkout, Python, Java and SDK bootstrap, b
 The workflow now invokes SDK Manager with explicit `--sdk_root` and `--install`, verifies the exact installed NDK revision at the expected SDK path, prints discovered NDK revisions on mismatch, and exports both `NDK_HOME` and `ANDROID_NDK_HOME` for later steps. The build script now honors an explicitly supplied `NDK_HOME` before consulting Android environment defaults. The lock remains pinned to NDK 29.0.14206865; no version downgrade or relaxed check was made.
 
 The corrected workflow has not yet completed an ABI build. No Mesa AAR, APK or device validation is claimed.
+
+
+## Static libdrm dependency added to official-source build — 2026-12-26
+
+The first real NDK-backed Meson configure reached the official Mesa 26.3.2 source and passed the toolchain probes, then stopped because target `libdrm` was not present in the cross pkg-config environment. The candidate recipe had omitted the static libdrm build stage even though the previous audited source-fork recipe and provenance notes documented it.
+
+The official-source candidate script now parses and verifies Mesa's own `subprojects/libdrm.wrap` pin (expected libdrm 2.4.133 and SHA-256 `fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5`), downloads that exact wrap, cross-builds libdrm as a static library with the same Android cross file, installs it into a private staging prefix, and directs both `PKG_CONFIG_LIBDIR` and `PKG_CONFIG_SYSROOT_DIR` to that target prefix before configuring Mesa. The build manifest and AAR packager now verify the libdrm version/hash as part of provenance.
+
+This change preserves the intended no-dynamic-libdrm runtime contract. The corrected four-ABI build has not yet completed; no candidate AAR, APK or device validation is claimed.

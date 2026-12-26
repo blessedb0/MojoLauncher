@@ -82,6 +82,52 @@ CROSS_FILE="$ABI_WORK/android.ini"
 
 python3 "$TOOLS_DIR/android_cross.py" --abi "$ANDROID_ABI" --ndk "$NDK_HOME" --api "$ANDROID_API" --output "$CROSS_FILE"
 
+# Build the exact libdrm wrap pinned by this official Mesa source as a static
+# dependency. This keeps libdrm out of the runtime AAR and its linker namespace.
+LIBDRM_WRAP="$MESA_SOURCE_DIR/subprojects/libdrm.wrap"
+readarray -t LIBDRM_PIN < <(python3 - "$LIBDRM_WRAP" <<'PY'
+import configparser, re, sys
+from pathlib import Path
+p=Path(sys.argv[1])
+cfg=configparser.ConfigParser()
+if not cfg.read(p):
+    raise SystemExit(f"Cannot read Mesa libdrm wrap: {p}")
+section=cfg["wrap-file"]
+filename=section.get("source_filename", "")
+match=re.fullmatch(r"libdrm-(\\d+\\.\\d+\\.\\d+)\\.tar\\.(?:xz|gz|bz2)", filename)
+if not match:
+    raise SystemExit(f"Unexpected libdrm source filename in {p}: {filename!r}")
+print(section.get("directory", ""))
+print(match.group(1))
+print(section.get("source_hash", ""))
+PY
+)
+LIBDRM_DIRECTORY="${LIBDRM_PIN[0]}"
+LIBDRM_VERSION="${LIBDRM_PIN[1]}"
+LIBDRM_SHA256="${LIBDRM_PIN[2]}"
+if [[ "$LIBDRM_VERSION" != "2.4.133" || "$LIBDRM_SHA256" != "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5" ]]; then
+  echo "Official Mesa libdrm wrap pin mismatch: version=$LIBDRM_VERSION sha256=$LIBDRM_SHA256" >&2
+  exit 2
+fi
+meson subprojects download libdrm
+LIBDRM_SOURCE="$MESA_SOURCE_DIR/subprojects/$LIBDRM_DIRECTORY"
+test -f "$LIBDRM_SOURCE/meson.build"
+
+DRM_BUILD="$ABI_WORK/libdrm-build"
+DRM_INSTALL="$ABI_WORK/libdrm-install"
+meson setup "$DRM_BUILD" "$LIBDRM_SOURCE" \\
+  --cross-file "$CROSS_FILE" --prefix / --libdir lib \\
+  --buildtype release --default-library static --auto-features disabled \\
+  -Dtests=false -Dudev=false
+meson compile -C "$DRM_BUILD" -j "$BUILD_JOBS"
+meson install -C "$DRM_BUILD" --destdir "$DRM_INSTALL" --no-rebuild
+
+# Expose only the freshly cross-built target libdrm to Mesa's dependency lookup.
+export PKG_CONFIG_LIBDIR="$DRM_INSTALL/lib/pkgconfig:$DRM_INSTALL/share/pkgconfig"
+export PKG_CONFIG_PATH="$PKG_CONFIG_LIBDIR"
+export PKG_CONFIG_SYSROOT_DIR="$DRM_INSTALL"
+test -f "$DRM_INSTALL/lib/pkgconfig/libdrm.pc"
+
 # Official Mesa documents KGSL through Turnip and recommends Zink for GL.
 # Do not enable Gallium 'freedreno': upstream explicitly does not support KGSL.
 MESON_OPTIONS=(

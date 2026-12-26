@@ -59,6 +59,8 @@ for abi in abis:
         "meson_version":lock["meson_version"],
         "ninja_version":lock["ninja_version"],
         "python_version":lock["python_version"],
+        "libdrm_version":lock["libdrm"]["version"],
+        "libdrm_sha256":lock["libdrm"]["source_sha256"],
         "meson_options":lock["meson_options_by_abi"][abi],
     }
     if abi=="arm64-v8a":
