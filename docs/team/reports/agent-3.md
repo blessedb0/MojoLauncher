@@ -106,7 +106,7 @@ Proposed boundary: GLFW receives an opaque, explicitly initialized provider/vtab
 
 - The MojoLauncher GLFW repository declares the Zlib license. Preserve the full GLFW license and all source headers.
 - The Android backend sources retain GLFW/Google copyright notices; preserve these unchanged.
-- The current JNI binding Java files need a file-level provenance/license check before they are moved or copied into a VOID-owned package. Do not infer a separate license solely from the GLFW C source license.
+- The JNI binding Java files have now been reviewed through Git history: whitebelyash and Maksim Belov are identified contributors, and no per-file alternate license headers were found. Preserve the root GLFW Zlib license and do not move/relicense the bridge until redistribution-rights and root-license compatibility are confirmed.
 - The remaining Pojav string in `src/android_input_queue.h` is an inherited include-guard label. It is a cleanup candidate only; changing it is not an independence milestone.
 - No third-party source or notice was removed or copied into a new location in this batch.
 
