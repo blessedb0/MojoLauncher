@@ -402,3 +402,30 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - GitHub Actions run `51878591098` was queued for the code commit. Its final result must be checked before marking the migration validated.
 - No APK assembly, native build or Android device test was performed.
 - Overall independence remains **29%** pending validation and broader native/runtime/package migrations.
+
+
+## VOID visual identity and Java ownership batch — 2026-12-26
+
+Code commits:
+- `6e2ef985ad648b1987e45757fbbfd2b6516496e3` — monochrome design tokens, renamed launcher layouts, VOID navigation controller and shared preference-list decorator.
+- `8e8ea048e54e09c72a6bcb0fb988aac4d8c228cc` and `7c1c6d4eb96f66815748bc942ebde04ae1d57404` — landscape wordmark/subtitle, accessible nav rows, consistent ripple selection and account-spinner background preservation.
+- `47f9f79cdf02c406627322623db38d507597d193`, `8fad3f04770af6a1134932d4fcd696d67f27a661`, `b0f99f8c8b06d43569d6fa4622f2c501aca86d82` and `16fec7e77c98e2e285b942c876be083fa2a191a1` — migrated the shared settings base, permission-host boundary, settings child fragments and back-button preference into the VOID namespace; removed the legacy back-event dependency and stale listener cleanup.
+
+Confirmed:
+- Both `activity_mojo_ui.xml` variants are gone; the app now uses `activity_void_launcher.xml` for portrait and landscape.
+- No old `LauncherPreferenceFragment.java` or `BackButtonPreference.java` remains in the source tree.
+- The five settings child fragments extend `VoidPreferenceFragment`; all six preference XML screens inflate `VoidBackButtonPreference`.
+- The navigation controller and preference decoration are VOID-owned; the current Android namespace and generated `R` namespace remain legacy and have deliberately not been changed in this batch.
+
+CI:
+- UI/resource batch passed: **51899331643**, **51899454803**, **51899486028**.
+- Preference-host migration passed: **51899883131**.
+- Back-action migration passed: **51900111778** on commit `16fec7e77c98e2e285b942c876be083fa2a191a1`.
+- Keep failed-run history visible: **51899734959** failed on an incomplete `getLauncherActivity()` migration; **51900021248** failed on a stale `mBackPreferenceListener` cleanup reference. Both were corrected in subsequent commits and the corrected HEAD passed.
+- No APK assembly, native build, renderer launch, device regression or release was performed. The separate Android workflow remains blocked at the Mesa artifact retrieval stage; do not interpret Java unit-test success as an installable build.
+
+Next:
+1. Audit the remaining in-game F3/overlay branding and identify its actual source before editing native/submodule code.
+2. Continue Java ownership migrations in coherent groups; avoid global package renames.
+3. Keep Android namespace/application ID and data migration as a coordinated future change.
+4. Do not claim 100% until the independent runtime/artifact pipeline, clean integrated APK build and device regression gates pass.

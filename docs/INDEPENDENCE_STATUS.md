@@ -2,7 +2,7 @@
 
 Updated: 2026-12-26
 
-## Current estimate: 30%
+## Current estimate: 31%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -12,15 +12,15 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
-| Product identity and UI | 80% | VOID branding and several original screens/features exist; inherited Java architecture and assets still need systematic review. |
-| Java application layer | 48% | VOID now also owns a signed-manifest parser/authenticator, monotonic release-sequence policy and atomic sequence store; the active updater still uses the Mojo feed/certificate until a VOID feed and production trust key exist. Most remaining application code still resides under `git.artdeell.mojo`. |
+| Product identity and UI | 82% | Both launcher layout orientations now use VOID-owned `activity_void_launcher` resources, a tighter monochrome brand lockup, centralized surface/interaction tokens, and an accessible ripple/selection sidebar. Navigation and shared preference-list presentation are maintained by VOID-owned UI classes. In-game F3 branding and remaining inherited screens/assets still require audit. |
+| Java application layer | 50% | VOID now owns the navigation controller, preference-list decorator, shared preference fragment, permission-host contract and back-button preference. Five settings fragments use the VOID base; the back action no longer uses the legacy ExtraCore event bus. Most application code and core runtime/update integrations still remain under `git.artdeell.mojo` or Mojo-hosted infrastructure. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
 | Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
 | Verification and release process | 38% | Dedicated native provider/adapter host tests, GLFW patch-application checks and Java unit tests pass. A consolidated Android/NDK build and device regression remain outstanding because CI stops at Mesa retrieval. |
 
-Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **30%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **31%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## Confirmed remaining coupling
 
@@ -273,3 +273,26 @@ Validation:
 - This validates Java compilation and unit tests only. It is not an APK assembly, Android NDK/CMake build, or device test.
 
 This reliability improvement does not materially change the independence score: it strengthens an already VOID-owned subsystem. The overall estimate remains **29%**; the Java application-layer estimate is now **46%**, reflecting the removal of unused legacy runtime/progress compatibility APIs after a full caller audit. The build/runtime supply-chain subscore is **6%** after removing the two PojavLauncherTeam dimension artifacts. Large native, Android identity and runtime distribution dependencies remain.
+
+
+## VOID visual identity and Java ownership batch — 2026-12-26
+
+The launcher presentation and shared settings layer received a coordinated ownership pass on `void-launcher`:
+
+- Renamed both orientation variants of `activity_mojo_ui.xml` to `activity_void_launcher.xml` and updated the activity resource reference.
+- Standardized shared monochrome surface, outline, muted-text and ripple tokens; refined the launcher wordmark and landscape subtitle.
+- Added a selected/ripple navigation selector, accessibility descriptions and consistent icon/label selection styling.
+- Extracted `VoidNavigationController` and `VoidPreferenceListDecorator` into the VOID namespace.
+- Moved the shared settings base to `VoidPreferenceFragment`, introduced `VoidPreferenceHost`, and moved the back preference to `VoidBackButtonPreference`.
+- Migrated all five settings child fragments and all six preference XML screens. The back action now calls the VOID host contract rather than publishing the legacy Mojo ExtraCore back event.
+- The account spinner's transparent background was explicitly preserved; it is not part of the sidebar ripple treatment.
+
+Validation:
+- UI/resource/navigation batch: runs **51899331643**, **51899454803** and **51899486028** completed successfully.
+- Preference-host migration: run **51899883131** completed successfully.
+- Back-action migration: run **51900111778** completed successfully after removing a stale listener-cleanup reference.
+- Run **51899734959** failed because the miscellaneous settings fragment still called the removed `getLauncherActivity()` helper. The fragment was migrated to `VoidPreferenceHost` and `requireActivity()`; run 51899883131 then passed.
+- Run **51900021248** failed because one old `mBackPreferenceListener` cleanup reference remained after removing the listener. That reference was removed in commit `16fec7e77c98e2e285b942c876be083fa2a191a1`; run 51900111778 passed on the corrected commit.
+- These workflows compile the application Java sources/resources and run unit tests. They are **not** a full APK assembly, native NDK build, emulator test or physical-device regression.
+
+The engineering estimate moves from 30% to **31%**: product identity/UI from 80% to **82%**, and the Java application layer from 48% to **50%**. The score remains conservative because package identity, most Java business logic, native execution, runtime artifacts and the external build supply chain are still coupled to inherited components. No release was created.
