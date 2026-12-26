@@ -1,9 +1,9 @@
 diff --git a/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c b/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5ad79e3cf1015b620fffca23b4e0e6f23937db2
+index 0000000000000000000000000000000000000000..4a82a401e426470f7879d074d8dcb3d66a79ee7d
 --- /dev/null
 +++ b/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,62 @@
 +#define _GNU_SOURCE
 +#include "void_runtime_provider.h"
 +#include "void_runtime_loader_backend.h"
@@ -35,6 +35,8 @@ index 0000000000000000000000000000000000000000..f5ad79e3cf1015b620fffca23b4e0e6f
 + assert(void_runtime_provider_prepare_egl(provider,"relative/libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
 + assert(void_runtime_provider_prepare_egl(provider,"/tmp//libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
 + assert(void_runtime_provider_prepare_egl(provider,"/tmp/libEGL.so;bad",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ char oversized_path[4097];memset(oversized_path,'a',sizeof(oversized_path));oversized_path[sizeof(oversized_path)-1]='\0';
++ assert(void_runtime_provider_prepare_egl(provider,oversized_path,VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
 + assert(void_runtime_provider_prepare_egl(provider,"libEGL.so",VOID_RUNTIME_EGL_ISOLATED_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_ISOLATION_REQUIRED);assert(handle==NULL);
 + assert(void_runtime_provider_prepare_egl(provider,"/tmp/void-runtime-definitely-missing/libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
 + assert(void_runtime_provider_prepare_egl(provider,egl_path,VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_OK);
