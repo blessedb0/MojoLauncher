@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.ui.auth;
 
 import android.annotation.SuppressLint;
 import android.graphics.Bitmap;

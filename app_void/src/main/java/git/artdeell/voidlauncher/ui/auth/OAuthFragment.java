@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.ui.auth;
 
 import android.content.Context;
 import android.net.Uri;
