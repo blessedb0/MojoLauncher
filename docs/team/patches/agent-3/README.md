@@ -148,3 +148,6 @@ A local GLFW checkout can be supplied with GLFW_SOURCE_DIR=/path/to/glfw. The so
 - Any EGL isolated-namespace, Vulkan custom-driver, surface lifecycle, touch/IME, clipboard or gamepad runtime test.
 
 The clean-base workflow and compile fixture are committed for reproducible execution when a checkout and NDK are available. No Android compatibility or build success is claimed from the static evidence above.
+
+
+Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md).
