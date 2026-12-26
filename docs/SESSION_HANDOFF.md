@@ -4,15 +4,15 @@
 
 ## Continuação confirmada — 2026-12-26
 
-- HEAD de código na branch `void-launcher`: `322b627cfca929558cb7704d1afefc8c4145fd8c`.
-- Workflow [51904553289](https://github.com/blessedb0/VoidLauncher/actions/runs/51904553289) **success**: testes Java passaram após a refatoração do fluxo de inicialização.
-- `VoidAuthenticationHost` substitui as chaves globais de login: OAuth, login local e seleção de método agora chamam o host diretamente.
-- `VoidAccountSpinner` não registra mais listeners globais para login/refresh; expõe operações diretas de login e recarga.
-- `VoidHomeHost.requestGameLaunch()` chama `launchSelectedInstance()` diretamente. O listener antigo de `ExtraCore` continua apenas como adaptador de compatibilidade para callers legados.
-- As telas de autenticação, modelos/serviços de conta, editor e seletor de instâncias, adapters, gerenciador de conteúdo, telas de instalação de modloaders e widgets de conta/instância estão em namespaces VOID.
+- HEAD de código na branch `void-launcher`: `3b222e475328c60109f05b82cb45dc7366c8baa6`.
+- Workflow [51904764089](https://github.com/blessedb0/VoidLauncher/actions/runs/51904764089) **success**: testes Java passaram após a remoção do refresh event-bus da lista de instâncias.
+- Autenticação e criação de conta usam `VoidAuthenticationHost`; `VoidAccountSpinner` não registra listeners globais de login/refresh.
+- `VoidHomeHost.requestGameLaunch()` chama `launchSelectedInstance()` diretamente; o listener legado de lançamento permanece somente como adaptador de compatibilidade.
+- `VoidInstanceSpinner` atualiza perfis por lifecycle (attach e `VoidHomeFragment.onResume`), sem `ExtraCore` para refresh.
+- Telas de autenticação, modelos/serviços de conta, editor/seletor de instâncias, adapters, gerenciador de conteúdo, telas de instalação de modloaders e widgets de conta/instância estão em namespaces VOID.
 - F3 segue normal conforme confirmação do usuário; não alterar.
 - Não houve build integrada APK/NDK, teste físico, benchmark ou release.
-- Próxima prioridade: transformar persistência estática de contas/instâncias em repositórios VOID com dependências injetadas, preservando os formatos JSON e caminhos de dados; depois remover o event bus remanescente do seletor de arquivos e terminar a auditoria visual das telas secundárias. Não tocar nos arquivos da sessão Mesa.
+- Próxima prioridade: substituir persistência estática de contas/instâncias por repositórios VOID com dependências injetadas, preservando JSON e caminhos de dados; depois migrar o retorno do seletor de arquivos para Fragment Result e concluir a auditoria visual de diálogos/controles. Não tocar nos arquivos da sessão Mesa.
 
 
 > Atualizar ao final de cada lote relevante. Conferir os dados diretamente no GitHub antes de continuar.
@@ -21,7 +21,7 @@
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
 - Branch: `void-launcher`
-- Último HEAD de código validado: `322b627cfca929558cb7704d1afefc8c4145fd8c` (branch `void-launcher`), validado pelo workflow `VOID Java Unit Tests` run `51904553289`.nit Tests` run `51903977246`.
+- Último HEAD de código validado: `3b222e475328c60109f05b82cb45dc7366c8baa6` (branch `void-launcher`), validado pelo workflow `VOID Java Unit Tests` run `51904764089`.
 - Build integrada das alterações nativas recentes: pendente de confirmação.
 - Teste em dispositivo das alterações nativas recentes: pendente.
 - Release: não criar até validação e solicitação/etapa apropriada.
