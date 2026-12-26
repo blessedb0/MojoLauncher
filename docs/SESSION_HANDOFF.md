@@ -381,3 +381,11 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - GitHub Actions run `51877967950` was queued for commit `1bbdd6eacd4f80baa7214aa06b9d6ec3215d55de`; its result must be checked before recording test success.
 - No APK assembly, native CMake/NDK build or Android device test was performed by this batch.
 - Keep the overall independence estimate at **29%** until this batch and other source migrations complete the required integrated validation.
+
+
+### Architecture batch CI outcome
+
+- Run `51877862485` on commit `49227bc17e5bff132b1cf80d9ee3068ced216520` passed `gradle :app_void:testFullDebugUnitTest`.
+- Run `51877967950` on commit `1bbdd6eacd4f80baa7214aa06b9d6ec3215d55de` failed during Java compilation because the concurrent store-adapter migration in `ModItemAdapter.java` referenced `SelfReferencingFuture` without its required import. The compiler reported five errors in that file; none referenced `VoidArchitecture` or its compatibility facade.
+- The store-adapter import was corrected separately in commit `9a791f9314d2ffea5d70fe34db820fda1aaf3bb9`.
+- Integrated rerun `51878107171` is running on that corrected HEAD and includes the architecture changes. Check its final conclusion before declaring the final adapter commit validated.
