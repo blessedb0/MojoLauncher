@@ -4,10 +4,7 @@ package git.artdeell.voidlauncher.auth.accounts;
 import android.graphics.BitmapFactory;
 import android.util.Log;
 
-import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.AuthType;
-import git.artdeell.mojo.utils.FileUtils;
-import git.artdeell.mojo.utils.JSONUtils;
 
 import java.io.*;
 import java.net.URL;
@@ -16,13 +13,13 @@ import android.graphics.Bitmap;
 
 import androidx.annotation.Keep;
 
-import com.google.gson.JsonParseException;
 
 import org.apache.commons.io.IOUtils;
 
 @Keep
 public class Account {
     protected transient File mSaveLocation;
+    protected transient VoidAccountRepository mRepository;
     public String accessToken = "0"; // access token
     public String profileId = "00000000-0000-0000-0000-000000000000"; // profile UUID, for obtaining skin
     public String username = "Steve";
@@ -72,20 +69,14 @@ public class Account {
     }
 
     public void save() throws IOException {
-        if(mSaveLocation == null) throw new RuntimeException("Not supposed to save ephemeral account");
-        FileUtils.ensureParentDirectory(mSaveLocation);
-        JSONUtils.writeToFile(mSaveLocation, this);
+        if (mRepository == null) {
+            throw new IllegalStateException("Account is not attached to a VOID account repository");
+        }
+        mRepository.save(this);
     }
 
     public Account reload() {
-        try {
-            Account account = JSONUtils.readFromFile(mSaveLocation, Account.class);
-            if(account == null) return null;
-            account.mSaveLocation = mSaveLocation;
-            return account;
-        }catch (IOException | JsonParseException e) {
-            return null;
-        }
+        return mRepository == null ? null : mRepository.reload(this);
      }
 
     public Bitmap getSkinFace(){
@@ -99,6 +90,9 @@ public class Account {
     }
 
     private File getSkinFaceFile() {
-        return new File(Tools.DIR_CACHE,  "skin-face-" + profileId +"-"+authType.name() + ".webp");
+        if (mRepository == null) {
+            throw new IllegalStateException("Account is not attached to a VOID account repository");
+        }
+        return mRepository.skinFaceFile(this);
     }
 }

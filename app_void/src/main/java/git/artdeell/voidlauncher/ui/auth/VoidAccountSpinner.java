@@ -32,7 +32,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.voidlauncher.auth.BackgroundLogin;
-import git.artdeell.voidlauncher.auth.accounts.Accounts;
+import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.auth.listener.LoginListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
@@ -46,6 +46,7 @@ import git.artdeell.mojo.R;
 
 public class VoidAccountSpinner extends AppCompatSpinner implements LoginListener, AdapterView.OnItemSelectedListener, ValueAnimator.AnimatorUpdateListener {
     private Adapter mAdapter;
+    private VoidAccountRepository mAccountsRepository;
     /* Login progress bar stuff */
     private int mMaxSteps = 5;
     private final ValueAnimator mLoginStepAnimator = ValueAnimator.ofFloat(mMaxSteps);
@@ -87,6 +88,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
 
 
     private void init() {
+        mAccountsRepository = ((VoidApplication) getContext().getApplicationContext()).getAccountRepository();
         mAdapter = new Adapter(getContext());
         setAdapter(mAdapter);
         setOnItemSelectedListener(this);
@@ -103,7 +105,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
     private void reload() {
         VoidApplication.sExecutorService.execute(()->{
             try {
-                Accounts accounts = Accounts.load();
+                VoidAccountRepository.Snapshot accounts = mAccountsRepository.load();
                 Tools.runOnUiThread(()->refresh(accounts));
             } catch (IOException e) {
                  throw new RuntimeException(e);
@@ -174,7 +176,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
 
     public void onLocalAccountRequested(@NonNull String username) {
         try {
-            Account account = Accounts.create(acc -> acc.username = username);
+            Account account = mAccountsRepository.create(acc -> acc.username = username);
             onLoginDone(account);
         } catch (IOException e) {
             onLoginError(e);
@@ -199,7 +201,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
         invalidate();
 
         Toast.makeText(getContext(), R.string.main_login_done, Toast.LENGTH_SHORT).show();
-        Accounts.setCurrent(account);
+        mAccountsRepository.setCurrent(account);
         reload();
     }
 
@@ -340,7 +342,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
                     .setPositiveButton(android.R.string.cancel, null)
                     .setNeutralButton(R.string.global_delete, (dialog, which) -> {
                         Account account = getItem(position);
-                        Accounts.delete(account);
+                        mAccountsRepository.delete(account);
                         reload();
                     })
                     .show();

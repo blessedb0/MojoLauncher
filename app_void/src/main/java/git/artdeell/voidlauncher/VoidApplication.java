@@ -4,6 +4,7 @@ import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -11,9 +12,11 @@ import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
 import androidx.core.app.ActivityCompat;
 
 import git.artdeell.mojo.Tools;
+import git.artdeell.voidlauncher.auth.accounts.VoidAccountRepository;
 
 import git.artdeell.mojo.FatalErrorActivity;
 import git.artdeell.mojo.BuildConfig;
@@ -36,6 +39,36 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 public class VoidApplication extends Application {
+    private static volatile VoidApplication sInstance;
+    private volatile VoidAccountRepository mAccountRepository;
+
+    public static VoidApplication getInstance() {
+        VoidApplication instance = sInstance;
+        if (instance == null) throw new IllegalStateException("VoidApplication has not been created");
+        return instance;
+    }
+
+    public VoidAccountRepository getAccountRepository() {
+        VoidAccountRepository repository = mAccountRepository;
+        if (repository != null) return repository;
+        synchronized (this) {
+            repository = mAccountRepository;
+            if (repository == null) {
+                SharedPreferences preferences = LauncherPreferences.DEFAULT_PREF;
+                if (preferences == null) {
+                    preferences = PreferenceManager.getDefaultSharedPreferences(this);
+                    LauncherPreferences.DEFAULT_PREF = preferences;
+                }
+                File accountDirectory = Tools.DIR_ACCOUNT_NEW != null
+                        ? new File(Tools.DIR_ACCOUNT_NEW)
+                        : new File(getFilesDir().getParentFile(), "accounts");
+                File cacheDirectory = Tools.DIR_CACHE != null ? Tools.DIR_CACHE : getCacheDir();
+                repository = new VoidAccountRepository(accountDirectory, cacheDirectory, preferences);
+                mAccountRepository = repository;
+            }
+        }
+        return repository;
+    }
 	public static final String CRASH_REPORT_TAG = "VoidCrashReport";
 	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
 
