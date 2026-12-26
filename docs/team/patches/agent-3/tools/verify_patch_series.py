@@ -103,9 +103,9 @@ def parse_patch(text: str, label: str = "<patch>", require_base: bool = True) ->
             if line.startswith(" "):
                 hunk_seen_old += 1
                 hunk_seen_new += 1
-            elif line.startswith("+") and not line.startswith("+++"):
+            elif line.startswith("+"):
                 hunk_seen_new += 1
-            elif line.startswith("-") and not line.startswith("---"):
+            elif line.startswith("-"):
                 hunk_seen_old += 1
             elif line.startswith("\\ No newline at end of file"):
                 pass
