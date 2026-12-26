@@ -4,7 +4,7 @@
 - Assigned workstream: Java Runtime distribution, update, verification and supply-chain independence.
 - Status: Round 2 continuation patch series published for review; detached authentication and anti-rollback logic are implemented as isolated source patches, not integrated.
 - `void-launcher` HEAD inspected for Round 2 continuation: `e843656a37013b0ec4d011f7cd6658747a1db025` (parser/authenticator/sequence classes remain absent from the branch).
-- `void-team-coordination` HEAD before the final report update: `a051ee31190a9b76e8c67a213dfd77644230eadc`.
+- `void-team-coordination` HEAD before the final report update: `a7ffa62b27b20b9b127dc502e37b5696f88d177c`.
 - Paths claimed for the next isolated source slice (not edited in this batch):
   - `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java` (proposed new class)
   - `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java` (proposed new test)
