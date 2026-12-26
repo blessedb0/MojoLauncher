@@ -73,12 +73,14 @@ public final class VoidAccountRepository {
         if (setter == null) throw new IllegalArgumentException("setter == null");
         ensureDirectory();
         Account account = new Account();
-        setter.writeAccount(account);
         File destination;
         do {
             destination = new File(accountsDirectory, UUID.randomUUID().toString());
         } while (destination.exists());
         attach(account, destination);
+        // Attach storage before applying the setter: provider login setters may
+        // refresh the skin cache as part of populating the account.
+        setter.writeAccount(account);
         save(account);
         return account;
     }

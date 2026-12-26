@@ -34,6 +34,7 @@ import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 import git.artdeell.voidlauncher.ui.auth.MicrosoftLoginFragment;
 import git.artdeell.voidlauncher.ui.auth.SelectAuthFragment;
 import git.artdeell.voidlauncher.ui.auth.VoidAccountSpinner;
+import git.artdeell.voidlauncher.controls.ui.VoidCustomControlsActivity;
 import git.artdeell.voidlauncher.ui.auth.VoidAuthenticationHost;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.mojo.instances.Instance;
@@ -401,7 +402,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
                         git.artdeell.voidlauncher.store.ui.VoidStoreFragment.TAG, null);
             }
             @Override public void onControls() {
-                startActivity(new Intent(LauncherActivity.this, CustomControlsActivity.class));
+                startActivity(new Intent(LauncherActivity.this, VoidCustomControlsActivity.class));
             }
             @Override public void onSettings() {
                 mSettingsButton.performClick();
