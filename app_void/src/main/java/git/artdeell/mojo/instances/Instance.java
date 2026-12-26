@@ -7,6 +7,7 @@ import android.util.Log;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -21,7 +22,7 @@ public class Instance extends DisplayInstance {
     public static final String VERSION_LATEST_RELEASE = "latest_release";
     public static final String VERSION_LATEST_SNAPSHOT = "latest_snapshot";
 
-    public InstanceInstaller installer;
+    public VoidInstanceInstaller installer;
     public String renderer;
     public String jvmArgs;
     public int argsMode;

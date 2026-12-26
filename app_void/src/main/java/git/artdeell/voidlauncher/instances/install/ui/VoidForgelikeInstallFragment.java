@@ -6,7 +6,7 @@ import android.widget.ExpandableListAdapter;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.modding.forge.ForgelikeUtils;
 import git.artdeell.mojo.modding.forge.ForgelikeVersionListAdapter;
@@ -45,7 +45,7 @@ public abstract class VoidForgelikeInstallFragment extends VoidModVersionListFra
     private void createInstance(String selectedVersion, ModloaderListenerProxy listenerProxy) {
         try {
             ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0);
-            InstanceInstaller instanceInstaller = mUtils.createInstaller(selectedVersion);
+            VoidInstanceInstaller instanceInstaller = mUtils.createInstaller(selectedVersion);
             Instances.createInstance(instance -> {
                 instance.name = mUtils.getName();
                 instance.icon = mUtils.getIconName();

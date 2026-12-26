@@ -1,7 +1,7 @@
 package git.artdeell.mojo.modding.optifine;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.utils.DownloadUtils;
 
 import java.io.File;
@@ -21,10 +21,10 @@ public class OptiFineUtils {
         }
     }
 
-    public static InstanceInstaller createInstaller(OptiFineVersion version) {
+    public static VoidInstanceInstaller createInstaller(OptiFineVersion version) {
         int installerHash = Objects.hash(version.versionName, version.gameVersion);
         File installerLocation = new File(Tools.DIR_CACHE, "optifine-installer-"+installerHash+".jar");
-        InstanceInstaller instanceInstaller = new InstanceInstaller();
+        VoidInstanceInstaller instanceInstaller = new VoidInstanceInstaller();
         instanceInstaller.installerUrlTransformer = "optifine";
         instanceInstaller.installerDownloadUrl = version.downloadUrl;
         instanceInstaller.installerJar = installerLocation.getAbsolutePath();

@@ -3,7 +3,7 @@ package git.artdeell.mojo.modding.forge;
 import android.util.Log;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.modding.ComparableVersionString;
 import git.artdeell.mojo.utils.DownloadUtils;
 
@@ -74,7 +74,7 @@ public abstract class ForgelikeUtils {
         return String.format(mInstallerUrl, version);
     }
 
-    public InstanceInstaller createInstaller(String gameVersion, String modLoaderVersion) throws IOException {
+    public VoidInstanceInstaller createInstaller(String gameVersion, String modLoaderVersion) throws IOException {
         List<String> versions = downloadVersions();
         if (versions == null) return null;
         String versionStart = String.format(mVersionResolver, gameVersion, modLoaderVersion);
@@ -89,7 +89,7 @@ public abstract class ForgelikeUtils {
         String downloadUrl = getInstallerUrl(fullVersion);
         String hash = DownloadUtils.downloadString(downloadUrl + ".sha1");
         File installerLocation = new File(Tools.DIR_CACHE, mCachePrefix + "-installer-" + fullVersion + ".jar");
-        InstanceInstaller instanceInstaller = new InstanceInstaller();
+        VoidInstanceInstaller instanceInstaller = new VoidInstanceInstaller();
         instanceInstaller.commandLineArgs = List.of("-Duser.language=en", "-Duser.country=US", "-javaagent:"+Tools.DIR_DATA+"/forge_installer/forge_installer.jar");
         instanceInstaller.installerJar = installerLocation.getAbsolutePath();
         instanceInstaller.installerSha1 = hash;
