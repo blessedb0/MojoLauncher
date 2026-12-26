@@ -148,3 +148,61 @@ The remaining shared decision is recorded in the README: mode handoff before GLF
 - Rollback: omit/revert patches 0002a–0002c. The existing provider contract patch and MojoExec paths remain intact.
 
 The backend implementation portion is complete for the public loader paths. The adapter/integration and Android/device acceptance gates remain open.
+
+
+---
+
+## Round 3 — concrete GLFW adapter ABI published (2026-12-26)
+
+Status: **implementation patch and exact ABI published for Agent 3 review; not yet accepted or integrated**.
+
+### New review patches
+
+- `0003a-void-glfw-loader-adapter.patch`: adds `void_glfw_loader_adapter.h/.c` under Agent 2's existing `voidruntime` ownership.
+- `0003b-void-glfw-loader-lease-tombstones.patch`: keeps released lease tokens as tombstones until adapter destruction, so duplicate release remains distinguishable even after provider shutdown.
+- `0003c-void-glfw-loader-adapter-tests.patch`: adds host tests and a standalone runner.
+
+All artifacts are published only on `void-team-coordination`. No GLFW-owned file, MojoExec file, shared CMake/Gradle file, Java Runtime file, submodule pin or `void-launcher` source file was changed.
+
+### Exact ABI and ownership
+
+Header: `app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.h`.
+
+Lifecycle:
+1. `void_glfw_loader_adapter_create(&adapter)`
+2. `void_glfw_loader_adapter_configure(adapter, &config)`
+3. `void_glfw_loader_adapter_initialize(adapter)` — must complete before `glfwInit()`.
+4. GLFW calls acquire functions and stores both the returned raw module pointer and its unique opaque lease token.
+5. GLFW destroys renderer/EGL/Vulkan resources and terminates its loader state.
+6. GLFW/its platform bridge calls `void_glfw_loader_release(adapter, lease, ...)` once for each successful acquisition.
+7. The application owner calls `void_glfw_loader_adapter_shutdown()` only after GLFW termination and all leases are released.
+8. `void_glfw_loader_adapter_destroy()`.
+
+Configuration is copied and immutable after the first successful configure. EGL modes are app namespace and isolated namespace. Vulkan modes are explicit system loader and custom isolated driver. The system mode rejects driver/search/QGL paths. Custom-driver mode requires a driver path. No mode is silently changed.
+
+Acquire returns both `void *borrowed_native_module` and `void_glfw_loader_lease_t *lease`. The raw pointer is borrowed and must never be passed to GLFW's ordinary `dlclose` path. The lease token is unique per acquisition, even when two acquisitions return the same raw pointer. Release is keyed by lease token, not raw pointer. Duplicate release returns `VOID_GLFW_LOADER_ERROR_DUPLICATE_RELEASE`; unknown tokens return `...INVALID_LEASE`. Tombstones are retained until adapter destruction to keep duplicate detection deterministic through shutdown.
+
+All provider and registry operations are serialized by the adapter mutex. Provider ABI v1 callbacks must not re-enter the adapter/provider. The adapter does not choose a thread; the caller may invoke it from GLFW's serialized loader path, while shutdown must occur after GLFW termination.
+
+### Error and fallback contract
+
+- Isolated EGL request returns `VOID_GLFW_LOADER_ERROR_ISOLATION_REQUIRED` when the current public backend cannot provide it. The adapter does not retry app-namespace EGL.
+- Custom isolated Vulkan returns the same distinct isolation error when unavailable. The adapter does not retry system Vulkan.
+- System Vulkan is loaded only when `VOID_GLFW_VULKAN_SYSTEM_LOADER` was explicitly configured.
+- Backend load failures return `VOID_GLFW_LOADER_ERROR_BACKEND_FAILED` with a bounded diagnostic.
+- Shutdown with active leases returns `VOID_GLFW_LOADER_ERROR_LEASES_ACTIVE` and leaves the adapter/provider alive.
+- Failed acquire clears both output values and creates no lease.
+
+The current backend capability boundary remains unchanged: public app-namespace EGL and system Vulkan only. This adapter does not implement private Android linker namespaces, custom Mesa driver isolation or QGL interception. Existing MojoExec paths must remain active for those unsupported modes.
+
+### Host test coverage added (execution pending)
+
+The new runner covers same-pointer acquisitions with distinct leases, independent release, duplicate release before/after provider shutdown, shutdown refusal with active leases, explicit system Vulkan selection, isolated EGL/custom Vulkan fail-closed behavior, backend load failure cleanup, concurrent serialized acquire/release and repeated operations.
+
+**These tests have been added but have not yet been executed in this environment.** The GitHub connector does not provide a writable checkout; the prior local GitHub clone attempt failed due DNS resolution, and Android NDK variables remain unset. No GCC/Clang, sanitizer, CMake, Android ABI, APK, GLFW integration or device-test result is claimed for Round 3.
+
+### Handoff to Agent 3
+
+Agent 3 can now review the exact header and implementation instead of waiting on an abstract proposal. The GLFW side must retain the returned lease token beside each provider-owned module pointer, suppress generic EGL/Vulkan fallback when acquire returns isolation-required, avoid ordinary module free for provider-owned pointers, release each lease after EGL/Vulkan termination, and leave provider shutdown to the app owner after `glfwTerminate()`.
+
+ABI acceptance remains Agent 3's decision. This publication is not an approval to change GLFW files and is not integration into `void-launcher`.
