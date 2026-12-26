@@ -7,6 +7,7 @@ they are not substitutes for runtime, renderer or device tests.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -35,6 +36,9 @@ REQUIRED = {
         "_glfwGetIMEStatusAndroid",
         "VOID_FORCE_GLES_CONTEXT",
         "VOID_GLES_VERSION",
+        "if (!_input_queue_push(&input_queue, ev)",
+        "free(ev->u.codepoints)",
+        "sizeof(*codepoints)",
     ),
     "src/android_input_queue.c": (
         "_input_queue_timedwait",
@@ -45,6 +49,16 @@ REQUIRED = {
     "src/android_input_queue.h": (
         "queue_top_t",
         "_input_queue_timedwait",
+        "input_event_t *events",
+        "size_t capacity",
+        "bool wake_pending",
+    ),
+    "src/android_input_queue.c": (
+        "reserve_event_storage",
+        "pthread_mutex_lock",
+        "pthread_cond_signal",
+        "pthread_cond_timedwait",
+        "wake_pending",
     ),
     "src/android_joystick.c": (
         "_glfwInitJoysticksAndroid",
@@ -105,6 +119,60 @@ FORBIDDEN = {
 }
 
 
+def _function_body(source: str, name: str) -> str:
+    match = re.search(r"\\b(?:bool|void)\\s+" + re.escape(name) + r"\\s*\\([^)]*\\)\\s*\\{", source)
+    if match is None:
+        raise ValueError(f"missing function definition: {name}")
+    start = source.find("{", match.start())
+    depth = 0
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start + 1:index]
+    raise ValueError(f"unterminated function body: {name}")
+
+
+def _require_order(body: str, function: str, tokens: tuple[str, ...]) -> None:
+    positions = [body.find(token) for token in tokens]
+    if any(position < 0 for position in positions) or positions != sorted(positions):
+        raise ValueError(f"{function}: required synchronization order missing: {tokens}")
+
+
+def verify_queue_semantics(source: Path) -> list[str]:
+    queue_c = (source / "src/android_input_queue.c").read_text(encoding="utf-8")
+    queue_h = (source / "src/android_input_queue.h").read_text(encoding="utf-8")
+    push = _function_body(queue_c, "_input_queue_push")
+    _require_order(push, "_input_queue_push", (
+        "pthread_mutex_lock", "reserve_event_storage", "++top->count",
+        "pthread_cond_signal", "pthread_mutex_unlock"))
+
+    wait = _function_body(queue_c, "_input_queue_wait")
+    if "while (top->count == 0 && !top->wake_pending)" not in wait or "pthread_cond_wait" not in wait:
+        raise ValueError("_input_queue_wait: condition predicate is not checked in a loop")
+    timed = _function_body(queue_c, "_input_queue_timedwait")
+    if "while (top->count == 0 && !top->wake_pending)" not in timed or "pthread_cond_timedwait" not in timed:
+        raise ValueError("_input_queue_timedwait: timed predicate is not checked in a loop")
+
+    wake = _function_body(queue_c, "_input_queue_wait_unlock")
+    _require_order(wake, "_input_queue_wait_unlock", (
+        "pthread_mutex_lock", "top->wake_pending = true", "pthread_cond_broadcast", "pthread_mutex_unlock"))
+
+    dequeue = _function_body(queue_c, "_input_queue_dequeue")
+    if dequeue.find("pthread_mutex_unlock") < 0 or dequeue.find("callback(&event)") < dequeue.rfind("pthread_mutex_unlock"):
+        raise ValueError("_input_queue_dequeue: callback must execute outside the queue mutex")
+    if "events[512]" in queue_h or "_Atomic" in queue_h or "atomic_fetch_add" in queue_c:
+        raise ValueError("input queue still contains the fixed/atomic buffer implementation")
+    if "SIZE_MAX / sizeof(input_event_t)" not in queue_c or "malloc(new_capacity * sizeof(*events))" not in queue_c:
+        raise ValueError("input queue growth is missing allocation-overflow protection")
+    return [
+        "input queue producer, wait and wake predicates are mutex-coordinated",
+        "input queue preserves callback execution outside the mutex and grows with overflow checks",
+    ]
+
+
 def verify(source: Path) -> list[str]:
     notes: list[str] = []
     loaded: dict[str, str] = {}
@@ -141,6 +209,7 @@ def verify(source: Path) -> list[str]:
     if "return mojoexec_acq_vulkan_handle();" not in init:
         raise ValueError("custom Vulkan MojoExec acquisition path was removed")
     notes.append("MojoExec isolated EGL/custom Vulkan acquisition paths remain present")
+    notes.extend(verify_queue_semantics(source))
     return notes
 
 
