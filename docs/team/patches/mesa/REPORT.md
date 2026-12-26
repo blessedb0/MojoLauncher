@@ -133,3 +133,32 @@ The next isolated deliverable adds a deterministic AAR assembler and host tests,
 - `docs/team/patches/mesa/tools/test_package_mesa_aar.py`: test deterministic output, required ABI/library enforcement, ELF architecture rejection, license/provenance requirements, and generated AAR structure.
 
 These files are confined to the Mesa workstream patch directory on `void-team-coordination`. No production dependency, renderer selection, or build workflow will be changed.
+
+
+## Deterministic AAR packager delivered — 2026-12-26
+
+Added a VOID-owned deterministic AAR assembly tool and regression suite under the Mesa patch directory:
+
+- `tools/package_mesa_aar.py`
+- `tools/test_package_mesa_aar.py`
+
+The packager:
+- accepts an explicit ABI/library matrix instead of copying arbitrary directories;
+- rejects unsupported ABIs, missing files, symlinked native-library inputs, invalid ELF files, and ABI/machine mismatches;
+- requires at least one license file and a provenance JSON containing Mesa version, source revision, NDK version, Android API, and Meson options;
+- writes sorted ZIP entries with normalized timestamps and permissions;
+- embeds a build manifest with ELF SONAME/NEEDED/hash data and license hashes;
+- validates package namespace syntax.
+
+The packager does not choose Mesa drivers, compile Mesa, or establish that any particular library set is compatible with the launcher. Its sample command is deliberately documented as a packaging interface only.
+
+### Combined validation
+
+Re-ran all host tests together:
+- `python3 -m py_compile inspect_mesa_aar.py test_inspect_mesa_aar.py package_mesa_aar.py test_package_mesa_aar.py`: passed.
+- `python3 -m unittest -v test_inspect_mesa_aar test_package_mesa_aar`: **15 tests passed**.
+- The packager test builds a deterministic AAR twice and compares bytes, checks license/provenance embedding, validates missing-ABI and wrong-machine failures, rejects symlink inputs and malformed package names, and round-trips the generated AAR through the inspector.
+
+The packager files were committed in `4444e9fab04c505d38e96b9a561b87b601945b78`; the package namespace regex correction is `9411d92389b432f55628c078657001974c7f4011`; the README usage and test instructions are in `53924c40ed96b1dbe946ddf5bcd3f6cbbcbb750b` and the combined validation update is in `c444f8c5c90d355c9f0bf09418e51d4e4d5a7cc4`.
+
+All Mesa work remains confined to `docs/team/patches/mesa/` on `void-team-coordination`. The official `void-launcher` source branch, Android workflow, Gradle files, CMake, renderer selection, and submodule pins remain untouched.
