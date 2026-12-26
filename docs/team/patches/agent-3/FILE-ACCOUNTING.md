@@ -93,13 +93,13 @@ The revised queue uses one dynamically growing ring protected by wait_mutex. Enq
 
 The Java bulk-Unicode bridge now allocates using sizeof(*codepoints), checks allocation failure before GetStringRegion, and the enqueue wrapper frees the transferred buffer if the queue cannot grow.
 
-Host regression suite: six tests cover FIFO ordering and growth to 4096 events, hard-cap rejection at 65,536 events, four concurrent producers with per-producer FIFO, producer wakeup, eventless wakeup, preposted wakeup and timed wait, and pending payload cleanup during destruction.
+Host regression suite: seven tests cover FIFO ordering and growth to 4096 events, hard-cap rejection at 65,536 events, four concurrent producers with per-producer FIFO, producer wakeup, eventless wakeup, preposted wakeup and timed wait, and pending payload cleanup during destruction.
 
 Actual results:
-- GCC 14.2, strict warnings: 6 tests passed.
-- Clang 17, strict warnings: 6 tests passed.
-- GCC AddressSanitizer + UndefinedBehaviorSanitizer with leak detection: 6 tests passed.
-- GCC ThreadSanitizer: 6 tests passed, no race report.
+- GCC 14.2, strict warnings: 7 tests passed.
+- Clang 17, strict warnings: 7 tests passed.
+- GCC AddressSanitizer + UndefinedBehaviorSanitizer with leak detection: 7 tests passed.
+- GCC ThreadSanitizer: 7 tests passed, no race report.
 - Unsanitized GCC stress loop: 100 consecutive runs passed.
 
 The tests compile the queue code and host harness only. They do not validate Android JNI scheduling, surface lifecycle, input devices or device behavior.
