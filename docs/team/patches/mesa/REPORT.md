@@ -250,3 +250,19 @@ Static trace of `fd_bo_cpu_prep()`, `kgsl_bo_map()` and Gallium `fd_resource_tra
 - DMA-HEAP/ION allocations are imported with no KGSL cache flags, so exporter policy needs separate treatment.
 
 This reinforces the decision not to integrate the candidate patch until a complete CPU-access lifecycle and cache policy are designed and tested. No renderer, workflow, Gradle or app source was changed.
+
+
+## Official upstream KGSL strategy discovery — 2026-12-26
+
+The official Mesa 26.3.2 tag was located in Google's Android Mesa mirror:
+- tag `upstream-mesa-26.3.2`
+- commit `959338a325b2ef29977b68cd67fd34df39a97093`
+- annotated tag object `836d3e166a4ca671463fb12fd4d1370e68032863`
+
+Its official `meson.options` explicitly states that the Freedreno Gallium driver does not support KGSL and recommends Zink with Turnip on KGSL systems. Upstream commit `fc76edc3e4798a1b1d773b7683cebf72114b36e1` updated the previous "planned/in-progress" note to say Gallium KGSL support is no longer planned.
+
+The official Android guide demonstrates Turnip KGSL with `-Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl`, but its example is Turnip-only and disables EGL/Gallium. VOID needs a separately validated EGL + Zink + Turnip configuration.
+
+Decision: prioritize an official Mesa Zink+Turnip build as the default candidate. Keep the Vera-Firefly custom Gallium KGSL fork experimental only. The in-app direct Freedreno renderer expects Gallium KGSL and is not compatible with the upstream strategy unless a separately validated backend is included. Do not change the selector or production build wiring in this research pass.
+
+Detailed strategy and acceptance gates: `UPSTREAM-KGSL-STRATEGY-2026-12-26.md`.

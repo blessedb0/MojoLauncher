@@ -104,3 +104,20 @@ The new per-ABI build script has not yet been run against a real Android NDK in 
 ### Production decision
 
 Keep the existing Mesa acquisition step until a replacement is built and runtime-validated. Do not integrate the candidate KGSL patch, change renderer defaults, or remove the Mojo-hosted artifact download yet. The next engineering work is to resolve KGSL shared-memory/cache semantics, review or replace the generated KGSL patch, reproduce all ABI builds in VOID-controlled CI, and validate on real Adreno Android devices before modifying production build wiring.
+
+
+## Upstream Mesa strategy refinement — 2026-12-26
+
+A review of the official Mesa 26.3.2 source changed the preferred direction. The official `meson.options` explicitly states that Gallium Freedreno does not support KGSL and directs KGSL systems to Zink with Turnip. The upstream Mesa change that updated this guidance says Gallium KGSL support is no longer planned.
+
+Official Mesa 26.3.2 source pin:
+- Android mirror: `platform/external/mesa3d`
+- Tag: `upstream-mesa-26.3.2`
+- Commit: `959338a325b2ef29977b68cd67fd34df39a97093`
+- Annotated tag object: `836d3e166a4ca671463fb12fd4d1370e68032863`
+
+The official Android build guide demonstrates `-Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl` for Turnip. VOID's build must adapt this to EGL + Gallium Zink; the official guide's Turnip-only example disables EGL and Gallium and must not be copied unchanged.
+
+Preferred research path is now official Mesa + Zink + Turnip KGSL. The Vera-Firefly custom Gallium KGSL fork remains experimental only. The current in-app direct `FreedrenoRenderSpec` uses Gallium KGSL semantics and would not be supported by an upstream Zink+Turnip-only package; it must not be advertised as working unless a separate validated backend is included. No app renderer behavior has been changed.
+
+See `docs/team/patches/mesa/UPSTREAM-KGSL-STRATEGY-2026-12-26.md` for source evidence, the candidate configuration, packaging expectations and acceptance gates.

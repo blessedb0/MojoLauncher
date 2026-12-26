@@ -131,3 +131,12 @@ The common Freedreno BO layer flushes deferred submits and waits tracked GPU fen
 The imported DMA-BUF path uses `MAP_SHARED`, while the Gallium transfer unmap path has no backend CPU-fini callback and `fd_bo_map()` retains persistent mappings. A complete fix needs a begin/end CPU-access contract that covers persistent and transfer mappings; a one-sided sync ioctl in `cpu_prep` is unsafe.
 
 The native KGSL allocator also ignores `FD_BO_CACHED_COHERENT`. Shared/scanout BOs are allocated through DMA-HEAP or ION and imported with no KGSL cache flags, so their exporter cache policy must be treated separately. The detailed trace and required work are in `KGSL-CODE-REVIEW.md`.
+
+
+## Preferred upstream route: Zink + Turnip KGSL
+
+The official Mesa 26.3.2 source explicitly states that Gallium Freedreno does not support KGSL and recommends Zink with Turnip for KGSL systems. Upstream removed the previous expectation that Gallium KGSL support was planned. The VOID default candidate should therefore be official Mesa + Gallium Zink + Vulkan Freedreno/Turnip KGSL, not the custom Gallium KGSL fork.
+
+Official source pin: `upstream-mesa-26.3.2`, commit `959338a325b2ef29977b68cd67fd34df39a97093`. The Android guide's Turnip example uses `-Dvulkan-drivers=freedreno -Dfreedreno-kmds=kgsl`; VOID must adapt it to EGL + Zink and validate the complete output. The exact strategy and gates are in [UPSTREAM-KGSL-STRATEGY-2026-12-26.md](UPSTREAM-KGSL-STRATEGY-2026-12-26.md).
+
+The existing custom Gallium KGSL fork is retained only as an experimental reference. The launcher's direct Freedreno renderer uses Gallium KGSL semantics and must not be assumed compatible with an upstream Zink+Turnip-only AAR.

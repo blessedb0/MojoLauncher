@@ -179,5 +179,17 @@
       "-Dvideo-codecs=[]"
     ]
   },
-  "review_update": "2026-12-26 follow-up on void-launcher: traced common fd_bo_cpu_prep, KGSL imported BO mapping and Gallium transfer unmap. GPU fences are waited, but DMA-BUF CPU cache access START/END is absent; no finish hook exists and fd_bo_map exposes persistent mappings. Native KGSL allocation also ignores FD_BO_CACHED_COHERENT. Production approval remains false."
+  "review_update": "2026-12-26 follow-up on void-launcher: traced common fd_bo_cpu_prep, KGSL imported BO mapping and Gallium transfer unmap. GPU fences are waited, but DMA-BUF CPU cache access START/END is absent; no finish hook exists and fd_bo_map exposes persistent mappings. Native KGSL allocation also ignores FD_BO_CACHED_COHERENT. Production approval remains false.",
+  "official_upstream_candidate": {
+    "repository": "https://android.googlesource.com/platform/external/mesa3d",
+    "tag": "upstream-mesa-26.3.2",
+    "commit": "959338a325b2ef29977b68cd67fd34df39a97093",
+    "annotated_tag_object": "836d3e166a4ca671463fb12fd4d1370e68032863",
+    "strategy": "gallium-zink + vulkan-freedreno-turnip + KGSL",
+    "review_status": "source_policy_verified_build_not_started",
+    "production_approved": false,
+    "evidence": "Official Mesa meson.options states Gallium Freedreno does not support KGSL and recommends Zink with Turnip; upstream change fc76edc3e4798a1b1d773b7683cebf72114b36e1 states Gallium KGSL support is no longer planned."
+  },
+  "preferred_candidate_strategy": "official_mesa_zink_turnip_kgsl",
+  "custom_gallium_kgsl_candidate_status": "experimental_reference_only"
 }
