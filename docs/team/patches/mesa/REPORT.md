@@ -304,3 +304,10 @@ Added:
 The build lock now records the exact ordered Meson option list per ABI, including the Vulkan driver selection, and the expected common library set includes `libglapi.so` in line with the official Android Mesa packaging layout.
 
 No workflow run has been observed yet. No fresh Mesa build, AAR, APK or device test is claimed. Production workflow, Gradle dependency wiring and renderer selection remain unchanged.
+
+
+## Packaging provenance correction — 2026-12-26
+
+A final static review caught a contract mismatch before the first workflow run: the generic AAR builder requires a top-level `meson_options` provenance field, while the new per-ABI packager initially emitted only `meson_options_by_abi`. The upstream packager now supplies both fields as an ABI-keyed map, preserving the exact configuration for each architecture. The ABI builder also explicitly fails if `libglapi.so` is absent, matching the AAR library matrix and the official Android Mesa packaging layout.
+
+This is a pre-run code correction; it does not count as a build or packaging test.

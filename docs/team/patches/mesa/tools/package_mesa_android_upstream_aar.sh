@@ -102,6 +102,7 @@ provenance={
     "meson_version":lock["meson_version"],
     "ninja_version":lock["ninja_version"],
     "python_version":lock["python_version"],
+    "meson_options":{abi:infos[abi]["meson_options"] for abi in abis},
     "meson_options_by_abi":{abi:infos[abi]["meson_options"] for abi in abis},
     "vulkan_driver_by_abi":{abi:infos[abi]["vulkan_drivers"] for abi in abis},
     "abi_artifact_sha256":archive_hashes,

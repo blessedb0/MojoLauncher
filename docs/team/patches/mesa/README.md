@@ -157,3 +157,6 @@ The script passed `bash -n` only. No real NDK build has been run, and its expect
 A dedicated workflow at `.github/workflows/mesa-upstream-candidate.yml` builds each ABI from the pinned official source and assembles a candidate AAR without touching the production APK workflow. The new `tools/package_mesa_android_upstream_aar.sh` verifies source/toolchain/options in every ABI manifest, rejects unsafe tar members, preserves the complete Mesa license hierarchy, packages the EGL/Gallium/GLAPI libraries plus arm64 Turnip, and produces an ELF audit.
 
 The workflow is triggered by changes to the candidate build files on `void-launcher` or manually with workflow_dispatch. It uploads candidate artifacts only; it does not publish a GitHub Release or replace the production Mesa download.
+
+
+The upstream packaging wrapper's provenance contract was checked against the shared AAR packager. It now writes the required top-level `meson_options` field as an ABI-keyed map (and retains the explicit `meson_options_by_abi` map), avoiding loss of architecture-specific configuration. The build step now explicitly checks `libglapi.so` before producing the ABI tarball.

@@ -116,6 +116,7 @@ meson install -C "$MESA_BUILD" --destdir "$MESA_INSTALL" --no-rebuild --strip
 # These names are the launcher's EGL and Gallium DRI loader contract.
 test -f "$MESA_INSTALL/lib/libEGL_mesa.so"
 test -f "$MESA_INSTALL/lib/libgallium_dri.so"
+test -f "$MESA_INSTALL/lib/libglapi.so"
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
   test -f "$MESA_INSTALL/lib/libvulkan_freedreno.so"
 else
