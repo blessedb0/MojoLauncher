@@ -88,9 +88,12 @@ add_library(voidruntime SHARED
         voidruntime/void_runtime_paths_jni.c
         voidruntime/void_runtime_vulkan_config.c
         voidruntime/void_runtime_vulkan_config_jni.c
+        voidruntime/void_runtime_provider.c
+        voidruntime/void_runtime_loader_backend.c
+        voidruntime/void_glfw_loader_adapter.c
 )
 target_include_directories(voidruntime PUBLIC "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
-target_link_libraries(voidruntime PRIVATE log)
+target_link_libraries(voidruntime PRIVATE log dl)
 # MojoExec will consume the native-library path from VOID-owned runtime state.
 target_include_directories(mojoexec PRIVATE "${CMAKE_CURRENT_LIST_DIR}/voidruntime")
 target_link_libraries(mojoexec PRIVATE voidruntime)
