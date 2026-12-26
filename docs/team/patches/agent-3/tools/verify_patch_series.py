@@ -77,6 +77,8 @@ def parse_patch(text: str, label: str = "<patch>", require_base: bool = True) ->
         in_hunk = False
 
     for line_number, line in enumerate(lines, 1):
+        if line == "GIT binary patch" or line.startswith("Binary files "):
+            raise ValueError(f"{label}:{line_number}: binary patches are not supported")
         if line.startswith("diff --git "):
             finish_hunk()
             match = re.fullmatch(r"diff --git a/(.+) b/(.+)", line)
@@ -116,8 +118,8 @@ def parse_patch(text: str, label: str = "<patch>", require_base: bool = True) ->
                     in_hunk = False
                 else:
                     raise ValueError(f"{label}:{line_number}: empty line inside an incomplete hunk")
-            elif line == "GIT binary patch" or line.startswith("Binary files "):
-                raise ValueError(f"{label}:{line_number}: binary patches are not supported")
+            else:
+                raise ValueError(f"{label}:{line_number}: invalid unified-diff hunk line")
 
     finish_hunk()
     if not paths:
