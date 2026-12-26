@@ -45,9 +45,10 @@
   "device_runtime_validated": false,
   "review_status": "manual_review_required",
   "review_findings": [
-    "kgsl_bo_cpu_prep is a no-op; DMA-HEAP/native BO cache synchronization must be proven or implemented",
-    "FD_BO_CACHED_COHERENT is not visibly mapped to KGSL cache policy",
-    "FD_TIMESTAMP uses an ALWAYSON performance counter; monotonic timestamp semantics/timebase unverified",
+    "Imported DMA-BUF CPU mappings need a complete DMA_BUF_IOCTL_SYNC START/END lifecycle; fd_bo_funcs currently exposes no matching CPU-fini callback, so a one-sided prep ioctl is not acceptable",
+    "KGSL Gallium allocation does not translate FD_BO_CACHED_COHERENT to KGSL writeback/coherency flags",
+    "KGSL UAPI cache-maintenance ioctls exist but their scope differs from DMA-BUF CPU access bracketing; map BO types before implementation",
+    "ALWAYSON countable 0 is the intended 19.2 MHz RBBM timer and matches Turnip; Gallium does not handle the upper-32-bit garbage documented by Turnip for older KGSL, so kernel-matrix compatibility remains to be checked",
     "kgsl_pipe_set_param is unimplemented (profiling path)",
     "KGSL_CONTEXT_NO_FAULT_TOLERANCE requires device-kernel validation"
   ],
@@ -171,5 +172,6 @@
       "-Dbuild-tests=false",
       "-Dvideo-codecs=[]"
     ]
-  }
+  },
+  "review_update": "2026-12-26 follow-up: timestamp source is corroborated as ALWAYSON/countable 0 at 19.2 MHz; residual concern narrowed to upper-bit compatibility. Imported DMA-BUF CPU cache coherency and FD_BO_CACHED_COHERENT mapping are the primary static blockers."
 }

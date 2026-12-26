@@ -1,63 +1,87 @@
 # Preliminary KGSL backend code review
 
-Date: 2026-12-26  
+Date: 2026-12-26 (follow-up source audit)  
 Target: `Vera-Firefly/Mesa26.3.2` source commit `5952a76beeecdf2d1f0c2b5b99af5733645f5a00`  
 Patch under review: `361d3b693107cb54553a844984e1ac4241503def`  
 Status: **not approved for production; compile evidence only**
 
-This is a static source review of the downstream KGSL Gallium + Android EGL patch. It is not a runtime assessment and does not prove that any issue below reproduces on a device. The patch commit is marked `Generated-by: LLM`, so the implementation must be independently reviewed rather than trusted because its CI build passed.
+This is a static source review. It is not a runtime assessment and does not prove that any issue below reproduces on a device. The patch commit is marked `Generated-by: LLM`, so its implementation must be independently reviewed.
+
+## Follow-up corrections
+
+The first review described the GPU timestamp source as unverified. That wording was too broad and is corrected here:
+
+- KGSL's `KGSL_PERFCOUNTER_GROUP_ALWAYSON` with countable 0 is the Adreno always-on RBBM timer.
+- Mesa's shared `fd_ticks_to_ns()` converts that timer at 19.2 MHz.
+- Turnip's KGSL backend reads the same group/countable pair, corroborating the intended source.
+- Turnip masks the returned value to 32 bits because older KGSL versions may return garbage in the upper 32 bits. The Gallium KGSL path currently stores the full value without that compatibility mask. This is a narrower compatibility concern; the timer source and 19.2 MHz conversion are not inherently unverified.
+
+Relevant source:
+- Candidate `src/freedreno/drm/kgsl/kgsl_pipe.c` (`FD_TIMESTAMP`)
+- Candidate `src/freedreno/common/freedreno_common.h` (`fd_ticks_to_ns`)
+- Candidate `src/freedreno/vulkan/tu_knl_kgsl.cc` (Turnip's KGSL always-on read and upper-bit mask)
+- Linux/Android KGSL UAPI defines the perfcounter group and read structures.
 
 ## Blocking validation items
 
-### 1. CPU/GPU cache synchronization is a no-op
+### 1. CPU access to imported DMA-BUFs has no cache-coherency bracket
 
-- `src/freedreno/drm/kgsl/kgsl_bo.c:37-42` implements `kgsl_bo_cpu_prep()` as an unconditional success return.
-- The same BO implementation allocates shared/scanout buffers from `/dev/dma_heap/system` and maps imported DMA-BUFs directly with `mmap` (`kgsl_bo.c:211-275`, `75-108`).
-- The source's KGSL UAPI header defines `KGSL_GPUOBJ_SYNC` and cache-operation structures (`src/freedreno/vulkan/msm_kgsl.h:1479-1507`), but the KGSL Gallium backend does not call that ioctl.
-- It also does not issue `DMA_BUF_IOCTL_SYNC` around CPU mappings.
+The common `fd_bo_cpu_prep()` path waits for the BO's known fences, then calls the backend `cpu_prep` hook only for shared BOs (unless explicit sync is active). The KGSL hook currently returns success unconditionally.
 
-The source comment claims implicit synchronization makes this a no-op. That may be valid for a specific KGSL allocation/cache policy, but the code does not establish that guarantee for both native GPUOBJ allocations and DMA-HEAP imported buffers. Before integration, verify the cache semantics on supported Android kernels and either prove the no-op is correct or implement the required CPU/GPU cache synchronization.
+For KGSL-imported DMA-BUFs, `kgsl_bo_map()` mmaps the imported file descriptor directly. The Linux DMA-BUF userspace contract requires `DMA_BUF_IOCTL_SYNC` START/END around CPU access to a mapped DMA-BUF; this is cache coherency, not a replacement for waiting on GPU fences.
 
-### 2. Requested coherent-cache flags are not visibly honored
+The existing Freedreno BO backend interface has a prep callback but no matching backend CPU-fini callback. Adding only a START ioctl would leave the access bracket incomplete. The correct fix therefore needs an API/lifecycle design that brackets the actual CPU map access (or a proven KGSL-specific equivalent), plus handling of EINTR/EAGAIN. Do not add a one-sided ioctl to `kgsl_bo_cpu_prep()`.
 
-- Common Freedreno command-buffer flags include `FD_BO_CACHED_COHERENT` (`src/freedreno/drm/freedreno_priv.h:47`).
-- `kgsl_bo_new()` only maps `FD_BO_GPUREADONLY` to a KGSL allocation flag (`kgsl_bo.c:279-309`).
-- It does not explicitly select a KGSL cache mode or preserve the common coherent-cache allocation flag.
-- The KGSL UAPI header defines write-combine, uncached, write-through and write-back cache modes, plus `KGSL_MEMFLAGS_IOCOHERENT`.
+This concern is specifically about imported/shared DMA-BUF CPU mappings. It should not be generalized into a claim that every native KGSL allocation requires DMA-BUF sync.
 
-This needs review against the expected cache policy for command buffers and mapped resources. A compile pass cannot validate CPU writes becoming visible to the GPU or GPU writes becoming visible to the CPU.
+### 2. `FD_BO_CACHED_COHERENT` is not translated for native KGSL allocations
 
-### 3. GPU timestamp source is unverified
+- The common Freedreno contract says the default caching mode is write-combine and `FD_BO_CACHED_COHERENT` requests the cached/coherent mode.
+- The KGSL Gallium `kgsl_bo_new()` currently maps only `FD_BO_GPUREADONLY`; it does not map `FD_BO_CACHED_COHERENT` to KGSL cache flags.
+- KGSL UAPI exposes `KGSL_CACHEMODE_WRITEBACK` and `KGSL_MEMFLAGS_IOCOHERENT`.
+- Turnip's KGSL allocation path distinguishes host-cached from host-coherent memory: it selects WRITEBACK for host-cached and adds IOCOHERENT for host-coherent.
 
-`kgsl_pipe_get_param(FD_TIMESTAMP)` reads `KGSL_PERFCOUNTER_GROUP_ALWAYSON` with the default countable value (`kgsl_pipe.c:105-114`). Gallium consumes `FD_TIMESTAMP` as GPU ticks and converts it through `fd_ticks_to_ns()` (`freedreno_screen.c`); Perfetto also reads it.
+This is strong evidence that the Gallium backend's current omission is real. However, the exact Gallium mapping must preserve the semantics of `FD_BO_CACHED_COHERENT` and be checked against supported kernel versions; copying Turnip's Vulkan memory-property mapping mechanically would be incorrect because the APIs express different contracts.
 
-The selected counter must be proven to be a monotonic GPU timestamp with the frequency expected by the common conversion path. If it is a generic always-on performance counter, timer queries, timestamp queries, profiling and frame-time measurements may be wrong. Validate the exact KGSL counter semantics on target kernels.
+### 3. Cache maintenance ioctl semantics still need backend-specific validation
+
+KGSL UAPI exposes both `IOCTL_KGSL_GPUMEM_SYNC_CACHE` (with CLEAN/TO_GPU and INV/FROM_GPU operations) and `IOCTL_KGSL_GPUOBJ_SYNC`. The header describes the former as L2 cache synchronization for memory headed to/from the GPU. These interfaces are not interchangeable with DMA-BUF CPU-access bracketing.
+
+Before implementing cache operations, map each Freedreno BO allocation type to its actual KGSL kernel object and cache policy. Then validate CPU-write→GPU-read and GPU-write→CPU-read visibility on supported Android kernels. Avoid blindly issuing both cache ioctls or assuming they cover imported DMA-BUF CPU cache maintenance.
+
+### 4. Always-on timestamp compatibility needs a focused check
+
+The timer source is corroborated: group ALWAYSON/countable 0, 19.2 MHz. The remaining question is upper-bit compatibility:
+- Turnip masks `perf.value & 0xffffffff` and documents garbage in upper bits on older KGSL.
+- Gallium's `kgsl_pipe_get_param(FD_TIMESTAMP)` currently returns the full 64-bit value.
+- A blanket 32-bit mask in Gallium is not approved here because Gallium exposes an absolute timestamp and wraparound/monotonicity behavior must be considered.
+
+Check the supported KGSL kernel matrix and choose a compatibility-safe representation before changing this code.
 
 ## Known incomplete or reduced functionality
 
-- `kgsl_pipe_set_param()` always returns `-1` (`kgsl_pipe.c:121-126`). The current call sites found are system profiling paths (`FD_SYSPROF`), so this appears to affect profiling rather than ordinary Minecraft rendering.
-- `kgsl_bo_madvise()` is a no-op and returns the requested `willneed` value (`kgsl_bo.c:30-35`). This can change memory-reclamation behavior.
-- `kgsl_bo_set_name()` is a no-op (`kgsl_bo.c:14-19`), which is primarily diagnostic.
-- `kgsl_pipe_get_param()` supports only a subset of the common Freedreno parameters; unsupported values return `-1`.
-- The KGSL device sets `FD_FEATURE_DIRECT_RESET` (`kgsl_device.c:31`). The Gallium context uses the direct reset-status path when this feature is set, so the otherwise-unimplemented `FD_CTX_FAULTS` / `FD_GLOBAL_FAULTS` query path is not used during ordinary context initialization.
-- KGSL contexts request `KGSL_CONTEXT_NO_FAULT_TOLERANCE` (`kgsl_pipe.c:219-225`). Confirm that this is intentional for the target Android kernels and that recovery behavior is acceptable.
+- `kgsl_pipe_set_param()` always returns `-1`; current call sites found are system-profiling paths, so this appears to affect profiling rather than ordinary Minecraft rendering.
+- `kgsl_bo_madvise()` is a no-op and returns the requested `willneed` value, changing memory-reclamation behavior.
+- `kgsl_bo_set_name()` is a no-op, primarily affecting diagnostics.
+- `kgsl_pipe_get_param()` supports only a subset of common Freedreno parameters.
+- The KGSL device sets `FD_FEATURE_DIRECT_RESET`; the common Gallium context therefore uses the direct reset-status path rather than the otherwise-unimplemented fault-counter query path.
+- KGSL contexts request `KGSL_CONTEXT_NO_FAULT_TOLERANCE`. Confirm intent and recovery behavior against target Android kernels.
 
 ## Positive findings
 
-- The Android EGL path explicitly handles `MESA_LOADER_DRIVER_OVERRIDE=kgsl`.
-- It opens `/dev/kgsl-3d0`, selects the `kgsl` DRI driver, and bypasses ordinary DRM render-node validation for this path.
+- Android EGL explicitly handles `MESA_LOADER_DRIVER_OVERRIDE=kgsl`.
+- It opens `/dev/kgsl-3d0`, selects the KGSL DRI driver and bypasses ordinary DRM render-node validation for this path.
 - Android window surfaces connect to `NATIVE_WINDOW_API_EGL` and disconnect during cleanup.
-- The device advertises direct reset-status support and DMA-BUF import support.
-- The source compiled for all four Android ABIs in its external CI workflow.
+- The source advertises direct reset-status support and DMA-BUF import support.
+- The candidate fork's external CI compiled all four Android ABIs; this is not a VOID-controlled build.
 
 ## Required acceptance tests
 
-Before treating the patch as production-ready:
 1. Validate native and DMA-HEAP BO allocation, mapping, import/export and destruction on real Adreno devices.
-2. Verify CPU-to-GPU and GPU-to-CPU visibility under repeated buffer updates, readbacks, staging transfers and shared-resource paths.
-3. Confirm GPU timestamps are monotonic and correctly converted to nanoseconds.
+2. Verify CPU-to-GPU and GPU-to-CPU visibility for native and imported BOs, including repeated updates, readbacks, staging transfers and shared-resource paths.
+3. Verify always-on timestamps are monotonic and converted correctly across the supported KGSL kernel matrix, including upper-bit behavior.
 4. Exercise EGL window creation/destruction, context loss, reset status and renderer teardown.
-5. Run Minecraft Java with the direct Freedreno path and Zink/Turnip path, including resource uploads and readbacks.
-6. Repeat on each supported ABI/device class and capture logs plus measured stability results.
+5. Run Minecraft Java with direct Freedreno and Zink/Turnip paths, including resource uploads and readbacks.
+6. Repeat on each supported ABI/device class and capture logs plus stability measurements.
 
-**Decision:** retain this source fork as the best current build reference, but do not copy its KGSL patch into production or switch the VOID Mesa source pin until the blocking items above are resolved. No production source or workflow was changed.
+**Decision:** retain this source fork as the best current build reference, but do not copy its KGSL patch into production or switch the VOID Mesa source pin until the cache/coherency issues are resolved and the backend is validated on devices. No production source or workflow was changed.

@@ -73,7 +73,7 @@ python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
 
 ## Remaining gates
 
-The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. Its preliminary review found unresolved CPU/GPU cache synchronization, ignored coherent-cache flags, an unverified GPU timestamp source, and an unimplemented profiling parameter. See [KGSL-CODE-REVIEW.md](KGSL-CODE-REVIEW.md). It compiles, but no Android device runtime validation was found. Resolve those items and reproduce the build under VOID-owned CI before requesting changes to protected Gradle/workflow files.
+The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. Its preliminary review found unresolved imported-DMA-BUF CPU cache-coherency bracketing, ignored coherent-cache flags, a narrowed KGSL timestamp upper-bit compatibility concern, and an unimplemented profiling parameter. See [KGSL-CODE-REVIEW.md](KGSL-CODE-REVIEW.md). It compiles, but no Android device runtime validation was found. Resolve those items and reproduce the build under VOID-owned CI before requesting changes to protected Gradle/workflow files.
 
 No production workflow, Gradle file, renderer selection, CMake file, or `void-launcher` source was changed in this batch.
 
@@ -111,3 +111,14 @@ This pipeline is **candidate-only**. The build script was syntax-checked but not
 - The candidate packaging script completed end-to-end using the real external Mesa CI shared libraries staged into four test tarballs with locally generated build-info manifests. It validated the ABI-specific library matrix and generated a structurally valid reference AAR.
 - Reference AAR with full provenance: 24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`.
 - The test tarballs were assembled for packaging validation; they are **not outputs of the new VOID candidate build script**.
+
+
+## KGSL review refinement
+
+A second static pass refined the timestamp finding: the KGSL ALWAYSON counter with countable 0 is the intended 19.2 MHz RBBM timer, matching Turnip's KGSL implementation and Mesa's shared tick conversion. The remaining concern is that Turnip masks upper 32 bits due to older KGSL returning garbage there, while Gallium currently returns the full value. A blind 32-bit mask is not approved because absolute timestamp wraparound must be considered.
+
+The more concrete cache blockers are:
+- imported DMA-BUF mappings need a complete CPU access START/END coherency bracket; the current Freedreno BO backend interface has no matching CPU-fini callback, so a one-sided ioctl is not a safe fix;
+- Gallium KGSL allocations do not translate `FD_BO_CACHED_COHERENT` into KGSL writeback/coherency flags, unlike the explicit cache-mode handling in Turnip's KGSL allocation path.
+
+KGSL exposes both L2 cache synchronization and GPU-object sync UAPI calls, but these are not automatically substitutes for DMA-BUF CPU access bracketing. The revised review records the exact distinction and the required tests. No production code changed.
