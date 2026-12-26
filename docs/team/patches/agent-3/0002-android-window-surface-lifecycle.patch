@@ -34,7 +34,7 @@ diff --git a/src/android_window.c b/src/android_window.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_window.c
-@@ -0,0 +1,1554 @@
+@@ -0,0 +1,1570 @@
 +//========================================================================
 +// GLFW 3.4 - www.glfw.org
 +//------------------------------------------------------------------------
@@ -66,7 +66,8 @@ new file mode 100644
 +#include "android_egl_context_hook.h"
 +#include "android_input_queue.h"
 +
-+#include <stdlib.h>
+#include <stdlib.h>
++#include <stdatomic.h>
 +
 +#include <poll.h>
 +#include <stdio.h>
@@ -95,8 +96,8 @@ new file mode 100644
 +#define GLFW_ANDROID_EVENT_TYPE_MOUSE_SCROLL 5
 +#define GLFW_ANDROID_EVENT_TYPE_JOYSTICK_STATE 6
 +
-+#define FLAG_MOUSE_POS (1 >> 0)
-+#define FLAG_APP_FOCUS (1 >> 1)
++#define FLAG_MOUSE_POS (1u << 0)
++#define FLAG_APP_FOCUS (1u << 1)
 +
 +static _GLFWwindow *surfaceOwner = NULL;
 +static _Atomic GLFWbool surfaceDestroyed = true;
@@ -109,6 +110,7 @@ new file mode 100644
 +const char* clipboard_string = NULL;
 +jobject clipboard_string_ref = NULL;
 +
++static pthread_mutex_t mouse_pos_mutex;
 +static pthread_mutex_t nw_egl_mutex;
 +static pthread_cond_t nw_egl_cond;
 +static pthread_mutex_t nw_vulkan_mutex;
@@ -311,10 +313,15 @@ new file mode 100644
 +}
 +
 +static void push_flag_events() {
-+    if((update_flags & FLAG_MOUSE_POS) != 0) {
-+        _glfwInputCursorPos(surfaceOwner, _glfw.android.xcursor, _glfw.android.ycursor);
++    const uint32_t flags = atomic_exchange(&update_flags, 0);
++    if((flags & FLAG_MOUSE_POS) != 0) {
++        double x, y;
++        pthread_mutex_lock(&mouse_pos_mutex);
++        x = _glfw.android.xcursor;
++        y = _glfw.android.ycursor;
++        pthread_mutex_unlock(&mouse_pos_mutex);
++        _glfwInputCursorPos(surfaceOwner, x, y);
 +    }
-+    update_flags = 0;
 +}
 +
 +static inline void process_flag_bits() {
@@ -409,8 +416,11 @@ new file mode 100644
 +    if(pthread_mutex_init(&nw_vulkan_mutex, NULL) != 0) goto fail2;
 +    if(pthread_cond_init(&nw_vulkan_cond, NULL) != 0) goto fail3;
 +    if(!_input_queue_init(&input_queue)) goto fail4;
++    if(pthread_mutex_init(&mouse_pos_mutex, NULL) != 0) goto fail5;
 +    return GLFW_TRUE;
 +
++    fail5:
++    _input_queue_destroy(&input_queue, android_discard_event);
 +    fail4:
 +    pthread_cond_destroy(&nw_vulkan_cond);
 +    fail3:
@@ -423,6 +433,7 @@ new file mode 100644
 +}
 +
 +void android_destroy_window(void) {
++    pthread_mutex_destroy(&mouse_pos_mutex);
 +    pthread_mutex_destroy(&nw_egl_mutex);
 +    pthread_cond_destroy(&nw_egl_cond);
 +    pthread_mutex_destroy(&nw_vulkan_mutex);
@@ -906,10 +917,12 @@ new file mode 100644
 +
 +void _glfwGetCursorPosAndroid(_GLFWwindow* window, double* xpos, double* ypos)
 +{
++    pthread_mutex_lock(&mouse_pos_mutex);
 +    if (xpos)
 +        *xpos = _glfw.android.xcursor;
 +    if (ypos)
 +        *ypos = _glfw.android.ycursor;
++    pthread_mutex_unlock(&mouse_pos_mutex);
 +}
 +
 +void _glfwSetCursorPosAndroid(_GLFWwindow* window, double x, double y)
@@ -918,8 +931,10 @@ new file mode 100644
 +    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class,
 +                                        jni.method_receiveCursorPos,
 +                                        x, y);
++    pthread_mutex_lock(&mouse_pos_mutex);
 +    _glfw.android.xcursor = x;
 +    _glfw.android.ycursor = y;
++    pthread_mutex_unlock(&mouse_pos_mutex);
 +}
 +
 +void _glfwSetCursorModeAndroid(_GLFWwindow* window, int mode)
@@ -1474,8 +1489,10 @@ new file mode 100644
 +JNIEXPORT void JNICALL
 +Java_git_artdeell_dnbootstrap_glfw_GLFW_sendMousePosition0__DD(JNIEnv *env, jclass clazz,
 +                                                          jdouble v1, jdouble v2) {
++    pthread_mutex_lock(&mouse_pos_mutex);
 +    _glfw.android.xcursor = v1;
 +    _glfw.android.ycursor = v2;
++    pthread_mutex_unlock(&mouse_pos_mutex);
 +    update_flags |= FLAG_MOUSE_POS;
 +    _input_queue_wait_unlock(&input_queue);
 +}
