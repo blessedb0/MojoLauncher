@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,155 @@
+@@ -27,11 +27,155 @@
  
  #include "internal.h"
  
@@ -19,7 +19,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  #include <string.h>
  #include <mojoexec.h>
 +#include "void_glfw_loader_adapter.h"
-+#include "void_runtime_vulkan_config.h"
+ #include "void_runtime_vulkan_config.h"
 +
 +/* Existing renderer bootstrap state owned by MojoExec. */
 +extern bool egl_use_bypass;
@@ -167,11 +167,15 @@ diff --git a/src/android_init.c b/src/android_init.c
  //////////////////////////////////////////////////////////////////////////
  //////                       GLFW platform API                      //////
  //////////////////////////////////////////////////////////////////////////
-@@ -125,27 +229,85 @@ extern GLFWbool android_init_window(void);
+@@ -125,37 +229,88 @@ extern GLFWbool android_init_window(void);
  extern void android_destroy_window(void);
  extern void android_notify_init();
  
  void* _glfwLoadVulkanDriverAndroid(void) {
+-
+-    /* The system loader is selected only when no custom driver was requested. */
+-    if (!void_runtime_has_custom_vulkan_driver())
+-        return NULL;
 -
 -    return mojoexec_acq_vulkan_handle();
 +    void* module = NULL;
@@ -242,21 +246,25 @@ diff --git a/src/android_init.c b/src/android_init.c
  int _glfwInitAndroid(void)
  {
 -
-     _glfwPollMonitorsAndroid();
-     android_notify_init();
-+    if (!initializeVoidGraphicsLoader())
-+        return GLFW_FALSE;
-     return android_init_window();
+    _glfwPollMonitorsAndroid();
+    android_notify_init();
+    if (!initializeVoidGraphicsLoader())
+        return GLFW_FALSE;
+    if (!android_init_window()) {
+        terminateVoidGraphicsLoader();
+        return GLFW_FALSE;
+    }
+    return GLFW_TRUE;
  }
  
  void _glfwTerminateAndroid(void)
  {
-     android_destroy_window();
-     free(_glfw.null.clipboardString);
-     _glfwTerminateOSMesa();
-     _glfwTerminateEGL();
-+    terminateVoidGraphicsLoader();
- }
+    android_destroy_window();
+    free(_glfw.null.clipboardString);
+    _glfwTerminateOSMesa();
+    _glfwTerminateEGL();
+    terminateVoidGraphicsLoader();
+}
 diff --git a/src/egl_context.c b/src/egl_context.c
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
