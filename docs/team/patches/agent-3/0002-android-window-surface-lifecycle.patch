@@ -34,7 +34,7 @@ diff --git a/src/android_window.c b/src/android_window.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_window.c
-@@ -0,0 +1,1549 @@
+@@ -0,0 +1,1554 @@
 +//========================================================================
 +// GLFW 3.4 - www.glfw.org
 +//------------------------------------------------------------------------
@@ -299,6 +299,11 @@ new file mode 100644
 +    }
 +}
 +
++static void android_discard_event(input_event_t *event) {
++    if (event->type == GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS)
++        free(event->u.codepoints);
++}
++
 +static inline void android_send_event(input_event_t *ev) {
 +    if (!_input_queue_push(&input_queue, ev) &&
 +        ev->type == GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS)
@@ -422,7 +427,7 @@ new file mode 100644
 +    pthread_cond_destroy(&nw_egl_cond);
 +    pthread_mutex_destroy(&nw_vulkan_mutex);
 +    pthread_cond_destroy(&nw_vulkan_cond);
-+    _input_queue_destroy(&input_queue);
++    _input_queue_destroy(&input_queue, android_discard_event);
 +}
 +
 +static void android_reconfigure_context(const _GLFWctxconfig *ctxconfig, _GLFWctxconfig *target) {
