@@ -464,3 +464,96 @@ index 0000000..ec6807e
 +                return true;
 +            }
 +            return false;
++        }
++
++        private void expect(char expected) {
++            if (!consume(expected)) throw error("Expected '" + expected + "'");
++        }
++
++        private IllegalArgumentException error(String message) {
++            return invalid(message + " at character " + position);
++        }
++    }
++}
+diff --git a/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java
+new file mode 100644
+index 0000000..8b97e2a
+--- /dev/null
++++ b/app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java
+@@ -0,0 +1,204 @@
++package git.artdeell.voidlauncher.runtime;
++
++import org.junit.Test;
++
++import java.nio.charset.StandardCharsets;
++
++import static org.junit.Assert.assertEquals;
++import static org.junit.Assert.assertFalse;
++import static org.junit.Assert.assertNotNull;
++import static org.junit.Assert.assertNull;
++import static org.junit.Assert.assertTrue;
++import static org.junit.Assert.fail;
++
++public class VoidRuntimeManifestTest {
++    private static final String HASH_A = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
++    private static final String HASH_B = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
++
++    @Test
++    public void parsesValidManifestAndExposesImmutableMetadata() {
++        VoidRuntimeManifest manifest = VoidRuntimeManifest.parse(validManifest("arm64", 21, 42));
++
++        assertEquals(1, manifest.schemaVersion);
++        assertEquals(21, manifest.javaMajor);
++        assertEquals(42L, manifest.releaseSequence);
++        assertEquals("arm64", manifest.architecture);
++        assertEquals(2, manifest.artifacts.size());
++        assertEquals(8192L, manifest.getArtifact("universal.tar.xz").sizeBytes);
++        assertEquals(HASH_A, manifest.getArtifact("universal.tar.xz").sha256);
++        assertNotNull(manifest.getArtifact("bin-arm64.tar.xz"));
++        assertNull(manifest.getArtifact("bin-x86.tar.xz"));
++        try {
++            manifest.artifacts.clear();
++            fail("Manifest artifact map must be immutable");
++        } catch (UnsupportedOperationException expected) {
++            // Expected.
++        }
++    }
++
++    @Test
++    public void acceptsAllCurrentlyManagedMajorsAndArchitectureLabels() {
++        int[] majors = {17, 21, 25};
++        String[] architectures = {"arm64", "arm", "x86_64", "x86"};
++        for (int major : majors) {
++            for (String architecture : architectures) {
++                VoidRuntimeManifest manifest = VoidRuntimeManifest.parse(
++                        validManifest(architecture, major, 1));
++                assertEquals(major, manifest.javaMajor);
++                assertEquals(architecture, manifest.architecture);
++                assertNotNull(manifest.getArtifact("bin-" + architecture + ".tar.xz"));
++            }
++        }
++    }
++
++    @Test
++    public void parsesUtf8ByteInputAndNormalizesSha256Case() {
++        String json = validManifest("x86", 17, 3).replace(HASH_A, HASH_A.toUpperCase());
++        VoidRuntimeManifest manifest = VoidRuntimeManifest.parse(json.getBytes(StandardCharsets.UTF_8));
++        assertEquals(HASH_A, manifest.getArtifact("universal.tar.xz").sha256);
++    }
++
++    @Test
++    public void matchesObservedArchiveSizeAndDigestExactly() {
++        VoidRuntimeManifest manifest = VoidRuntimeManifest.parse(validManifest("arm", 25, 9));
++        assertTrue(manifest.matchesArtifact("universal.tar.xz", 8192, HASH_A));
++        assertTrue(manifest.matchesArtifact("universal.tar.xz", 8192, HASH_A.toUpperCase()));
++        assertFalse(manifest.matchesArtifact("universal.tar.xz", 8191, HASH_A));
++        assertFalse(manifest.matchesArtifact("universal.tar.xz", 8192, HASH_B));
++        assertFalse(manifest.matchesArtifact("unknown.tar.xz", 8192, HASH_A));
++        assertFalse(manifest.matchesArtifact("universal.tar.xz", 8192, "not-a-hash"));
++    }
++
++    @Test
++    public void rejectsNullEmptyAndOversizedDocuments() {
++        assertInvalid((String) null);
++        assertInvalid("");
++        assertInvalid(repeat(' ', 64 * 1024 + 1));
