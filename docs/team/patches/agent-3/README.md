@@ -69,11 +69,11 @@ Status: **expanded review series; clean Git application and Android build remain
 
 ### Current ordered series
 
-The first six patches remain the exact 37-file extraction from the preserved audit snapshot. A seventh, separate state-integration patch is now included:
+The six core patches still cover the exact 37 audited file paths. Thirty-four file sections remain byte-for-byte equivalent to the audit delta (ignoring Git index metadata); three sections were deliberately hardened after a source-level defect review: `src/android_window.c`, `src/android_input_queue.c`, and `src/android_input_queue.h`. A seventh, separate state-integration patch is also included:
 
 7. **0007-void-renderer-state-bridge.patch** — replaces GLFW-specific configure-time source rewrites with explicit patch hunks for VOID-owned display metadata, monitor identity, forced-GLES process configuration, EGL context/affinity behavior, the app-namespace GLES client handoff, optional successful-swap profiling, and custom-Vulkan fail-closed selection.
 
-Patch 0007 applies after 0001–0006, whose resulting source baseline is the audited fork snapshot 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6. It requires the existing VOID runtime headers and voidruntime target already present in the launcher tree. It is an upper-integration overlay, not a standalone upstream GLFW patch.
+Patch 0007 applies after 0001–0006, whose source baseline is fork-derived from audited revision 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6 with the three documented queue/window corrections. It requires the existing VOID runtime headers and voidruntime target already present in the launcher tree. It is an upper-integration overlay, not a standalone upstream GLFW patch.
 
 ### Round 2 implementation decisions
 
@@ -84,10 +84,12 @@ Patch 0007 applies after 0001–0006, whose resulting source baseline is the aud
 - android_init.c continues to use mojoexec_acq_egl_handle() for the EGL module handle and mojoexec_acq_vulkan_handle() for a configured custom Vulkan driver. The old helper patch that returned a GLES client handle from _glfwLoadEglAndroid() was intentionally not copied: an EGL loader handle and a GLES client handle are different modules and must not be interchanged.
 - vulkan.c checks the explicit VOID custom-driver selection before falling back to libvulkan.so. If a custom driver was requested but its MojoExec loader handle is unavailable, initialization returns failure instead of silently loading the system Vulkan loader. The system loader is used only when no custom driver was selected.
 - No private linker namespace implementation is added. Isolated EGL and custom Vulkan loading remain on MojoExec.
+- The Android event queue was rewritten from an atomic double-buffer with unprotected condition-variable notifications into a mutex-protected dynamically growing FIFO. Wait predicates are checked in loops under the same mutex as producer notifications; a persistent wake flag preserves non-event wakeups; callbacks execute outside the lock; pending owned payloads are discarded during queue teardown.
+- `android_window.c` now handles queue-allocation failure by freeing transferred Unicode payloads, frees pending Unicode payloads on window teardown, and allocates UTF-16 storage using `sizeof(*codepoints)` rather than pointer size.
 
 ### Agent 2 adapter review
 
-The raw-handle seam is **not accepted for implementation in this round**. Agent 2's current README/report publishes a provider contract but no implemented provider backend and no concrete exported GLFW adapter functions or configuration handoff. The provider returns an opaque wrapper while GLFW requires a borrowed native void pointer; Agent 2's proposal correctly says the adapter must retain wrappers through GLFW teardown, but it does not yet define the adapter ABI or lifecycle hook.
+The raw-handle seam is **rejected for implementation in this round**. The exact Agent 2 README revision reviewed describes provider ABI v1, mode enums, wrapper/native-handle ownership and externally serialized calls, but it does not publish a GLFW adapter header, exported adapter functions, a renderer/bootstrap configuration handoff or a GLFW teardown hook. The provider patch is still a dispatcher/contract with a host test double, not a real Android backend. A header lookup for the proposed `void_runtime_provider_glfw.h` returned 404. The general ownership concept is sound, but the current proposal is not an implementable bilateral ABI.
 
 Concrete request to Agent 2 before a provider patch can be accepted:
 
@@ -95,7 +97,7 @@ Concrete request to Agent 2 before a provider patch can be accepted:
 2. Define how renderer/bootstrap communicates APP_NAMESPACE versus ISOLATED_NAMESPACE for EGL and SYSTEM versus CUSTOM_DRIVER_ISOLATED for Vulkan before GLFW loader initialization.
 3. Provide a query or result that lets GLFW suppress its ordinary EGL soname loop when isolation was explicitly required and the isolated handle could not be acquired. The current generic EGL fallback can otherwise weaken an isolation request.
 4. Define the precise point after glfwTerminate/EGL/Vulkan teardown when the adapter releases wrappers and shuts down the provider. State the required calling thread/serialization rule.
-5. Supply host tests for wrapper retention, failure paths, release exactly once and shutdown ordering, plus a compile-visible header. Keep provider implementation files in Agent 2's ownership.
+5. Supply a compile-visible adapter header and host tests for wrapper retention, failure paths, release exactly once and shutdown ordering. Keep provider implementation files in Agent 2's ownership.
 
 Accordingly, no provider-adapter patch has been created. The state bridge above is not a provider adapter. A future provider patch must be separately named and jointly reviewed; do not infer acceptance from the existence of the state bridge.
 
@@ -109,9 +111,10 @@ The unrelated MojoExec patch and MojoExec source integration are outside this ag
 
 Added under this directory:
 
-- tools/verify_patch_series.py — checks exact base metadata, unified-diff hunk counts, safe/unique paths, exact core-six coverage against the audit snapshot, and required state-bridge markers. Includes parser self-tests.
-- tools/verify_android_sources.py — static regression assertions for Android platform registration, surface ownership/lifecycle hooks, input queue wakeups, JNI surface/keyboard/clipboard/cursor/gamepad bridge, EGL/Vulkan integration, VOID display metadata and custom-Vulkan fail-closed ordering.
-- tools/validate-series.sh — clones or copies a local GLFW Git checkout, checks out the exact upstream base, runs git apply --check and applies patches 0001–0007 in order, runs source checks and git diff --check, then reverses the patches in reverse order to verify restoration. If an NDK is configured, it invokes the isolated compile fixture.
+- tools/verify_patch_series.py — checks exact base metadata, unified-diff hunk counts, safe/unique paths, exact core-six path coverage, 34 unchanged diff bodies against the audit snapshot, the three expected queue/window reworks, and required state-bridge markers. Includes malformed-hunk and binary-patch parser self-tests.
+- tools/verify_android_sources.py — static assertions for Android platform registration, surface ownership/lifecycle hooks, JNI surface/keyboard/clipboard/cursor/gamepad bridge, EGL/Vulkan integration, VOID display metadata, custom-Vulkan fail-closed ordering, and the queue's mutex/wait/wake/callback/destructor ordering.
+- tools/validate-series.sh — syntax-checks the shell/Python tools, clones or copies a local GLFW Git checkout, checks out the exact upstream base, runs git apply --check and applies patches 0001–0007 in order, runs static checks plus the host queue concurrency tests and git diff --check, then reverses the patches in reverse order to verify restoration. If an NDK is configured, it invokes the isolated compile fixture.
+- tests/android_input_queue_test.c and tools/test_android_input_queue.sh — host tests for FIFO order, growth beyond 512 events, concurrent producers, producer wakeups, eventless wakeups, timed waits and pending payload cleanup.
 - fixture/ and tools/build-android-fixture.sh — a CMake Android fixture with explicit MojoExec/VOID runtime link stubs. These stubs exist only to compile the GLFW translation units when the protected app-level build is unavailable; they do not validate loader behavior, linker namespaces, renderer startup or runtime ownership.
 
 Run from the VOID repository root:
@@ -133,16 +136,16 @@ A local GLFW checkout can be supplied with GLFW_SOURCE_DIR=/path/to/glfw. The so
 ### Round 2 evidence actually obtained
 
 - The six core patches were parsed: 37 file sections, no hunk-count mismatch, no duplicate path, no missing path.
-- The six patches' 37 diff sections match the preserved audit snapshot exactly after removing Git index metadata; no section body mismatch was found.
+- The six core patches contain 37 file sections and 52 hunks. After the correctness hardening, 34/37 diff sections still match the preserved audit snapshot exactly after removing Git index metadata; the three documented window/queue sections intentionally differ.
 - Patch 0007 was replayed with a unified-diff context checker against the raw GLFW fork files at exact commit 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6: 14 hunks across five files matched their old context, and all post-transform source assertions passed. This was a source-level patch replay, **not** git apply.
-- The exact void-launcher HEAD was rechecked as 3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1; no application-branch file was changed.
+- The source branch HEAD at the completion directive was rechecked as `e843656a37013b0ec4d011f7cd6658747a1db025`; its GLFW gitlink remains `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`. No application-branch file was changed.
 - The local environment has CMake 3.31.6, Ninja and Clang 17. It has no configured Android NDK (ANDROID_NDK_HOME and ANDROID_NDK_ROOT are unset).
 - A direct git ls-remote https://github.com/glfw/glfw.git attempt failed because the execution environment could not resolve github.com. No clean upstream checkout was created here.
 
 ### Not run — do not interpret as passed
 
 - git apply --check or actual Git application/reverse application of patches 0001–0007.
-- The committed Python validator/self-tests against the repository checkout.
+- The full committed Python validator against a complete patch directory; the parser self-test suite was run separately because this execution container has no local checkout of the coordination branch.
 - git diff --check on an applied tree.
 - CMake configure, Android NDK compile, ABI build, JNI Gradle build, APK, renderer startup or device regression.
 - Any EGL isolated-namespace, Vulkan custom-driver, surface lifecycle, touch/IME, clipboard or gamepad runtime test.
@@ -151,3 +154,29 @@ The clean-base workflow and compile fixture are committed for reproducible execu
 
 
 Per-file/per-hunk retained, changed and intentionally omitted behavior is listed in [FILE-ACCOUNTING.md](FILE-ACCOUNTING.md).
+
+ 
+### Queue regression test commands and results
+
+The queue source/header and host test were compiled in a temporary workspace using the published contents:
+
+~~~sh
+cc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic \
+  -pthread -I/tmp/agent3-round2 \
+  /tmp/agent3-round2/android_input_queue.c \
+  /tmp/agent3-round2/android_input_queue_test.c \
+  -o /tmp/agent3-round2/queue-test
+/tmp/agent3-round2/queue-test
+~~~
+
+Result: android_input_queue_test: 6 tests passed.
+
+The same six tests passed with GCC AddressSanitizer + UndefinedBehaviorSanitizer (-fsanitize=address,undefined, ASAN_OPTIONS=detect_leaks=1), GCC ThreadSanitizer (-fsanitize=thread, TSAN_OPTIONS=halt_on_error=1), and Clang 17 with -Wall -Wextra -Werror -pedantic. The unsanitized GCC binary also passed 100 consecutive stress iterations.
+
+These are host tests of the queue implementation. They do not validate JNI scheduling, Android lifecycle or device behavior.
+
+### Additional current limitations
+
+- The parser self-test suite now has seven tests. The full series validator could not be completed in this environment because the GitHub connector does not materialize repository files into the local container; the temporary workspace therefore did not contain the seven patch files and audit snapshot needed by verify_series.
+- A real clone of the exact GLFW upstream commit was attempted and failed with DNS resolution error: Could not resolve host: github.com (git exit 128). No git apply --check, sequential apply, reverse apply or applied-tree git diff --check is claimed.
+- ANDROID_NDK_HOME and ANDROID_NDK_ROOT are empty; the Android NDK fixture and ABI builds were not run.
