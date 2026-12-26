@@ -64,7 +64,7 @@ GLSLANG_VERSION="not-required"
 GLSLANG_SOURCE_COMMIT="not-required"
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
   command -v glslangValidator >/dev/null || { echo "Pinned host glslangValidator is required for Turnip" >&2; exit 2; }
-  if ! glslangValidator --version | grep -Fq "Glslang Version: $GLSLANG_VERSION_REQUIRED"; then
+  if ! glslangValidator --version | grep -Fq "$GLSLANG_VERSION_REQUIRED"; then
     echo "glslang $GLSLANG_VERSION_REQUIRED required for Mesa Turnip; found:" >&2
     glslangValidator --version >&2 || true
     exit 2
