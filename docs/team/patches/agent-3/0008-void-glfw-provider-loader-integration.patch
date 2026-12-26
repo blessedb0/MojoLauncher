@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,154 @@
+@@ -27,10 +27,158 @@
  
  #include "internal.h"
  
@@ -20,6 +20,10 @@ diff --git a/src/android_init.c b/src/android_init.c
  #include <mojoexec.h>
 +#include "void_glfw_loader_adapter.h"
 +#include "void_runtime_vulkan_config.h"
++
++/* Existing renderer bootstrap state owned by MojoExec. */
++extern bool egl_use_bypass;
++extern char* native_egl_path;
 +
 +/* Existing renderer bootstrap state owned by MojoExec. */
 +extern bool egl_use_bypass;
