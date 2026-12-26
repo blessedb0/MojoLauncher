@@ -26,7 +26,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.instances.ui.VoidDeleteConfirmDialogFragment;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.voidlauncher.files.ui.VoidFileSelectorFragment;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
@@ -127,7 +127,8 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
             mSharedDataCheckbox.setText(text);
         });
 
-        Instance selectedInstance = Instances.loadSelectedInstance();
+        Instance selectedInstance = ((VoidApplication) requireContext().getApplicationContext())
+                .getInstanceRepository().loadSelectedInstance();
         Context context = view.getContext();
         if (selectedInstance == null) {
             Toast.makeText(context, R.string.no_instance, Toast.LENGTH_LONG).show();
@@ -216,7 +217,8 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
 
         try {
             if (!newName.isEmpty() && !newName.equals(mInstance.name))
-                Instances.renameInstanceDirectory(mInstance, newName);
+                ((VoidApplication) requireContext().getApplicationContext())
+                        .getInstanceRepository().renameInstanceDirectory(mInstance, newName);
             mInstance.name = newName;
             mInstance.write();
         } catch (Exception e) {

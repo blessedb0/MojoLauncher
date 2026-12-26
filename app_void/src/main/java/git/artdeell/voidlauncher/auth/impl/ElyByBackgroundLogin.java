@@ -11,7 +11,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.voidlauncher.auth.BackgroundLogin;
-import git.artdeell.voidlauncher.auth.accounts.Accounts;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.voidlauncher.auth.listener.LoginListener;
 import git.artdeell.voidlauncher.auth.model.OAuthTokenResponse;
@@ -71,7 +71,7 @@ public class ElyByBackgroundLogin implements BackgroundLogin {
     @Override
     public void createAccount(@NonNull LoginListener loginListener, String authorizationResult) {
         acquireAccountDetails(loginListener, () -> {
-            Account account = Accounts.create(this::fillAccount);
+            Account account = VoidApplication.getInstance().getAccountRepository().create(this::fillAccount);
             Tools.runOnUiThread(() -> loginListener.onLoginDone(account));
             return null;
         }, authorizationResult, false);

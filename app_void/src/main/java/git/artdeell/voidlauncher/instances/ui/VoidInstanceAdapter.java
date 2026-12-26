@@ -12,7 +12,7 @@ import androidx.core.graphics.ColorUtils;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 
 
 import git.artdeell.mojo.Tools;
@@ -23,7 +23,7 @@ import fr.spse.extended_view.ExtendedTextView;
  * Adapter for listing launcher profiles in a Spinner
  */
 public class VoidInstanceAdapter extends BaseAdapter {
-    private Instances mInstances;
+    private VoidInstanceRepository.DisplaySnapshot mInstances;
     private int mSelectionIndex;
     private final VoidInstanceAdapterExtra[] mExtraEntires;
 
@@ -124,7 +124,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
         mSelectionIndex = index;
     }
 
-    public void applyInstances(Instances instances) {
+    public void applyInstances(VoidInstanceRepository.DisplaySnapshot instances) {
         mInstances = instances;
         mSelectionIndex = instances.selectedIndex;
         notifyDataSetChanged();

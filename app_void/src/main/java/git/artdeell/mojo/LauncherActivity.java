@@ -25,7 +25,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.kdt.mcgui.ProgressLayout;
 
-import git.artdeell.voidlauncher.auth.accounts.Accounts;
+import git.artdeell.voidlauncher.auth.accounts.Account;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
@@ -34,12 +34,13 @@ import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 import git.artdeell.voidlauncher.ui.auth.MicrosoftLoginFragment;
 import git.artdeell.voidlauncher.ui.auth.SelectAuthFragment;
 import git.artdeell.voidlauncher.ui.auth.VoidAccountSpinner;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.voidlauncher.controls.ui.VoidCustomControlsActivity;
 import git.artdeell.voidlauncher.ui.auth.VoidAuthenticationHost;
 import git.artdeell.voidlauncher.auth.AuthType;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceInstaller;
-import git.artdeell.mojo.instances.Instances;
+
 import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
@@ -101,7 +102,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
     private void launchSelectedInstance() {
         if(!ProgressLayout.ensureNoOngoingTasks(this)) return;
 
-        Instance selectedInstance = Instances.loadSelectedInstance();
+        Instance selectedInstance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
 
         if(selectedInstance == null) {
             Toast.makeText(this, R.string.no_instance, Toast.LENGTH_LONG).show();
@@ -118,7 +119,7 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
             return;
         }
 
-        if(Accounts.getCurrent() == null){
+        if(VoidApplication.getInstance().getAccountRepository().getCurrent() == null){
             Toast.makeText(this, R.string.no_saved_accounts, Toast.LENGTH_LONG).show();
             onAuthenticationMethodRequested();
             return;

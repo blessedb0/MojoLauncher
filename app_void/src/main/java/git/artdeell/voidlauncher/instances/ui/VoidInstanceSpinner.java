@@ -27,7 +27,7 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
 import git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment;
 import git.artdeell.mojo.instances.DisplayInstance;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.instances.data.VoidInstanceRepository;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceAdapter;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceAdapterExtra;
 
@@ -60,6 +60,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
     private Object mPopupAnimation;
     private int mSelectedIndex;
 
+    private VoidInstanceRepository mInstanceRepository;
     private final VoidInstanceAdapter mProfileAdapter = new VoidInstanceAdapter(new VoidInstanceAdapterExtra[]{
             new VoidInstanceAdapterExtra(VERSION_SPINNER_PROFILE_CREATE,
                     R.string.create_instance,
@@ -70,7 +71,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
     /** Set the selection AND saves it as a shared preference */
     public void setProfileSelection(int position){
         setSelection(position);
-        Instances.setSelectedInstance((DisplayInstance) mProfileAdapter.getItem(position));
+        mInstanceRepository.setSelectedInstance((DisplayInstance) mProfileAdapter.getItem(position));
     }
 
     public void setSelection(int position){
@@ -89,7 +90,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
         }
     }
 
-    private void applyInstances(Instances instances) {
+    private void applyInstances(VoidInstanceRepository.DisplaySnapshot instances) {
         mProfileAdapter.applyInstances(instances);
         setSelection(instances.selectedIndex);
     }
@@ -98,7 +99,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
     public void reloadProfiles() {
         VoidApplication.sExecutorService.execute(()->{
             try {
-                final Instances instances = Instances.loadDisplay();
+                final VoidInstanceRepository.DisplaySnapshot instances = mInstanceRepository.loadDisplay();
                 Tools.runOnUiThread(()->applyInstances(instances));
             } catch (final IOException e) {
                 Tools.runOnUiThread(()->Tools.showError(getContext(), e));
@@ -108,6 +109,7 @@ public class VoidInstanceSpinner extends ExtendedTextView {
 
     /** Initialize various behaviors */
     private void init(){
+        mInstanceRepository = ((VoidApplication) getContext().getApplicationContext()).getInstanceRepository();
         // Setup various attributes
         setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._12ssp));
         setGravity(Gravity.CENTER_VERTICAL);

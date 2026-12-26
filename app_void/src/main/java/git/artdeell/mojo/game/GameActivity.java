@@ -51,7 +51,7 @@ import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
 import git.artdeell.mojo.Tools;
-import git.artdeell.voidlauncher.auth.accounts.Accounts;
+
 import git.artdeell.mojo.input.ControlButtonMenuListener;
 import git.artdeell.mojo.input.ControlData;
 import git.artdeell.mojo.input.ControlDrawerData;
@@ -63,7 +63,7 @@ import git.artdeell.mojo.input.keyboard.TouchCharInput;
 import git.artdeell.mojo.input.mouse.GyroControl;
 import git.artdeell.mojo.input.mouse.HotbarView;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
+
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
@@ -74,6 +74,7 @@ import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.voidlauncher.auth.accounts.Account;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.utils.jre.GameRunner;
 
 import java.io.File;
@@ -117,8 +118,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        instance = Instances.loadSelectedInstance();
-        account = Accounts.getCurrent();
+        instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
+        account = VoidApplication.getInstance().getAccountRepository().getCurrent();
         if(instance == null) {
             Toast.makeText(this, R.string.instance_dir_missing, Toast.LENGTH_LONG).show();
             finish();
