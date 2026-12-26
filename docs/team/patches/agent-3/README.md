@@ -86,6 +86,7 @@ Patch 0007 applies after 0001–0006, whose source baseline is fork-derived from
 - No private linker namespace implementation is added. Isolated EGL and custom Vulkan loading remain on MojoExec.
 - The Android event queue was rewritten from an atomic double-buffer with unprotected condition-variable notifications into a mutex-protected dynamically growing FIFO. Wait predicates are checked in loops under the same mutex as producer notifications; a persistent wake flag preserves non-event wakeups; callbacks execute outside the lock; pending owned payloads are discarded during queue teardown.
 - `android_window.c` now handles queue-allocation failure by freeing transferred Unicode payloads, frees pending Unicode payloads on window teardown, and allocates UTF-16 storage using `sizeof(*codepoints)` rather than pointer size.
+- Android cursor coordinates are protected by a dedicated mutex across JNI updates and GLFW reads/writes. `push_flag_events` consumes update flags with `atomic_exchange`, preventing a producer update from being erased by a later unconditional zero-store. The flag masks now use left shifts; the inherited `FLAG_APP_FOCUS` right-shift expression evaluated to zero.
 
 ### Agent 2 adapter review
 
