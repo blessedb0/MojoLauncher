@@ -91,13 +91,15 @@ All three runs exited 0 and printed:
 - `test_provider_backend: real-loader, path-policy, fail-closed and lifecycle tests passed`
 - `test_missing_vulkan: missing system loader fails without handle or fallback`
 
+The missing-loader test uses a link-time `dlopen` wrapper for `libvulkan.so`, so the failure case is deterministic even on hosts with a Vulkan loader installed. EGL path tests include malformed, traversal and over-limit input.
+
 CMake fixture:
 
 ```sh
 cmake -S app_void/src/test/native/voidruntime_backend \
-  -B /tmp/agent2-split-series-verify/build-cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build /tmp/agent2-split-series-verify/build-cmake --parallel
-ctest --test-dir /tmp/agent2-split-series-verify/build-cmake --output-on-failure
+  -B /tmp/agent2-split-series-verify/build-cmake2 -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build /tmp/agent2-split-series-verify/build-cmake2 --parallel
+ctest --test-dir /tmp/agent2-split-series-verify/build-cmake2 --output-on-failure
 ```
 
 Result: configure/build succeeded; CTest 2/2 passed.
