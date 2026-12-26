@@ -1,5 +1,8 @@
 package git.artdeell.voidlauncher.game.ui;
 
+import git.artdeell.mojo.game.GameCursorView;
+import git.artdeell.mojo.game.GameView;
+
 
 import static git.artdeell.mojo.Tools.dialogForceClose;
 import static git.artdeell.mojo.game.platform.Platform.PLATFORM;
