@@ -39,6 +39,8 @@ public class VoidHttpDownloaderTest {
         try (LocalHttpServer server = new LocalHttpServer(body)) {
             File root = Files.createTempDirectory("void-http-download").toFile();
             File target = new File(root, "nested/archive.bin");
+            Files.createDirectories(target.getParentFile().toPath());
+            Files.write(target.toPath(), "previous-valid-file".getBytes(StandardCharsets.UTF_8));
             final int[] current = {-1};
             final int[] maximum = {-1};
             VoidDownloadFeedback feedback = (downloaded, total) -> {
@@ -53,7 +55,80 @@ public class VoidHttpDownloaderTest {
             assertEquals(body.length, maximum[0]);
             assertEquals("runtime-artifact",
                     new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+            assertNoTemporaryDownloads(target.getParentFile());
         }
+    }
+
+    @Test
+    public void failedFileDownloadPreservesExistingDestination() throws Exception {
+        File root = Files.createTempDirectory("void-http-preserve").toFile();
+        File target = new File(root, "archive.bin");
+        Files.write(target.toPath(), "known-good".getBytes(StandardCharsets.UTF_8));
+
+        try (LocalHttpServer server = new LocalHttpServer("server-error".getBytes(StandardCharsets.UTF_8), 503)) {
+            try {
+                VoidHttpDownloader.downloadFile(server.url(), target);
+                fail("HTTP error must fail the download");
+            } catch (IOException expected) {
+                assertTrue(expected.getCause() != null);
+                assertTrue(expected.getCause().getMessage().contains("HTTP 503"));
+            }
+            server.await();
+        }
+
+        assertEquals("known-good",
+                new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertNoTemporaryDownloads(root);
+    }
+
+    @Test
+    public void failedMonitoredDownloadPreservesExistingDestination() throws Exception {
+        File root = Files.createTempDirectory("void-http-monitored-preserve").toFile();
+        File target = new File(root, "runtime.tar.xz");
+        Files.write(target.toPath(), "installed-runtime".getBytes(StandardCharsets.UTF_8));
+
+        try (LocalHttpServer server = new LocalHttpServer("unavailable".getBytes(StandardCharsets.UTF_8), 503)) {
+            try {
+                VoidHttpDownloader.downloadFileMonitored(server.url(), target, null,
+                        (current, maximum) -> { });
+                fail("HTTP error must fail the monitored download");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("HTTP 503"));
+            }
+            server.await();
+        }
+
+        assertEquals("installed-runtime",
+                new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertNoTemporaryDownloads(root);
+    }
+
+    private static void assertNoTemporaryDownloads(File directory) {
+        File[] leftovers = directory.listFiles((dir, name) ->
+                name.startsWith(".void-download-"));
+        assertTrue("Temporary download files should be removed", leftovers == null || leftovers.length == 0);
+    }
+
+    @Test
+    public void truncatedTransferDoesNotReplaceExistingDestination() throws Exception {
+        File root = Files.createTempDirectory("void-http-truncated").toFile();
+        File target = new File(root, "runtime.tar.xz");
+        Files.write(target.toPath(), "complete-runtime".getBytes(StandardCharsets.UTF_8));
+
+        try (LocalHttpServer server = new LocalHttpServer(
+                "partial-bytes".getBytes(StandardCharsets.UTF_8), 200, 128)) {
+            try {
+                VoidHttpDownloader.downloadFile(server.url(), target);
+                fail("A truncated HTTP response must fail");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("Unable to download"));
+            }
+            server.await();
+        }
+
+        assertEquals("complete-runtime",
+                new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertNoTemporaryDownloads(root);
     }
 
     @Test
@@ -80,12 +155,24 @@ public class VoidHttpDownloaderTest {
     private static final class LocalHttpServer implements AutoCloseable {
         private final ServerSocket server;
         private final byte[] body;
+        private final int statusCode;
+        private final int declaredLength;
         private final Thread thread;
         final AtomicReference<String> requestLine = new AtomicReference<>();
         final AtomicReference<Throwable> failure = new AtomicReference<>();
 
         LocalHttpServer(byte[] body) throws IOException {
+            this(body, 200);
+        }
+
+        LocalHttpServer(byte[] body, int statusCode) throws IOException {
+            this(body, statusCode, body.length);
+        }
+
+        LocalHttpServer(byte[] body, int statusCode, int declaredLength) throws IOException {
             this.body = body;
+            this.statusCode = statusCode;
+            this.declaredLength = declaredLength;
             server = new ServerSocket(0);
             thread = new Thread(() -> {
                 try (Socket socket = server.accept()) {
@@ -99,8 +186,9 @@ public class VoidHttpDownloaderTest {
                     }
 
                     OutputStream output = socket.getOutputStream();
-                    String headers = "HTTP/1.1 200 OK\r\n"
-                            + "Content-Length: " + this.body.length + "\r\n"
+                    String reason = this.statusCode == 200 ? "OK" : "Service Unavailable";
+                    String headers = "HTTP/1.1 " + this.statusCode + " " + reason + "\r\n"
+                            + "Content-Length: " + this.declaredLength + "\r\n"
                             + "Connection: close\r\n\r\n";
                     output.write(headers.getBytes(StandardCharsets.ISO_8859_1));
                     output.write(this.body);

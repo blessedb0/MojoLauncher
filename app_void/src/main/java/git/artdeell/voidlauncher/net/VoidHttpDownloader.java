@@ -94,10 +94,23 @@ public final class VoidHttpDownloader {
         }
     }
 
+    /**
+     * Download to a sibling temporary file and publish only after the complete response succeeds.
+     * A failed transfer must never truncate a previously valid runtime or asset.
+     */
     public static void downloadFile(String address, File outputFile) throws IOException {
-        ensureParentDirectory(outputFile);
-        try (FileOutputStream output = new FileOutputStream(outputFile)) {
-            download(address, output);
+        File temporaryFile = createTemporarySibling(outputFile);
+        try {
+            try (FileOutputStream output = new FileOutputStream(temporaryFile)) {
+                download(address, output);
+                output.flush();
+                output.getFD().sync();
+            }
+            publishTemporaryFile(temporaryFile, outputFile);
+        } finally {
+            if (temporaryFile.exists() && !temporaryFile.delete()) {
+                temporaryFile.deleteOnExit();
+            }
         }
     }
 
@@ -115,7 +128,7 @@ public final class VoidHttpDownloader {
                                                       VoidDownloadFeedback feedback,
                                                       boolean httpsOnly) throws IOException {
         if (feedback == null) throw new IllegalArgumentException("Download feedback is required");
-        ensureParentDirectory(outputFile);
+        File temporaryFile = createTemporarySibling(outputFile);
 
         HttpURLConnection connection = null;
         try {
@@ -131,7 +144,7 @@ public final class VoidHttpDownloader {
             byte[] transferBuffer = buffer == null || buffer.length == 0
                     ? new byte[BUFFER_SIZE] : buffer;
             try (InputStream input = connection.getInputStream();
-                 FileOutputStream output = new FileOutputStream(outputFile)) {
+                 FileOutputStream output = new FileOutputStream(temporaryFile)) {
                 int count;
                 long total = 0;
                 while ((count = input.read(transferBuffer)) != -1) {
@@ -150,8 +163,12 @@ public final class VoidHttpDownloader {
                 output.flush();
                 output.getFD().sync();
             }
+            publishTemporaryFile(temporaryFile, outputFile);
         } finally {
             if (connection != null) connection.disconnect();
+            if (temporaryFile.exists() && !temporaryFile.delete()) {
+                temporaryFile.deleteOnExit();
+            }
         }
     }
 
@@ -233,6 +250,50 @@ public final class VoidHttpDownloader {
         } catch (NumberFormatException ignored) {
             return -1L;
         }
+    }
+
+    private static File createTemporarySibling(File destination) throws IOException {
+        if (destination == null) throw new IOException("Download destination is missing");
+        File absolute = destination.getAbsoluteFile();
+        if (absolute.isDirectory()) throw new IOException("Download destination is a directory");
+        File parent = absolute.getParentFile();
+        if (parent == null) throw new IOException("Download destination has no parent directory");
+        ensureParentDirectory(absolute);
+        return File.createTempFile(".void-download-", ".part", parent);
+    }
+
+    /**
+     * Rename within the destination directory so the completed file is published in one
+     * filesystem operation. If the platform refuses replacement, retain a backup and restore
+     * it if publishing the new file fails.
+     */
+    private static void publishTemporaryFile(File temporaryFile, File destination) throws IOException {
+        File absolute = destination.getAbsoluteFile();
+        if (temporaryFile.renameTo(absolute)) return;
+
+        File parent = absolute.getParentFile();
+        File backup = null;
+        if (absolute.exists()) {
+            backup = File.createTempFile(".void-download-backup-", ".bak", parent);
+            if (!backup.delete()) {
+                throw new IOException("Unable to prepare download destination backup");
+            }
+            if (!absolute.renameTo(backup)) {
+                backup.delete();
+                throw new IOException("Unable to preserve the existing download destination");
+            }
+        }
+
+        if (!temporaryFile.renameTo(absolute)) {
+            if (backup != null && !backup.renameTo(absolute)) {
+                throw new IOException("Unable to publish downloaded file or restore previous destination; backup: "
+                        + backup.getAbsolutePath());
+            }
+            throw new IOException("Unable to publish completed download to "
+                    + absolute.getAbsolutePath());
+        }
+
+        if (backup != null && backup.exists() && !backup.delete()) backup.deleteOnExit();
     }
 
     private static void ensureParentDirectory(File file) throws IOException {
