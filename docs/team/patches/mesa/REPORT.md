@@ -123,3 +123,13 @@ All changed files remain isolated to `docs/team/patches/mesa/` on `void-team-coo
 ### Remaining hard blocker
 
 The exact old source/build repository and `mojo/26.3` branch remain unavailable. The only public similarly named fork is a packager-only repository with synthetic artifacts. The exact old Mesa source revision, patches, package inputs, NDK and Meson options cannot be reconstructed from the packager scripts alone. A VOID source build still requires a pinned official Mesa revision and a proven combined EGL + Zink/Gallium + Turnip configuration, followed by ABI, packaging and Android runtime validation.
+
+
+## Additional packaging batch — paths and intent
+
+The next isolated deliverable adds a deterministic AAR assembler and host tests, without touching Gradle or the Android workflow:
+
+- `docs/team/patches/mesa/tools/package_mesa_aar.py`: package explicitly selected per-ABI ELF libraries, require license files and a machine-readable build-provenance manifest, validate ELF/ABI compatibility, and produce normalized ZIP timestamps/order/permissions for reproducible AAR bytes.
+- `docs/team/patches/mesa/tools/test_package_mesa_aar.py`: test deterministic output, required ABI/library enforcement, ELF architecture rejection, license/provenance requirements, and generated AAR structure.
+
+These files are confined to the Mesa workstream patch directory on `void-team-coordination`. No production dependency, renderer selection, or build workflow will be changed.
