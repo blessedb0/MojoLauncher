@@ -23,7 +23,7 @@ trap cleanup EXIT
 python3 "$SCRIPT_DIR/verify_patch_series.py" --patch-dir "$PATCH_DIR" --self-test
 
 if [[ -n "\${GLFW_SOURCE_DIR:-}" ]]; then
-  if [[ ! -d "$GLFW_SOURCE_DIR/.git" ]]; then
+  if [[ ! -e "$GLFW_SOURCE_DIR/.git" ]]; then
     echo "ERROR: GLFW_SOURCE_DIR must be a Git checkout" >&2
     exit 2
   fi
