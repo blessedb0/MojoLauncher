@@ -182,3 +182,38 @@ These are host tests of the queue implementation. They do not validate JNI sched
 - The parser self-test suite now has seven tests. The full series validator could not be completed in this environment because the GitHub connector does not materialize repository files into the local container; the temporary workspace therefore did not contain the seven patch files and audit snapshot needed by verify_series.
 - A real clone of the exact GLFW upstream commit was attempted and failed with DNS resolution error: Could not resolve host: github.com (git exit 128). No git apply --check, sequential apply, reverse apply or applied-tree git diff --check is claimed.
 - ANDROID_NDK_HOME and ANDROID_NDK_ROOT are empty; the Android NDK fixture and ABI builds were not run.
+
+
+---
+
+## Round 3 — provider adapter accepted and GLFW integration delivered (2026-12-26)
+
+The owner approved the integration boundary after Agent 2 published the concrete adapter ABI and implementation. The GLFW-owned integration is delivered as two separate patches because they target different Git roots:
+
+1. **\`0008-void-glfw-provider-loader-integration.patch\`** — apply inside the GLFW submodule, after Agent 3 patches 0001–0007 and Agent 2 adapter files are present in the parent tree. It:
+   - initializes/configures the adapter from Android platform initialization before any GLFW EGL/Vulkan loader acquisition;
+   - uses the provider lease API for app-namespace EGL and system Vulkan;
+   - stores the opaque lease token separately from GLFW's borrowed raw module pointer;
+   - releases provider leases from \`_glfwTerminateEGL\` and \`_glfwTerminateVulkan\`, never passing provider-owned pointers to GLFW's ordinary module-free path;
+   - shuts down/destroys the adapter only after Vulkan and EGL termination;
+   - prevents generic EGL soname fallback and Vulkan system fallback after a selected loader acquisition fails;
+   - preserves existing MojoExec paths for explicitly isolated EGL (\`egl_use_bypass\`) and configured custom isolated Vulkan drivers, with their ordinary module release path.
+2. **\`0009-void-runtime-provider-build-wiring.patch\`** — apply from the VoidLauncher repository root after Agent 2 patches 0001, 0002a–0002c and 0003a–0003c have added provider/backend/adapter source files. It adds those three implementation files to the existing \`voidruntime\` target and links \`dl\`.
+
+### Mode selection and ownership
+
+- EGL app-namespace mode uses the renderer's existing \`native_egl_path\` snapshot. When the renderer explicitly selected isolated EGL through MojoExec's \`egl_use_bypass\`, GLFW retains that legacy path; failure does not fall back to app namespace or generic soname probing.
+- Vulkan uses the provider's system loader only when no custom driver is configured. A configured custom isolated driver remains on MojoExec; if it fails, GLFW does not load system \`libvulkan.so\`.
+- The adapter owns provider wrapper handles and their release callbacks. GLFW retains only raw borrowed module pointers and one opaque lease token per provider acquisition.
+- Shutdown order is: renderer/window teardown, GLFW Vulkan loader release, Android/EGL teardown and EGL lease release, then adapter/provider shutdown and destruction.
+- Agent 3 does not alter Agent 2 provider/adapter source or Java Runtime.
+
+### Required application order
+
+1. Apply Agent 2 provider contract/backend/adapter patches to the repository root in their documented order.
+2. Apply Agent 3 patches 0001–0007 to a clean GLFW checkout at the documented fork-derived base.
+3. Apply \`0008-void-glfw-provider-loader-integration.patch\` from inside that GLFW checkout.
+4. Apply \`0009-void-runtime-provider-build-wiring.patch\` from the VoidLauncher repository root.
+5. Configure/build the Android native target and run the Agent 2 adapter host tests plus the GLFW loader/lifecycle tests.
+
+The two new patches are review artifacts on \`void-team-coordination\`; they have **not** been applied to a local clean checkout, compiled with the Android NDK, packaged into an APK or exercised on a device in this environment. Do not merge them into \`void-launcher\` or claim runtime validation until those gates pass.
