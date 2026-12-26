@@ -33,10 +33,11 @@ git -C "$GLFW" apply --check "$PATCHES/glfw-void-gles-client-loader.patch"
 echo "Applying existing VOID GLES client patch"
 git -C "$GLFW" apply "$PATCHES/glfw-void-gles-client-loader.patch"
 
-echo "Checking VOID provider patch"
-git -C "$GLFW" apply --check "$PATCHES/glfw-void-provider-loader.patch"
-echo "Applying VOID provider patch"
-git -C "$GLFW" apply "$PATCHES/glfw-void-provider-loader.patch"
+echo "Applying VOID provider integration with the production CMake script"
+cmake -P "$PATCHES/apply-glfw-provider-loader.cmake"
 git -C "$GLFW" diff --check
+grep -q "VOID_PROVIDER_VULKAN_ACQUIRE" "$GLFW/src/android_init.c"
+grep -q "VOID_PROVIDER_EGL_RELEASE" "$GLFW/src/egl_context.c"
+grep -q "VOID_PROVIDER_VULKAN_RELEASE" "$GLFW/src/vulkan.c"
 
 echo "VOID GLFW provider patch applies cleanly after the existing GLES integration."
