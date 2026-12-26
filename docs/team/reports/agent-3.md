@@ -186,3 +186,56 @@ Jointly review the GLFW runtime-provider ABI with Agent 2 and the coordinator. T
 - No code commit created on `void-launcher`.
 - Coordination patch artifact commit: `3282f40d53b84e605aebb005d2d65525ea3c5844`.
 - Generated audit snapshot `docs/team/patches/agent-3/0001-mojo-android-delta-audit.patch` in coordination commit `3282f40d53b84e605aebb005d2d65525ea3c5844`. It records the 37-file textual diff from upstream base `63e379...` to current pin `7a6c...`; GitHub compare reports 48 commits ahead. The empty `jni_bindings/consumer-rules.pro` has no textual patch and is documented as omitted. This is an unsanitized provenance artifact, not the final VOID patch series; it intentionally still contains MojoExec coupling and has not been applied or tested.
+
+
+## START execution — first six GLFW patches (2026-12-26)
+
+The coordinator issued START for patches 0001–0006 with explicit constraints: retain the exact upstream base `63e379983175bff6d66d1f5443d137167be26e4a`; do not touch MojoExec, do not implement runtime-provider 0007, do not remove currently required MojoExec calls, do not change the GLFW submodule pin, shared/top-level CMake or upper integration, and do not rebase to GLFW 3.6.
+
+### Files created on the coordination branch
+
+Created a responsibility-based draft series in `docs/team/patches/agent-3/`:
+
+| Patch | Scope | Files |
+|---|---|---:|
+| `0001-android-platform-registration.patch` | GLFW Android platform/build registration, bootstrap, monitor and JNI module metadata | 16 |
+| `0002-android-window-surface-lifecycle.patch` | Android window, native-window hook and EGL surface lifecycle helper | 3 |
+| `0003-android-input-queue-and-touch.patch` | Android input queue source/header | 2 |
+| `0004-keyboard-ime-clipboard-cursor.patch` | Java bridge, keyboard/IME, clipboard, cursor and helpers | 8 |
+| `0005-android-gamepad.patch` | Android joystick, mappings and Java gamepad bridge | 6 |
+| `0006-egl-vulkan-integration.patch` | GLFW EGL and Vulkan integration changes | 2 |
+
+Total: 37 file diffs, all assigned exactly once. The original `0001-mojo-android-delta-audit.patch` remains unchanged as the raw comparison/provenance artifact; it must not be applied alongside the six-patch series.
+
+### Method and differences
+
+The six draft patches were produced by extracting the original per-file unified diffs verbatim and grouping them by responsibility. No source implementation was rewritten in this pass. The Android window implementation is a single large translation unit containing both surface lifecycle and some input dispatch, so it remains wholly in patch 0002; patch 0003 isolates the separate queue implementation. This avoids splitting a file's context hunks into overlapping patches.
+
+All GLFW/Google and contributor copyright/license headers remain as present in the source delta. The Java bridge module and its Gradle metadata are retained. No root VOID integration files, MojoExec files/patches, submodule gitlink, or shared build files were changed. The GLFW-internal `CMakeLists.txt` and `src/CMakeLists.txt` diffs are upstream-project files inside the patch series, not the VOID root CMake integration.
+
+### Dependency and Agent 2 coordination
+
+Agent 2's current report confirms that namespace-required EGL preparation and custom Vulkan loading still depend on MojoExec; the public NDK does not expose a supported arbitrary linker-namespace API. Accordingly, the extracted EGL/Vulkan and bootstrap changes retain the existing MojoExec acquisition calls and fallback behavior. No runtime-provider signature, opaque handle contract, loader replacement, or 0007 patch was invented. Agent 2's report remains the authority for that unresolved boundary.
+
+### Checks actually performed
+
+- Parsed all 37 file sections from the preserved audit snapshot and verified that each was assigned once across patches 0001–0006.
+- Checked every unified-diff hunk's declared old/new line counts against its actual context/addition/deletion lines; no mismatch was found.
+- Checked for duplicate and omitted paths; none were found.
+- Confirmed patch order and exact base are recorded in the workspace README.
+
+### Tests not run / limitations
+
+- No local checkout of GLFW base was available in this execution environment, so `git apply --check` and actual sequential application were **not run**.
+- No clean-tree equivalence comparison against fork revision `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`.
+- No CMake configure, compiler, NDK, ABI, JNI packaging, APK or device test.
+- No runtime-provider or MojoExec migration.
+- The patches are a draft extraction from the audit delta, not yet a fully reviewed clean-room VOID implementation. They preserve inherited code and dependencies; additional provenance review and application validation are required before integration.
+
+### Current boundaries and status
+
+- `void-launcher` was not modified; the official GLFW gitlink remains unchanged.
+- No MojoExec, shared/top-level CMake, Gradle root, Android manifest, or upper integration file was modified.
+- No rebase to GLFW 3.6.
+- Independence percentage is unchanged; source extraction without application/build/device validation does not justify a score increase.
+- Next step: obtain a clean checkout at the exact base, run `git apply --check` and apply sequentially, compare the result with the pinned fork, then review each patch's provenance and Android behavior. Runtime-provider work remains blocked on the Agent 2/coordinator contract.
