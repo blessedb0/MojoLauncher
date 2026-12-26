@@ -172,3 +172,107 @@ index 0000000..ec6807e
 +     */
 +    public boolean matchesArtifact(String fileName, long observedSizeBytes, String observedSha256) {
 +        Artifact expected = artifacts.get(fileName);
++        return expected != null && expected.sizeBytes == observedSizeBytes
++                && isSha256(observedSha256)
++                && expected.sha256.equals(observedSha256.toLowerCase(Locale.ROOT));
++    }
++
++    private static void validateSafeFileName(String fileName) {
++        if (fileName.length() == 0 || fileName.length() > 128
++                || fileName.indexOf('/') >= 0 || fileName.indexOf('\\') >= 0
++                || fileName.indexOf(':') >= 0 || fileName.indexOf('\0') >= 0
++                || fileName.indexOf('%') >= 0 || fileName.startsWith(".")) {
++            throw invalid("Unsafe runtime archive filename");
++        }
++    }
++
++    private static boolean isSha256(String value) {
++        if (value == null || value.length() != 64) return false;
++        for (int i = 0; i < value.length(); i++) {
++            char c = value.charAt(i);
++            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')
++                    || (c >= 'A' && c <= 'F'))) return false;
++        }
++        return true;
++    }
++
++    @SuppressWarnings("unchecked")
++    private static Map<String, Object> requireObject(Object value, String field) {
++        if (!(value instanceof Map)) throw invalid(field + " must be a JSON object");
++        return (Map<String, Object>) value;
++    }
++
++    @SuppressWarnings("unchecked")
++    private static List<Object> requireArray(Object value, String field) {
++        if (!(value instanceof List)) throw invalid(field + " must be a JSON array");
++        return (List<Object>) value;
++    }
++
++    private static String requireString(Object value, String field) {
++        if (!(value instanceof String)) throw invalid(field + " must be a JSON string");
++        return (String) value;
++    }
++
++    private static void requireExactKeys(Map<String, Object> object, Set<String> expected,
++                                         String field) {
++        if (!object.keySet().equals(expected)) {
++            throw invalid(field + " contains missing or unsupported fields");
++        }
++    }
++
++    private static int readPositiveInt(Object value, String field) {
++        long number = readPositiveLong(value, field);
++        if (number > Integer.MAX_VALUE) throw invalid(field + " is too large");
++        return (int) number;
++    }
++
++    private static long readPositiveLong(Object value, String field) {
++        if (!(value instanceof JsonNumber)) {
++            throw invalid(field + " must be an integer JSON number");
++        }
++        String token = ((JsonNumber) value).value;
++        if (token.indexOf('.') >= 0 || token.indexOf('e') >= 0 || token.indexOf('E') >= 0) {
++            throw invalid(field + " must be an integer JSON number");
++        }
++        final long number;
++        try {
++            number = Long.parseLong(token);
++        } catch (NumberFormatException e) {
++            throw invalid(field + " is outside the supported integer range", e);
++        }
++        if (number <= 0) throw invalid(field + " must be greater than zero");
++        return number;
++    }
++
++    private static IllegalArgumentException invalid(String message) {
++        return new IllegalArgumentException(message);
++    }
++
++    private static IllegalArgumentException invalid(String message, Throwable cause) {
++        return new IllegalArgumentException(message, cause);
++    }
++
++    /** Immutable metadata for one archive referenced by a runtime manifest. */
++    public static final class Artifact {
++        public final String fileName;
++        public final long sizeBytes;
++        public final String sha256;
++
++        private Artifact(String fileName, long sizeBytes, String sha256) {
++            this.fileName = fileName;
++            this.sizeBytes = sizeBytes;
++            this.sha256 = sha256;
++        }
++    }
++
++    private static final class JsonNumber {
++        final String value;
++        JsonNumber(String value) { this.value = value; }
++    }
++
++    /** Small bounded JSON reader that rejects duplicate object keys and non-JSON extensions. */
++    private static final class JsonParser {
++        private final String input;
++        private int position;
++        private int nodeCount;
++
