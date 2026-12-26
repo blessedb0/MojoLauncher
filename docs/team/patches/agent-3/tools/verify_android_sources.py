@@ -128,7 +128,7 @@ FORBIDDEN = {
 
 
 def _function_body(source: str, name: str) -> str:
-    match = re.search(r"\b(?:bool|void)\s+" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
+    match = re.search(r"\b(?:bool|void)\s+(?:[A-Za-z_][A-Za-z0-9_]*\s+)*" + re.escape(name) + r"\s*\([^)]*\)\s*\{", source)
     if match is None:
         raise ValueError(f"missing function definition: {name}")
     start = source.find("{", match.start())
