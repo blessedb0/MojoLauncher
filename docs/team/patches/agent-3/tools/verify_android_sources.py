@@ -47,12 +47,6 @@ REQUIRED = {
         "_input_queue_destroy(&input_queue, android_discard_event)",
         "sizeof(*codepoints)",
     ),
-    "src/android_input_queue.c": (
-        "_input_queue_timedwait",
-        "pthread_cond_timedwait",
-        "pthread_mutex_lock",
-        "pthread_cond_broadcast",
-    ),
     "src/android_input_queue.h": (
         "queue_top_t",
         "_input_queue_timedwait",
