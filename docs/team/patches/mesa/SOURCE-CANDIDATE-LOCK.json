@@ -66,5 +66,13 @@
     "-Dbuild-tests=false",
     "-Dvideo-codecs=[]"
   ],
-  "device_runtime_validated": false
+  "device_runtime_validated": false,
+  "review_status": "manual_review_required",
+  "review_findings": [
+    "kgsl_bo_cpu_prep is a no-op; DMA-HEAP/native BO cache synchronization must be proven or implemented",
+    "FD_BO_CACHED_COHERENT is not visibly mapped to KGSL cache policy",
+    "FD_TIMESTAMP uses an ALWAYSON performance counter; monotonic timestamp semantics/timebase unverified",
+    "kgsl_pipe_set_param is unimplemented (profiling path)",
+    "KGSL_CONTEXT_NO_FAULT_TOLERANCE requires device-kernel validation"
+  ]
 }

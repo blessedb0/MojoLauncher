@@ -145,3 +145,10 @@ The packager now emits a valid empty `classes.jar`, AAR metadata, a deterministi
 3. Build the pinned source in VOID-owned CI with the same NDK/tool versions.
 4. Run the VOID AAR packager and inspector against those new binaries.
 5. Validate on an Adreno Android device and a non-Adreno/Chromebook path before changing protected Gradle or CI files.
+
+
+## Preliminary KGSL code-review findings
+
+A static review is now recorded in [`KGSL-CODE-REVIEW.md`](KGSL-CODE-REVIEW.md). The most important unresolved item is that `kgsl_bo_cpu_prep()` is a no-op even though the backend maps native and DMA-HEAP buffers, and the KGSL UAPI exposes explicit GPU-object cache synchronization. The patch also does not visibly honor `FD_BO_CACHED_COHERENT`, and its `FD_TIMESTAMP` implementation reads an ALWAYSON performance counter whose compatibility with the common GPU-timestamp conversion path is unproven.
+
+The device advertises `FD_FEATURE_DIRECT_RESET`, which avoids the unsupported fault-counter query during ordinary context initialization. `kgsl_pipe_set_param()` remains unimplemented; current call sites found are profiling paths. These findings are validation blockers, not claims of a confirmed device failure.

@@ -73,6 +73,6 @@ python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
 
 ## Remaining gates
 
-The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. It compiles, but no Android device runtime validation was found. Review the KGSL memory/submit/sync code and Android surface lifecycle before adopting it. Then reproduce the build under VOID-owned CI, validate EGL/Vulkan/Minecraft startup on representative Adreno devices, and only then request changes to protected Gradle/workflow files.
+The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. Its preliminary review found unresolved CPU/GPU cache synchronization, ignored coherent-cache flags, an unverified GPU timestamp source, and an unimplemented profiling parameter. See [KGSL-CODE-REVIEW.md](KGSL-CODE-REVIEW.md). It compiles, but no Android device runtime validation was found. Resolve those items and reproduce the build under VOID-owned CI before requesting changes to protected Gradle/workflow files.
 
 No production workflow, Gradle file, renderer selection, CMake file, or `void-launcher` source was changed in this batch.

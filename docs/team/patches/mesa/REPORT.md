@@ -202,3 +202,22 @@ The updated inspector verified the full four-ABI matrix and the arm64-only Vulka
 ### Decision and remaining work
 
 This source candidate is credible enough to serve as the starting point for a VOID-maintained Mesa build pipeline, but not safe to integrate as-is. The KGSL patch needs manual review, particularly BO allocation/import/export, submit/fence synchronization, reset handling, and Android window lifecycle. No VOID-owned Mesa build, APK build, device installation, EGL initialization, Vulkan load, or Minecraft startup test has been performed. Protected Gradle/workflow files and the production `void-launcher` branch remain unchanged.
+
+
+## Preliminary review of candidate KGSL backend
+
+A focused source review was completed and recorded in `KGSL-CODE-REVIEW.md`.
+
+Blocking validation items:
+- `kgsl_bo_cpu_prep()` is a no-op while the backend maps native and DMA-HEAP buffers; the source UAPI defines `KGSL_GPUOBJ_SYNC`, but this backend does not use it.
+- `FD_BO_CACHED_COHERENT` is not visibly translated into KGSL cache flags or cache policy.
+- `FD_TIMESTAMP` is read from an ALWAYSON performance counter; its monotonicity and timebase must be verified before relying on Gallium timestamp conversion.
+- `KGSL_CONTEXT_NO_FAULT_TOLERANCE` is requested and needs device-kernel validation.
+
+Known reduced functionality:
+- `kgsl_pipe_set_param()` returns `-1`; the call sites found are profiling paths.
+- `madvise` and BO naming are no-ops.
+- Unsupported common pipe parameters return `-1`.
+- `FD_FEATURE_DIRECT_RESET` is set, so the common context avoids the otherwise-unimplemented reset-counter query during ordinary initialization.
+
+These are not confirmed runtime failures, but they prevent approving the LLM-generated patch as production code based on compile logs alone. No patch from the candidate source was copied into VOID application code.
