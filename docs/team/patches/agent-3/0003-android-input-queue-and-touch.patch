@@ -1,0 +1,140 @@
+# VOID GLFW patch series
+# Patch: 0003-android-input-queue-and-touch.patch
+# Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
+# Fork snapshot: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+# Extracted from the preserved audit delta; no runtime-provider migration is included.
+
+diff --git a/src/android_input_queue.c b/src/android_input_queue.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_input_queue.c
+@@ -0,0 +1,75 @@
++//
++// Created by maks on 11.04.2026.
++//
++
++#include <string.h>
++#include <stdatomic.h>
++
++#include "android_input_queue.h"
++
++bool _input_queue_init(queue_top_t* top) {
++    top->index = 0;
++    for(int i = 0; i < 2; i++) top->queues[i].events_total = 0;
++    if(pthread_mutex_init(&top->wait_mutex, NULL) != 0) return false;
++
++    pthread_condattr_t attr;
++    if(pthread_condattr_init(&attr) != 0) goto fail;
++    if(pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0) goto fail2;
++
++    if(pthread_cond_init(&top->wait_cond, &attr) != 0) goto fail2;
++
++    pthread_condattr_destroy(&attr);
++    return true;
++    fail2:
++    pthread_condattr_destroy(&attr);
++    fail:
++    pthread_mutex_destroy(&top->wait_mutex);
++    return false;
++}
++
++void _input_queue_destroy(queue_top_t* top) {
++    pthread_mutex_destroy(&top->wait_mutex);
++    pthread_cond_destroy(&top->wait_cond);
++}
++
++void _input_queue_wait_unlock(queue_top_t* top) {
++    pthread_cond_broadcast(&top->wait_cond);
++}
++
++void _input_queue_push(queue_top_t* top, input_event_t* event) {
++    queue_t *current = &top->queues[atomic_load(&top->index)];
++    uint16_t ev_idx = atomic_fetch_add(&current->events_total, 1);
++    input_event_t *put_event = &current->events[ev_idx];
++    memcpy(put_event, event, sizeof(input_event_t));
++    pthread_cond_broadcast(&top->wait_cond);
++}
++
++void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb) {
++    // Atomically switch queue 0 to 1 (or 1 to 0) by flipping the bit
++    queue_t *current = &top->queues[atomic_fetch_xor(&top->index, 0b1)];
++    for(uint16_t i = 0; i < current->events_total; i++) {
++        cb(&current->events[i]);
++    }
++    current->events_total = 0;
++}
++
++void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout) {
++    queue_t *current = &top->queues[top->index];
++    if(current->events_total == 0) {
++        pthread_mutex_lock(&top->wait_mutex);
++        pthread_cond_timedwait(&top->wait_cond, &top->wait_mutex, timeout);
++        pthread_mutex_unlock(&top->wait_mutex);
++    }
++    _input_queue_dequeue(top, cb);
++}
++
++void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb) {
++    queue_t *current = &top->queues[top->index];
++    if(current->events_total == 0) {
++        pthread_mutex_lock(&top->wait_mutex);
++        pthread_cond_wait(&top->wait_cond, &top->wait_mutex);
++        pthread_mutex_unlock(&top->wait_mutex);
++    }
++    _input_queue_dequeue(top, cb);
++}
++
+
+
+diff --git a/src/android_input_queue.h b/src/android_input_queue.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_input_queue.h
+@@ -0,0 +1,46 @@
++//
++// Created by maks on 11.04.2026.
++//
++
++#ifndef POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
++#define POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
++
++#include <stdint.h>
++#include <jni.h>
++#include <pthread.h>
++#include <stdbool.h>
++
++typedef struct {
++    int32_t type;
++    union {
++        struct { int32_t glfw_code, code, state, mods; jchar codepoint; } k;
++        struct { int32_t button, state, mods; } m;
++        struct { int32_t length, mods; jchar *codepoints; } u;
++        struct { double xscroll, yscroll; } s;
++    };
++} input_event_t;
++
++typedef struct {
++    _Atomic uint16_t events_total;
++    input_event_t events[512];
++} queue_t;
++
++typedef struct {
++    pthread_mutex_t wait_mutex;
++    pthread_cond_t wait_cond;
++    queue_t queues[2];
++    _Atomic unsigned char index;
++} queue_top_t;
++
++typedef void (*dequeue_callback_t)(input_event_t*);
++
++bool _input_queue_init(queue_top_t* top);
++void _input_queue_destroy(queue_top_t* top);
++void _input_queue_push(queue_top_t* top, input_event_t* event);
++void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb);
++void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout);
++void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb);
++void _input_queue_wait_unlock(queue_top_t* top);
++
++
++#endif //POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
+
