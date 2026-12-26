@@ -389,3 +389,16 @@ A follow-up source trace found that GLFW's primary Android hook `_glfwLoadEglAnd
 - Run `51877967950` on commit `1bbdd6eacd4f80baa7214aa06b9d6ec3215d55de` failed during Java compilation because the concurrent store-adapter migration in `ModItemAdapter.java` referenced `SelfReferencingFuture` without its required import. The compiler reported five errors in that file; none referenced `VoidArchitecture` or its compatibility facade.
 - The store-adapter import was corrected separately in commit `9a791f9314d2ffea5d70fe34db820fda1aaf3bb9`.
 - Integrated rerun `51878107171` is running on that corrected HEAD and includes the architecture changes. Check its final conclusion before declaring the final adapter commit validated.
+
+
+## VOID-owned Android storage policy extraction — 2026-12-26
+
+- Code commit: `3d1a8e642fcd9cf3e8a34a1132da21c7113aecbd`.
+- Added `VoidStoragePaths` under the VOID-owned `git.artdeell.voidlauncher.storage` package.
+- `Tools.getAppStorageRoot` now delegates to the VOID storage policy instead of embedding Android storage selection in the legacy utility class.
+- Android 10+ continues to use `Context.getExternalFilesDir(null)`.
+- Android 5–9 preserves the existing shared-storage `games/PojavLauncher` path only while that directory is mounted. This is a deliberate data-compatibility boundary; no user data was moved or deleted.
+- Added five unit tests for modern storage selection, legacy path compatibility, unmounted/missing storage and no unintended fallback on modern Android.
+- GitHub Actions run `51878591098` was queued for the code commit. Its final result must be checked before marking the migration validated.
+- No APK assembly, native build or Android device test was performed.
+- Overall independence remains **29%** pending validation and broader native/runtime/package migrations.
