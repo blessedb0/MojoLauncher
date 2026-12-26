@@ -60,6 +60,7 @@ import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
 import git.artdeell.mojo.utils.memory.SelfMapsParser;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
+import git.artdeell.voidlauncher.storage.VoidStoragePaths;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -125,15 +126,7 @@ public final class Tools {
 
 
     private static @Nullable File getAppStorageRoot(Context ctx) {
-        if(SDK_INT >= 29) {
-            return ctx.getExternalFilesDir(null);
-        }
-        File externalStorageDirectory = Environment.getExternalStorageDirectory();
-        if(externalStorageDirectory == null) return null;
-        // PojavLauncher is left for compatibility purposes
-        File launcherRoot = new File(externalStorageDirectory,"games/PojavLauncher");
-        if(!Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(launcherRoot))) return null;
-        return launcherRoot;
+        return VoidStoragePaths.getGameStorageRoot(ctx);
     }
 
     /**
