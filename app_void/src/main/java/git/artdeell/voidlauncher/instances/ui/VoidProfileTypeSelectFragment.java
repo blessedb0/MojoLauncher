@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.ui;
 
 import git.artdeell.voidlauncher.store.ui.VoidStoreFragment;
 
@@ -13,12 +13,13 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
 
 import java.io.IOException;
 
-public class ProfileTypeSelectFragment extends Fragment {
-    public static final String TAG = "ProfileTypeSelectFragment";
-    public ProfileTypeSelectFragment() {
+public class VoidProfileTypeSelectFragment extends Fragment {
+    public static final String TAG = "VoidProfileTypeSelectFragment";
+    public VoidProfileTypeSelectFragment() {
         super(R.layout.fragment_profile_type);
     }
 
@@ -29,8 +30,8 @@ public class ProfileTypeSelectFragment extends Fragment {
             try {
                 Instance instance = Instances.createDefaultInstance();
                 Instances.setSelectedInstance(instance);
-                Tools.swapFragment(requireActivity(), InstanceEditorFragment.class,
-                        InstanceEditorFragment.TAG, new Bundle(1));
+                Tools.swapFragment(requireActivity(), VoidInstanceEditorFragment.class,
+                        VoidInstanceEditorFragment.TAG, new Bundle(1));
             }catch (IOException e) {
                 Tools.showError(view.getContext(), e);
             }

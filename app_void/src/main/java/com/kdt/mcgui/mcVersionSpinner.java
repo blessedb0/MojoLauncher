@@ -27,12 +27,12 @@ import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
-import git.artdeell.mojo.fragments.InstanceEditorFragment;
-import git.artdeell.mojo.fragments.ProfileTypeSelectFragment;
+import git.artdeell.voidlauncher.instances.ui.VoidVoidInstanceEditorFragment;
+import git.artdeell.voidlauncher.instances.ui.VoidVoidProfileTypeSelectFragment;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.instances.InstanceAdapter;
-import git.artdeell.mojo.instances.InstanceAdapterExtra;
+import git.artdeell.voidlauncher.instances.ui.VoidVoidInstanceAdapter;
+import git.artdeell.voidlauncher.instances.ui.VoidVoidVoidInstanceAdapterExtra;
 
 import java.io.IOException;
 
@@ -63,8 +63,8 @@ public class mcVersionSpinner extends ExtendedTextView {
     private Object mPopupAnimation;
     private int mSelectedIndex;
 
-    private final InstanceAdapter mProfileAdapter = new InstanceAdapter(new InstanceAdapterExtra[]{
-            new InstanceAdapterExtra(VERSION_SPINNER_PROFILE_CREATE,
+    private final VoidInstanceAdapter mProfileAdapter = new VoidInstanceAdapter(new VoidVoidInstanceAdapterExtra[]{
+            new VoidVoidInstanceAdapterExtra(VERSION_SPINNER_PROFILE_CREATE,
                     R.string.create_instance,
                     ResourcesCompat.getDrawable(getResources(), R.drawable.ic_add, null)),
     });
@@ -85,10 +85,10 @@ public class mcVersionSpinner extends ExtendedTextView {
 
     public void openProfileEditor(FragmentActivity fragmentActivity) {
         Object currentSelection = mProfileAdapter.getItem(mSelectedIndex);
-        if(currentSelection instanceof InstanceAdapterExtra) {
-            performExtraAction((InstanceAdapterExtra) currentSelection);
+        if(currentSelection instanceof VoidVoidInstanceAdapterExtra) {
+            performExtraAction((VoidVoidInstanceAdapterExtra) currentSelection);
         }else{
-            Tools.swapFragment(fragmentActivity, InstanceEditorFragment.class, InstanceEditorFragment.TAG, null);
+            Tools.swapFragment(fragmentActivity, VoidInstanceEditorFragment.class, VoidInstanceEditorFragment.TAG, null);
         }
     }
 
@@ -139,11 +139,11 @@ public class mcVersionSpinner extends ExtendedTextView {
         });
     }
 
-    private void performExtraAction(InstanceAdapterExtra extra) {
+    private void performExtraAction(VoidVoidInstanceAdapterExtra extra) {
         //Replace with switch-case if you want to add more extra actions
         if (extra.id == VERSION_SPINNER_PROFILE_CREATE) {
-            Tools.swapFragment((FragmentActivity) getContext(), ProfileTypeSelectFragment.class,
-                    ProfileTypeSelectFragment.TAG, null);
+            Tools.swapFragment((FragmentActivity) getContext(), VoidProfileTypeSelectFragment.class,
+                    VoidProfileTypeSelectFragment.TAG, null);
         }
     }
 
@@ -158,9 +158,9 @@ public class mcVersionSpinner extends ExtendedTextView {
             if(item instanceof DisplayInstance) {
                 hidePopup(true);
                 setProfileSelection(position);
-            }else if(item instanceof InstanceAdapterExtra) {
+            }else if(item instanceof VoidVoidInstanceAdapterExtra) {
                 hidePopup(false);
-                performExtraAction((InstanceAdapterExtra) item);
+                performExtraAction((VoidVoidInstanceAdapterExtra) item);
             }
         });
 

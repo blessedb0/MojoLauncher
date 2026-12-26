@@ -1,4 +1,4 @@
-package git.artdeell.mojo.fragments;
+package git.artdeell.voidlauncher.instances.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -32,6 +32,7 @@ import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.instances.InstanceIconProvider;
+import git.artdeell.voidlauncher.instances.ui.VoidProfileTypeSelectFragment;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.utils.CropperUtils;
 
@@ -40,8 +41,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public class InstanceEditorFragment extends Fragment implements CropperUtils.CropperReceiver {
-    public static final String TAG = "InstanceEditorFragment";
+public class VoidInstanceEditorFragment extends Fragment implements CropperUtils.CropperReceiver {
+    public static final String TAG = "VoidInstanceEditorFragment";
 
     private Instance mInstance;
     private String mSelectedControlLayout;
@@ -56,7 +57,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
     private List<String> mRenderNames;
 
-    public InstanceEditorFragment(){
+    public VoidInstanceEditorFragment(){
         super(R.layout.fragment_instance_editor);
     }
 
