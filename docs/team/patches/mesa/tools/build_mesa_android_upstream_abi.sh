@@ -12,6 +12,8 @@ SOURCE_TAG="upstream-mesa-26.3.2"
 SOURCE_TAG_OBJECT="836d3e166a4ca671463fb12fd4d1370e68032863"
 SOURCE_COMMIT="959338a325b2ef29977b68cd67fd34df39a97093"
 MESA_VERSION="26.3.2"
+GLSLANG_VERSION_REQUIRED="15.1.0"
+GLSLANG_SOURCE_COMMIT_REQUIRED="1062752a891c95b2bfeed9e356562d88f9df84ac"
 NDK_VERSION="${ANDROID_NDK_VERSION:-29.0.14206865}"
 ANDROID_API=29
 NDK_HOME="${NDK_HOME:-${ANDROID_NDK_HOME:-${ANDROID_HOME:-}/ndk/$NDK_VERSION}}"
@@ -57,6 +59,23 @@ import sys
 if sys.version_info[:2] != (3, 12):
     raise SystemExit(f"Python 3.12 required; found {sys.version.split()[0]}")
 PY
+
+GLSLANG_VERSION="not-required"
+GLSLANG_SOURCE_COMMIT="not-required"
+if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
+  command -v glslangValidator >/dev/null || { echo "Pinned host glslangValidator is required for Turnip" >&2; exit 2; }
+  if ! glslangValidator --version | grep -Fq "Glslang Version: $GLSLANG_VERSION_REQUIRED"; then
+    echo "glslang $GLSLANG_VERSION_REQUIRED required for Mesa Turnip; found:" >&2
+    glslangValidator --version >&2 || true
+    exit 2
+  fi
+  if [[ "${GLSLANG_SOURCE_COMMIT:-}" != "$GLSLANG_SOURCE_COMMIT_REQUIRED" ]]; then
+    echo "glslang source pin mismatch: expected $GLSLANG_SOURCE_COMMIT_REQUIRED, got ${GLSLANG_SOURCE_COMMIT:-unset}" >&2
+    exit 2
+  fi
+  GLSLANG_VERSION="$GLSLANG_VERSION_REQUIRED"
+  GLSLANG_SOURCE_COMMIT="$GLSLANG_SOURCE_COMMIT_REQUIRED"
+fi
 if [[ ! -d "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" || ! -f "$NDK_HOME/source.properties" ]]; then
   echo "Android NDK $NDK_VERSION not found at $NDK_HOME" >&2; exit 2
 fi
@@ -165,7 +184,6 @@ meson install -C "$MESA_BUILD" --destdir "$MESA_INSTALL" --no-rebuild --strip
 # These names are the launcher's EGL and Gallium DRI loader contract.
 test -f "$MESA_INSTALL/lib/libEGL_mesa.so"
 test -f "$MESA_INSTALL/lib/libgallium_dri.so"
-test -f "$MESA_INSTALL/lib/libglapi.so"
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
   test -f "$MESA_INSTALL/lib/libvulkan_freedreno.so"
 else
@@ -189,7 +207,7 @@ Path(sys.argv[2]).write_text(header, encoding="utf-8")
 PY
 
 python3 - "$MESA_INSTALL/share/void-mesa/build-info.json" "$ANDROID_ABI" "$VULKAN_DRIVERS" "${MESON_OPTIONS[@]}" <<'PY'
-import json, sys
+import json, os, sys
 from pathlib import Path
 path, abi, vulkan, *options = sys.argv[1:]
 info = {
@@ -208,6 +226,8 @@ info = {
     "python_version": sys.version.split()[0],
     "libdrm_version": "2.4.133",
     "libdrm_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5",
+    "glslang_version": os.environ.get("GLSLANG_VERSION", "not-required"),
+    "glslang_source_commit": os.environ.get("GLSLANG_SOURCE_COMMIT", "not-required"),
     "meson_options": options,
     "vulkan_loader_contract": "MojoExec direct library override; no ICD JSON required for this custom path"
 }

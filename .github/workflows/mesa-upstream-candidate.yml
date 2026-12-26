@@ -63,7 +63,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential flex bison pkg-config python3-dev glslang-tools
+          sudo apt-get install -y build-essential flex bison pkg-config python3-dev
           SDKMANAGER="$(command -v sdkmanager)"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "ndk;29.0.14206865" --verbose
           NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
@@ -77,6 +77,28 @@ jobs:
           echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
           python -m pip install --requirement docs/team/patches/mesa/tools/requirements-mesa-build.txt
+      - name: Build pinned host glslang for Turnip
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          git clone --filter=blob:none --branch 15.1.0 \
+            https://chromium.googlesource.com/external/github.com/KhronosGroup/glslang glslang-source
+          test "$(git -C glslang-source rev-parse HEAD)" = "1062752a891c95b2bfeed9e356562d88f9df84ac"
+          cmake -S glslang-source -B "$RUNNER_TEMP/glslang-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_EXTERNAL=OFF \
+            -DENABLE_OPT=OFF \
+            -DENABLE_HLSL=OFF \
+            -DENABLE_GLSLANG_BINARIES=ON \
+            -DGLSLANG_TESTS=OFF \
+            -DGLSLANG_ENABLE_INSTALL=OFF \
+            -DENABLE_PCH=OFF
+          cmake --build "$RUNNER_TEMP/glslang-build" --target glslang-standalone --parallel 4
+          test -x "$RUNNER_TEMP/glslang-build/StandAlone/glslangValidator"
+          echo "$RUNNER_TEMP/glslang-build/StandAlone" >> "$GITHUB_PATH"
+          glslangValidator --version | tee "$RUNNER_TEMP/glslang-version.txt"
+          grep -Fq "Glslang Version: 15.1.0" "$RUNNER_TEMP/glslang-version.txt"
+          echo "GLSLANG_VERSION=15.1.0" >> "$GITHUB_ENV"
+          echo "GLSLANG_SOURCE_COMMIT=1062752a891c95b2bfeed9e356562d88f9df84ac" >> "$GITHUB_ENV"
       - name: Build Mesa candidate ABI
         run: |
           bash docs/team/patches/mesa/tools/build_mesa_android_upstream_abi.sh

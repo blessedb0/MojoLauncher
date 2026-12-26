@@ -61,6 +61,8 @@ for abi in abis:
         "python_version":lock["python_version"],
         "libdrm_version":lock["libdrm"]["version"],
         "libdrm_sha256":lock["libdrm"]["source_sha256"],
+        "glslang_version":lock["glslang"]["version"] if abi=="arm64-v8a" else "not-required",
+        "glslang_source_commit":lock["glslang"]["source_commit"] if abi=="arm64-v8a" else "not-required",
         "meson_options":lock["meson_options_by_abi"][abi],
     }
     if abi=="arm64-v8a":
@@ -119,7 +121,7 @@ PY
 LICENSE_ARGS=(--license "$WORK/mesa-upstream-licenses.tar.gz")
 python3 "$TOOLS_DIR/package_mesa_aar.py" "$STAGE" "$OUTPUT_AAR" \
   --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64 \
-  --library libEGL_mesa.so --library libgallium_dri.so --library libglapi.so \
+  --library libEGL_mesa.so --library libgallium_dri.so \
   --library-for arm64-v8a:libvulkan_freedreno.so \
   --provenance "$WORK/provenance.json" "${LICENSE_ARGS[@]}"
 

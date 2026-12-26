@@ -1,5 +1,5 @@
 {
-  "status": "candidate-build-pipeline-integration-in-progress",
+  "status": "candidate-build-pipeline-fix-pending-validation",
   "production_approved": false,
   "source_repository": "https://android.googlesource.com/platform/external/mesa3d",
   "source_tag": "upstream-mesa-26.3.2",
@@ -29,8 +29,7 @@
   "expected_core_libraries": {
     "all": [
       "libEGL_mesa.so",
-      "libgallium_dri.so",
-      "libglapi.so"
+      "libgallium_dri.so"
     ],
     "arm64-v8a": [
       "libvulkan_freedreno.so"
@@ -160,7 +159,7 @@
   "device_runtime_validated": false,
   "fresh_build_executed": false,
   "bash_syntax_validated": true,
-  "validation_note": "Static libdrm is now built from the exact Mesa wrap pin before the Mesa configure step. The first candidate runs did not include this dependency stage and failed at Meson dependency resolution. The revised run has not yet completed; no AAR/APK/device validation is claimed.",
+  "validation_note": "The previous four-ABI candidate reached Mesa build/install on three ABIs but the packager incorrectly required libglapi.so. Mesa 26.3.2 marks shared-glapi as a deprecated no-op, and the successful link output contains libglapi.a as a static archive instead of a runtime libglapi.so. The arm64 configure also requires glslang >= 12.2; Ubuntu 22.04 provides an older validator, so the revised workflow builds pinned host glslang 15.1.0 from source. These corrections are pending a fresh candidate run; no AAR/APK/device validation is claimed.",
   "package_script": "tools/package_mesa_android_upstream_aar.sh",
   "workflow": ".github/workflows/mesa-upstream-candidate.yml",
   "aar_packaging_executed": false,
@@ -169,5 +168,14 @@
     "source_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5",
     "linkage": "static",
     "license": "MIT"
+  },
+  "cmake_version": "3.31.6",
+  "glslang": {
+    "repository": "https://chromium.googlesource.com/external/github.com/KhronosGroup/glslang",
+    "tag": "15.1.0",
+    "source_commit": "1062752a891c95b2bfeed9e356562d88f9df84ac",
+    "version": "15.1.0",
+    "cmake_version": "3.31.6",
+    "role": "host build-time shader validator for arm64 Turnip; not shipped in the AAR"
   }
 }
