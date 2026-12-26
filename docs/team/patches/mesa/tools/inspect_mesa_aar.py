@@ -40,16 +40,35 @@ def safe_archive_path(name: str) -> bool:
     p = PurePosixPath(name)
     return not p.is_absolute() and ".." not in p.parts and "\\" not in name
 
+def parse_required_library_matrix(args: argparse.Namespace) -> tuple[list[str], dict[str, set[str]]]:
+    global_libraries = set(args.require_library or ["libEGL_mesa.so"])
+    per_abi = defaultdict(set)
+    for spec in getattr(args, "require_library_for", []):
+        if ":" not in spec:
+            raise ValueError(f"invalid --require-library-for value {spec!r}; expected ABI:LIBRARY.so")
+        abi, name = spec.split(":", 1)
+        if abi not in ABI_MACHINES:
+            raise ValueError(f"unsupported Android ABI in --require-library-for: {abi}")
+        if PurePosixPath(name).name != name or not name.endswith(".so"):
+            raise ValueError(f"invalid required library filename for {abi}: {name}")
+        if args.require_abi and abi not in args.require_abi:
+            raise ValueError(f"--require-library-for ABI {abi!r} was not declared with --require-abi")
+        per_abi[abi].add(name)
+    required_abis = sorted(set(args.require_abi) | set(per_abi))
+    return sorted(global_libraries), per_abi, required_abis
+
 def inspect_archive(args: argparse.Namespace) -> dict:
     aar=args.aar.resolve()
     if not aar.is_file(): raise FileNotFoundError(f"AAR does not exist: {aar}")
     tool=args.readelf or shutil.which("llvm-readelf") or shutil.which("readelf")
     if not tool: raise RuntimeError("llvm-readelf or readelf is required")
+    required_libraries, required_for_abi, required_abis = parse_required_library_matrix(args)
     raw=aar.read_bytes()
     report={"archive":str(aar),"archive_size":len(raw),"archive_sha256":sha256(raw),"readelf":tool,
             "members":[],"metadata":{},"abis":{},"libraries":[],
-            "required_libraries":args.require_library or ["libEGL_mesa.so"],"required_abis":args.require_abi,
-            "missing_libraries":[],"missing_required_abis":[],"missing_libraries_by_abi":{},"errors":[]}
+            "required_libraries":required_libraries,"required_abis":required_abis,
+            "required_libraries_by_abi":{},"missing_libraries":[],"missing_required_abis":[],
+            "missing_libraries_by_abi":{},"errors":[]}
     try:
         with zipfile.ZipFile(aar) as zf:
             bad=zf.testzip()
@@ -74,10 +93,12 @@ def inspect_archive(args: argparse.Namespace) -> dict:
                     if not rec["abi_machine_match"]: report["errors"].append(f"ELF machine mismatch: {item.filename}: {rec['elf_machine']}")
                 except Exception as exc: report["errors"].append(f"{item.filename}: {exc}")
             report["abis"]={abi:sorted(names) for abi,names in sorted(byabi.items())}
-            report["missing_libraries"]=sorted(n for n in report["required_libraries"] if n not in found)
-            report["missing_required_abis"]=sorted(a for a in args.require_abi if a not in byabi)
-            for abi in args.require_abi:
-                missing=sorted(n for n in report["required_libraries"] if n not in byabi.get(abi,set()))
+            report["missing_libraries"]=sorted(n for n in required_libraries if n not in found)
+            report["missing_required_abis"]=sorted(a for a in required_abis if a not in byabi)
+            for abi in required_abis:
+                required_for_abi_names=set(required_libraries) | required_for_abi.get(abi,set())
+                report["required_libraries_by_abi"][abi]=sorted(required_for_abi_names)
+                missing=sorted(n for n in required_for_abi_names if n not in byabi.get(abi,set()))
                 if missing: report["missing_libraries_by_abi"][abi]=missing
     except (zipfile.BadZipFile,OSError,RuntimeError) as exc: report["errors"].append(str(exc))
     return report
@@ -85,10 +106,13 @@ def inspect_archive(args: argparse.Namespace) -> dict:
 def main() -> int:
     ap=argparse.ArgumentParser(description=__doc__); ap.add_argument("aar",type=Path)
     ap.add_argument("--readelf"); ap.add_argument("--require-abi",action="append",default=[])
-    ap.add_argument("--require-library",action="append",default=[]); ap.add_argument("--json",dest="json_path",type=Path)
+    ap.add_argument("--require-library",action="append",default=[])
+    ap.add_argument("--require-library-for",action="append",default=[],metavar="ABI:NAME.so",
+                    help="require a library only for one ABI; repeat as needed")
+    ap.add_argument("--json",dest="json_path",type=Path)
     args=ap.parse_args()
     try: report=inspect_archive(args)
-    except (FileNotFoundError,RuntimeError) as exc:
+    except (FileNotFoundError,RuntimeError,ValueError) as exc:
         print(f"ERROR: {exc}",file=sys.stderr); return 2
     out=json.dumps(report,indent=2,sort_keys=True); print(out)
     if args.json_path: args.json_path.write_text(out+"\n",encoding="utf-8")
