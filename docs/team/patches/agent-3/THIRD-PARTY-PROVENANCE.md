@@ -31,7 +31,7 @@
 2. Preserve Google/GLFW copyright lines in Android source files.
 3. Keep the AOSP Apache-2.0 attribution added to `android_window_hook.c`; the product's third-party license bundle must include the full Apache-2.0 text.
 4. Do not remove or replace the MojoExec JNI dependency until Agent 2 supplies a real, validated replacement and the coordinator approves integration.
-5. Do not move the Java bridge out of the GLFW-derived module or relicense it independently until its original contributors/provenance are confirmed.
+5. Do not move the Java bridge out of the GLFW-derived module or relicense it independently until the identified contributors' redistribution rights and root-license compatibility are confirmed.
 6. The AOSP `system/window.h` source reference in the inherited comment uses the moving `refs/heads/main` name. The code depends on a private native-window structure layout and is API/OEM-sensitive; pinning a precise AOSP source revision and testing binary layout on supported devices remain required before claiming broad compatibility.
 
 ## Scope of review
