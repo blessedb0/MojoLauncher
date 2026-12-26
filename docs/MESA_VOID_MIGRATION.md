@@ -36,12 +36,15 @@ References:
 
 ## Current status
 
-- Source-level finding: the CI step `Get Mesa` is the only currently identified Mojo-hosted Mesa acquisition point in the Android workflow.
-- Mesa itself is not being classified as Mojo-owned and must not be removed merely to eliminate branding.
-- No token is required from the user for the investigation or for a future VOID-owned source build.
-- No source-build workflow has been committed yet. The old artifact download must remain until a compatible replacement is built and validated; deleting it now would break the build.
-- No APK build or device validation has been performed for this migration.
-
+- A VOID-maintained build pipeline now compiles official Mesa 26.3.2 from the pinned Android mirror revision. The recipe, source lock, glslang host build and packaging workflow are in this repository under `docs/team/patches/mesa/`.
+- The fresh candidate build completed successfully for all four Android ABIs: `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`.
+- The pipeline assembled `void-mesa-upstream-26.3.2.aar` and its structural audit completed with no reported errors or missing required libraries.
+- An independent ELF review confirmed the correct machine type and 16 KiB-compatible LOAD segment alignment (`p_align=0x4000`) for all nine packaged shared libraries. The observed DT_NEEDED entries resolve to Android platform libraries or the packaged `libgallium_dri.so`; no unexpected external shared dependency was found.
+- Mesa and libdrm license notices are present in the AAR license bundle.
+- Candidate artifact: GitHub Actions run [#51905413311](https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311). AAR SHA-256: `1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c`.
+- This is a build and static-packaging milestone, not production approval. No APK has been rebuilt with this AAR, no Android device has loaded it, and no Minecraft session has been validated with it.
+- The current in-app direct `FreedrenoRenderSpec` expects Gallium Freedreno KGSL, while this official package uses Gallium Zink plus Vulkan Turnip/KGSL. Do not select the legacy Freedreno spec for this package. Runtime integration must use a compatible Zink path and prove the custom Vulkan loader contract before production wiring changes.
+- Keep the existing production Mesa acquisition step and renderer behavior unchanged until Android runtime validation is complete.
 
 ## Renderer integration traced in the app
 
@@ -126,3 +129,23 @@ See `docs/team/patches/mesa/UPSTREAM-KGSL-STRATEGY-2026-12-26.md` for source evi
 ### Built-in Vulkan loader contract
 
 The production app pins MojoExec at `9ec4b836e93900135bad823eaac16ebc81cf6b98`. Its custom Vulkan override directly opens the configured library basename through an Android linker namespace and hooks the system `libvulkan.so`; it does not use an ICD JSON manifest for that override path. The built-in `BuiltinDriver` expects `libvulkan_freedreno.so` under `Tools.NATIVE_LIB_DIR`. The final AAR must therefore place Turnip there and include every non-platform ELF dependency needed by that namespace. See the Mesa upstream strategy document for the trace and validation gates.
+
+
+## Fresh official Mesa candidate build — 2026-12-26
+
+The first complete VOID-controlled build of the pinned official Mesa source has now succeeded. All four ABI build jobs and the AAR packaging/audit job passed in workflow run [#51905413311](https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311).
+
+Candidate artifact details:
+- AAR: `void-mesa-upstream-26.3.2.aar`
+- AAR size: 20,839,652 bytes
+- AAR SHA-256: `1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c`
+- Actions artifact ID: `17895765824`
+- Actions artifact ZIP SHA-256: `f8dfcd0d4c8ab3c1b61a1fb6c141146f788706d560c207e43c3f76712aab0011`
+- Packaged shared libraries: 9 total; 3 for arm64-v8a and 2 for each remaining ABI.
+- The arm64 artifact includes `libvulkan_freedreno.so`; non-arm64 artifacts do not.
+- The AAR's embedded build metadata pins Mesa 26.3.2, NDK 29.0.14206865, Android API 29, Meson 1.10.2, Ninja 1.13.0, Python 3.12, libdrm 2.4.133 and host glslang 15.1.0 for Turnip.
+- The preserved license bundle contains the upstream Mesa license tree and the libdrm MIT notice.
+
+Static ELF review of the final AAR found all nine objects with the expected ABI machine, SONAME matching the packaged library name, no RPATH/RUNPATH, and 16 KiB LOAD segment alignment. Their DT_NEEDED entries are limited to Android platform libraries and the packaged internal `libgallium_dri.so`. The workflow's own AAR inspector reported zero errors, no missing required ABI and no missing required library.
+
+The candidate's provenance deliberately records `runtime_validation: not_performed`. The AAR must remain a non-production candidate until its libraries are loaded on a supported Android device, EGL and Turnip initialize successfully through the VOID loader path, and Minecraft startup/rendering are tested.

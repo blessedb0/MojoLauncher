@@ -1,5 +1,5 @@
 {
-  "status": "candidate-build-pipeline-fix-pending-validation",
+  "status": "candidate-built-static-audit-passed-runtime-validation-pending",
   "production_approved": false,
   "source_repository": "https://android.googlesource.com/platform/external/mesa3d",
   "source_tag": "upstream-mesa-26.3.2",
@@ -157,12 +157,12 @@
     ]
   },
   "device_runtime_validated": false,
-  "fresh_build_executed": false,
+  "fresh_build_executed": true,
   "bash_syntax_validated": true,
-  "validation_note": "The previous four-ABI candidate reached Mesa build/install on three ABIs but the packager incorrectly required libglapi.so. Mesa 26.3.2 marks shared-glapi as a deprecated no-op, and the successful link output contains libglapi.a as a static archive instead of a runtime libglapi.so. The arm64 configure also requires glslang >= 12.2; Ubuntu 22.04 provides an older validator, so the revised workflow builds pinned host glslang 15.1.0 from source. These corrections are pending a fresh candidate run; no AAR/APK/device validation is claimed.",
+  "validation_note": "Fresh VOID-controlled official Mesa 26.3.2 build completed successfully for arm64-v8a, armeabi-v7a, x86 and x86_64. Candidate AAR packaging and structural inspection passed with no errors or missing required libraries. Independent readelf review confirmed expected ELF machines/SONAMEs, no RPATH/RUNPATH, only Android platform plus packaged libgallium_dri.so DT_NEEDED dependencies, and 16 KiB PT_LOAD alignment (p_align=0x4000) for all nine shared libraries. Mesa and libdrm license notices are preserved. This is static validation only: Android device runtime, EGL/Turnip initialization, Vulkan loader integration and Minecraft startup/rendering have not been tested. Keep production renderer and Mojo-hosted acquisition unchanged.",
   "package_script": "tools/package_mesa_android_upstream_aar.sh",
   "workflow": ".github/workflows/mesa-upstream-candidate.yml",
-  "aar_packaging_executed": false,
+  "aar_packaging_executed": true,
   "libdrm": {
     "version": "2.4.133",
     "source_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5",
@@ -177,5 +177,28 @@
     "version": "15.1.0",
     "cmake_version": "3.31.6",
     "role": "host build-time shader validator for arm64 Turnip; not shipped in the AAR"
+  },
+  "candidate_artifact": {
+    "workflow_run_id": 51905413311,
+    "workflow_run_url": "https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311",
+    "actions_artifact_id": 17895765824,
+    "actions_artifact_name": "void-mesa-upstream-26.3.2-candidate",
+    "actions_artifact_zip_sha256": "f8dfcd0d4c8ab3c1b61a1fb6c141146f788706d560c207e43c3f76712aab0011",
+    "aar_filename": "void-mesa-upstream-26.3.2.aar",
+    "aar_size_bytes": 20839652,
+    "aar_sha256": "1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c",
+    "packaged_shared_library_count": 9,
+    "abis": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "elf_load_alignment": "All PT_LOAD segments use p_align=0x4000",
+    "structural_audit_errors": 0,
+    "missing_required_abis": [],
+    "missing_required_libraries": [],
+    "license_bundle_entries": 11,
+    "runtime_validation": "not_performed"
   }
 }
