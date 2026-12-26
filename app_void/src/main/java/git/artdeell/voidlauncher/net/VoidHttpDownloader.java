@@ -41,8 +41,10 @@ public final class VoidHttpDownloader {
                         + ": " + connection.getResponseMessage());
             }
 
+            long expectedLength = readContentLength(connection);
             try (InputStream input = connection.getInputStream()) {
-                copy(input, output);
+                long receivedLength = copy(input, output);
+                verifyContentLength(expectedLength, receivedLength);
             }
         } catch (IOException e) {
             throw new IOException("Unable to download from " + url, e);
@@ -69,6 +71,7 @@ public final class VoidHttpDownloader {
                         + ": " + connection.getResponseMessage());
             }
 
+            long expectedLength = readContentLength(connection);
             try (InputStream input = connection.getInputStream();
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
@@ -85,6 +88,7 @@ public final class VoidHttpDownloader {
                     }
                     output.write(buffer, 0, count);
                 }
+                verifyContentLength(expectedLength, total);
                 return new String(output.toByteArray(), StandardCharsets.UTF_8);
             }
         } catch (IOException e) {
@@ -106,6 +110,7 @@ public final class VoidHttpDownloader {
                 output.flush();
                 output.getFD().sync();
             }
+            verifyContentLength(contentLength, total);
             publishTemporaryFile(temporaryFile, outputFile);
         } finally {
             if (temporaryFile.exists() && !temporaryFile.delete()) {
@@ -143,10 +148,10 @@ public final class VoidHttpDownloader {
             long contentLength = readContentLength(connection);
             byte[] transferBuffer = buffer == null || buffer.length == 0
                     ? new byte[BUFFER_SIZE] : buffer;
+            long total = 0L;
             try (InputStream input = connection.getInputStream();
                  FileOutputStream output = new FileOutputStream(temporaryFile)) {
                 int count;
-                long total = 0;
                 while ((count = input.read(transferBuffer)) != -1) {
                     if (Thread.currentThread().isInterrupted()) {
                         throw new IOException("Download cancelled");
@@ -163,6 +168,7 @@ public final class VoidHttpDownloader {
                 output.flush();
                 output.getFD().sync();
             }
+            verifyContentLength(contentLength, total);
             publishTemporaryFile(temporaryFile, outputFile);
         } finally {
             if (connection != null) connection.disconnect();
@@ -305,12 +311,24 @@ public final class VoidHttpDownloader {
         }
     }
 
-    private static void copy(InputStream input, OutputStream output) throws IOException {
+    private static long copy(InputStream input, OutputStream output) throws IOException {
         byte[] buffer = new byte[BUFFER_SIZE];
         int count;
+        long total = 0L;
         while ((count = input.read(buffer)) != -1) {
             if (Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
-            if (count > 0) output.write(buffer, 0, count);
+            if (count > 0) {
+                output.write(buffer, 0, count);
+                total += count;
+            }
+        }
+        return total;
+    }
+
+    private static void verifyContentLength(long expected, long actual) throws IOException {
+        if (expected >= 0L && expected != actual) {
+            throw new IOException("Incomplete HTTP response: expected " + expected
+                    + " bytes but received " + actual);
         }
     }
 }

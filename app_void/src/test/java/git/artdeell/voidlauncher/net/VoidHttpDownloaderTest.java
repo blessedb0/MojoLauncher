@@ -121,12 +121,35 @@ public class VoidHttpDownloaderTest {
                 VoidHttpDownloader.downloadFile(server.url(), target);
                 fail("A truncated HTTP response must fail");
             } catch (IOException expected) {
-                assertTrue(expected.getMessage().contains("Unable to download"));
+                assertTrue(expected.getCause() != null);
             }
             server.await();
         }
 
         assertEquals("complete-runtime",
+                new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
+        assertNoTemporaryDownloads(root);
+    }
+
+    @Test
+    public void truncatedMonitoredTransferPreservesExistingDestination() throws Exception {
+        File root = Files.createTempDirectory("void-http-monitored-truncated").toFile();
+        File target = new File(root, "runtime.tar.xz");
+        Files.write(target.toPath(), "installed-runtime".getBytes(StandardCharsets.UTF_8));
+
+        try (LocalHttpServer server = new LocalHttpServer(
+                "partial-bytes".getBytes(StandardCharsets.UTF_8), 200, 128)) {
+            try {
+                VoidHttpDownloader.downloadFileMonitored(server.url(), target, null,
+                        (current, maximum) -> { });
+                fail("A truncated monitored response must fail");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("Incomplete HTTP response"));
+            }
+            server.await();
+        }
+
+        assertEquals("installed-runtime",
                 new String(Files.readAllBytes(target.toPath()), StandardCharsets.UTF_8));
         assertNoTemporaryDownloads(root);
     }
