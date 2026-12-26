@@ -5,6 +5,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 
 #define PRODUCERS 4
@@ -18,6 +19,7 @@ static size_t concurrent_count;
 static atomic_int waiter_started;
 static atomic_int waiter_done;
 static atomic_int callback_count;
+static int discarded_payloads;
 
 static void collect_fifo(input_event_t *event)
 {
@@ -76,6 +78,31 @@ static void *wait_thread(void *opaque)
     return NULL;
 }
 
+static void discard_owned_payload(input_event_t *event)
+{
+    if (event->type == 42 && event->u.codepoints != NULL)
+    {
+        free(event->u.codepoints);
+        event->u.codepoints = NULL;
+        ++discarded_payloads;
+    }
+}
+
+static void test_destroy_discards_pending_payloads(void)
+{
+    queue_top_t queue;
+    assert(_input_queue_init(&queue));
+    input_event_t event = {0};
+    event.type = 42;
+    event.u.length = 3;
+    event.u.codepoints = malloc(3 * sizeof(*event.u.codepoints));
+    assert(event.u.codepoints != NULL);
+    discarded_payloads = 0;
+    assert(_input_queue_push(&queue, &event));
+    _input_queue_destroy(&queue, discard_owned_payload);
+    assert(discarded_payloads == 1);
+}
+
 static void test_fifo_and_growth(void)
 {
     queue_top_t queue;
@@ -91,7 +118,7 @@ static void test_fifo_and_growth(void)
     assert(fifo_count == FIFO_EVENTS);
     for (int i = 0; i < FIFO_EVENTS; ++i)
         assert(fifo_values[i] == i);
-    _input_queue_destroy(&queue);
+    _input_queue_destroy(&queue, NULL);
 }
 
 static void test_concurrent_producers_preserve_each_fifo(void)
@@ -190,6 +217,7 @@ int main(void)
     test_push_wakes_waiter();
     test_wakeup_without_event_is_not_lost();
     test_preposted_wakeup_and_timed_wait();
-    puts("android_input_queue_test: 5 tests passed");
+    test_destroy_discards_pending_payloads();
+    puts("android_input_queue_test: 6 tests passed");
     return 0;
 }
