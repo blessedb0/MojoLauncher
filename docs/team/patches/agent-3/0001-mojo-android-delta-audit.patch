@@ -1,0 +1,3698 @@
+# VOID GLFW Android fork delta — audit snapshot
+# Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
+# Target: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
+# Generated from GitHub compare API file patches; NOT yet sanitized or approved for integration.
+# This snapshot intentionally preserves the current MojoExec coupling for review.
+
+diff --git a/.gitignore b/.gitignore
+--- a/.gitignore
++++ b/.gitignore
+@@ -102,3 +102,5 @@ tests/triangle-vulkan
+ tests/window
+ tests/windows
+ 
++# Android build intermediates
++.cxx
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -33,6 +33,7 @@ cmake_dependent_option(GLFW_USE_HYBRID_HPG "Force use of high-performance GPU on
+                        "WIN32" OFF)
+ cmake_dependent_option(USE_MSVC_RUNTIME_LIBRARY_DLL "Use MSVC runtime library DLL" ON
+                        "MSVC" OFF)
++cmake_dependent_option(GLFW_BUILD_ANDROID "Build support for Android" ON "UNIX;NOT APPLE" OFF)
+ 
+ set(GLFW_LIBRARY_TYPE "${GLFW_LIBRARY_TYPE}" CACHE STRING
+     "Library type override for GLFW (SHARED, STATIC, OBJECT, or empty to follow BUILD_SHARED_LIBS)")
+@@ -62,6 +63,9 @@ endif()
+ if (GLFW_BUILD_X11)
+     message(STATUS "Including X11 support")
+ endif()
++if (GLFW_BUILD_ANDROID)
++    message(STATUS "Including Android support")
++endif()
+ 
+ #--------------------------------------------------------------------
+ # Apply Microsoft C runtime library option
+
+diff --git a/include/GLFW/glfw3.h b/include/GLFW/glfw3.h
+--- a/include/GLFW/glfw3.h
++++ b/include/GLFW/glfw3.h
+@@ -1359,6 +1359,7 @@ extern "C" {
+ #define GLFW_PLATFORM_WAYLAND       0x00060003
+ #define GLFW_PLATFORM_X11           0x00060004
+ #define GLFW_PLATFORM_NULL          0x00060005
++#define GLFW_PLATFORM_ANDROID       0x00060006
+ /*! @} */
+ 
+ /* Reserved platform define for external Emscripten ports: 0x00060006
+
+diff --git a/jni_bindings/.gitignore b/jni_bindings/.gitignore
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/.gitignore
+@@ -0,0 +1 @@
++/build
+\ No newline at end of file
+
+diff --git a/jni_bindings/build.gradle b/jni_bindings/build.gradle
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/build.gradle
+@@ -0,0 +1,38 @@
++plugins {
++    id 'com.android.library' version '8.11.1'
++}
++
++android {
++    namespace 'git.artdeell.dnbglfw'
++    compileSdk 36
++
++    defaultConfig {
++        minSdk 21
++    }
++
++    buildTypes {
++        debug {
++            minifyEnabled false
++            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
++        }
++
++        release {
++            // Don't set to true or java.awt will be a.a or something similar.
++            minifyEnabled false
++            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
++        }
++
++    }
++
++    ndkVersion "29.0.14206865"
++
++    compileOptions {
++        sourceCompatibility JavaVersion.VERSION_11
++        targetCompatibility JavaVersion.VERSION_11
++    }
++}
++
++dependencies {
++    implementation 'androidx.annotation:annotation-jvm:1.10.0'
++    api project(":mojoexec:jni_bindings")
++}
+\ No newline at end of file
+
+diff --git a/jni_bindings/consumer-rules.pro b/jni_bindings/consumer-rules.pro
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/consumer-rules.pro
+
+
+diff --git a/jni_bindings/proguard-rules.pro b/jni_bindings/proguard-rules.pro
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/proguard-rules.pro
+@@ -0,0 +1,21 @@
++# Add project specific ProGuard rules here.
++# You can control the set of applied configuration files using the
++# proguardFiles setting in build.gradle.
++#
++# For more details, see
++#   http://developer.android.com/guide/developing/tools/proguard.html
++
++# If your project uses WebView with JS, uncomment the following
++# and specify the fully qualified class name to the JavaScript interface
++# class:
++#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
++#   public *;
++#}
++
++# Uncomment this to preserve the line number information for
++# debugging stack traces.
++#-keepattributes SourceFile,LineNumberTable
++
++# If you keep the line number information, uncomment this to
++# hide the original source file name.
++#-renamesourcefileattribute SourceFile
+\ No newline at end of file
+
+diff --git a/jni_bindings/src/main/AndroidManifest.xml b/jni_bindings/src/main/AndroidManifest.xml
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/AndroidManifest.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++
++</manifest>
+\ No newline at end of file
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/FallbackCursorDrawable.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/FallbackCursorDrawable.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/FallbackCursorDrawable.java
+@@ -0,0 +1,40 @@
++package git.artdeell.dnbootstrap.glfw;
++
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.ColorFilter;
++import android.graphics.Paint;
++import android.graphics.PixelFormat;
++import android.graphics.drawable.Drawable;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++public class FallbackCursorDrawable extends Drawable {
++    private final Paint fallbackRectPaint = new Paint();
++
++    public FallbackCursorDrawable() {
++        fallbackRectPaint.setStyle(Paint.Style.STROKE);
++        fallbackRectPaint.setColor(Color.RED);
++    }
++
++    @Override
++    public void draw(@NonNull Canvas canvas) {
++        canvas.drawRect(getBounds(), fallbackRectPaint);
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSPARENT;
++    }
++
++    @Override
++    public void setAlpha(int i) {
++
++    }
++
++    @Override
++    public void setColorFilter(@Nullable ColorFilter colorFilter) {
++
++    }
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFW.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFW.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFW.java
+@@ -0,0 +1,126 @@
++package git.artdeell.dnbootstrap.glfw;
++
++import android.graphics.Bitmap;
++import android.util.Log;
++import android.view.Surface;
++
++import java.lang.ref.WeakReference;
++import java.nio.ByteBuffer;
++import java.nio.ByteOrder;
++import java.nio.FloatBuffer;
++
++import git.artdeell.dnbootstrap.utils.Utils;
++
++public class GLFW {
++    public interface PosCallback {
++        void receive(double x, double y);
++    }
++    public interface CursorCallback {
++        void onCursorUse(GLFWCursor cursor);
++    }
++    private static GrabListener mGrabListener;
++    private static Runnable onInitCallback;
++    private static PosCallback mPositionCallback;
++    private static CursorCallback mCursorCallback;
++    private static GamepadEnableHandler gamepadEnabler;
++    private static GLFWClipboard mClipboardImpl;
++    public static ByteBuffer gamepadButtonBuffer;
++    public static FloatBuffer gamepadAxisBuffer;
++
++    public static final int GLFW_VISIBLE = 0x00020004;
++    public static final int GLFW_HOVERED = 0x0002000B;
++
++    static {
++        System.loadLibrary("glfw");
++        GLFW.initialize();
++    }
++
++    public static void setGamepadEnableHandler(GamepadEnableHandler handler) {
++        GLFW.gamepadEnabler = handler;
++    }
++
++    public static void setGrabListener(GrabListener grabListener) {
++        mGrabListener = grabListener;
++    }
++
++    public static void setClipboardImpl(GLFWClipboard mClipboardImpl) {
++        GLFW.mClipboardImpl = mClipboardImpl;
++    }
++    public static void setPositionCallback(PosCallback callback){
++        mPositionCallback = callback;
++    }
++    public static void setCursorCallback(CursorCallback callback){
++        mCursorCallback = callback;
++    }
++    public static void setInitCallback(Runnable callback){
++        onInitCallback = callback;
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static void receiveGrabState(boolean isGrabbing) {
++        mGrabListener.onGrabState(isGrabbing);
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static void receiveCursorPos(double x, double y) {
++        mPositionCallback.receive(x, y);
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static GLFWCursor loadCursor(ByteBuffer imageBytes, int width, int height, int xhot, int yhot) {
++        try {
++            Bitmap cursorBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
++            cursorBitmap.copyPixelsFromBuffer(imageBytes);
++            return new GLFWCursor(cursorBitmap, xhot, yhot);
++        }catch (Throwable t) {
++            Log.w("GLFW", "Failed to load cursor", t);
++            return null;
++        }
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static void useCursor(GLFWCursor glfwCursor) {
++        mCursorCallback.onCursorUse(glfwCursor);
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static String getClipboardString() {
++        return mClipboardImpl.getClipboardString();
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static void setClipboardString(String str) {
++        mClipboardImpl.setClipboardString(str);
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    private static void enableDirectGamepad(ByteBuffer buttonBuffer, ByteBuffer axisBuffer) {
++        buttonBuffer = buttonBuffer.order(ByteOrder.nativeOrder());
++        FloatBuffer axisFloatBuffer = axisBuffer.order(ByteOrder.nativeOrder()).asFloatBuffer();
++        if(buttonBuffer.capacity() != 14 || axisFloatBuffer.capacity() != 6) {
++            Log.i("GLFW", "Not enabling direct gamepad: unexpected buffer capacities ("+buttonBuffer.capacity()+" " + axisFloatBuffer.capacity()+")");
++            return;
++        }
++        gamepadAxisBuffer = axisFloatBuffer;
++        gamepadButtonBuffer = buttonBuffer;
++        gamepadEnabler.onEnableGamepad();
++    }
++
++    @SuppressWarnings("unused") // Used from native
++    public static void receiveInit() {
++        onInitCallback.run();
++    }
++
++    public static native void initialize();
++    public static native void sendMousePosition0(double x, double y);
++    public static native void sendKeyEvent(int glfwCode, int state, int mods);
++    public static native boolean sendRawKeyEvent(int androidCode, int state, int mods, char codepoint);
++    public static native void sendMouseEvent(int glfwMouseKey, int state, int mods);
++    public static native void sendBulkUnicodeEvent(String input, int mods);
++    public static native void sendScrollEvent(double xoffset, double yoffset);
++    public static native void nativeSurfaceCreated(Surface surface);
++    public static native void nativeSurfaceDestroyed();
++    public static native void nativeSurfaceUpdated();
++    public static native void nativeNotifyGamepadConnected();
++    public static native void nativeSetWindowAttribs(int attrib, boolean value);
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWClipboard.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWClipboard.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWClipboard.java
+@@ -0,0 +1,6 @@
++package git.artdeell.dnbootstrap.glfw;
++
++public interface GLFWClipboard {
++    String getClipboardString();
++    void setClipboardString(String str);
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWCursor.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWCursor.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWCursor.java
+@@ -0,0 +1,26 @@
++package git.artdeell.dnbootstrap.glfw;
++
++import android.graphics.Bitmap;
++
++public class GLFWCursor {
++    private final int xhot;
++    private final int yhot;
++    private final Bitmap bitmap;
++    public GLFWCursor(Bitmap cursorBitmap, int xhot, int yhot) {
++        this.xhot = xhot;
++        this.yhot = yhot;
++        this.bitmap = cursorBitmap;
++    }
++
++    public int getXhot() {
++        return xhot;
++    }
++
++    public int getYhot() {
++        return yhot;
++    }
++
++    public Bitmap getBitmap() {
++        return bitmap;
++    }
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadEnableHandler.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadEnableHandler.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadEnableHandler.java
+@@ -0,0 +1,5 @@
++package git.artdeell.dnbootstrap.glfw;
++
++public interface GamepadEnableHandler {
++    void onEnableGamepad();
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadKeycodes.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadKeycodes.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GamepadKeycodes.java
+@@ -0,0 +1,29 @@
++package git.artdeell.dnbootstrap.glfw;
++
++// Gamepad keycodes as specified in our input mapping (see mapping.h.in in GLFW)
++public class GamepadKeycodes {
++    public static final byte GLFW_RELEASE = 0;
++    public static final byte GLFW_PRESS = 1;
++
++    public static final short BUTTON_A = 0;
++    public static final short BUTTON_B = 1;
++    public static final short BUTTON_X = 2;
++    public static final short BUTTON_Y = 3;
++    public static final short BUTTON_LEFT_BUMPER = 4;
++    public static final short BUTTON_RIGHT_BUMPER = 5;
++    public static final short BUTTON_BACK = 6;
++    public static final short BUTTON_START = 7;
++    public static final short BUTTON_LEFT_THUMB = 8;
++    public static final short BUTTON_RIGHT_THUMB = 9;
++    public static final short BUTTON_DPAD_UP = 10;
++    public static final short BUTTON_DPAD_RIGHT = 11;
++    public static final short BUTTON_DPAD_DOWN = 12;
++    public static final short BUTTON_DPAD_LEFT = 13;
++
++    public static final short AXIS_LEFT_X = 0;
++    public static final short AXIS_LEFT_Y = 1;
++    public static final short AXIS_RIGHT_X = 2;
++    public static final short AXIS_RIGHT_Y = 3;
++    public static final short AXIS_LEFT_TRIGGER = 4;
++    public static final short AXIS_RIGHT_TRIGGER = 5;
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GrabListener.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GrabListener.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GrabListener.java
+@@ -0,0 +1,5 @@
++package git.artdeell.dnbootstrap.glfw;
++
++public interface GrabListener {
++    void onGrabState(boolean isGrabbing);
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/KeyCodes.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/KeyCodes.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/KeyCodes.java
+@@ -0,0 +1,138 @@
++package git.artdeell.dnbootstrap.glfw;
++
++public class KeyCodes {
++    public static final int SPECIAL_KEY_MOUSE_LEFT      = -1;
++    public static final int SPECIAL_KEY_MOUSE_RIGHT     = -2;
++    public static final int SPECIAL_KEY_MOUSE_MIDDLE    = -3;
++    public static final int SPECIAL_KEY_OPEN_KEYBOARD   = -4;
++    public static final int SPECIAL_KEY_OPEN_EDITOR     = -5;
++
++    public static final int GLFW_KEY_NONE               = 0;
++    public static final int GLFW_KEY_SPACE              = 32;
++    public static final int GLFW_KEY_APOSTROPHE         = 39;  /* ' */
++    public static final int GLFW_KEY_COMMA              = 44;  /* , */
++    public static final int GLFW_KEY_MINUS              = 45;  /* - */
++    public static final int GLFW_KEY_PERIOD             = 46;  /* . */
++    public static final int GLFW_KEY_SLASH              = 47;  /* / */
++    public static final int GLFW_KEY_0                  = 48;
++    public static final int GLFW_KEY_1                  = 49;
++    public static final int GLFW_KEY_2                  = 50;
++    public static final int GLFW_KEY_3                  = 51;
++    public static final int GLFW_KEY_4                  = 52;
++    public static final int GLFW_KEY_5                  = 53;
++    public static final int GLFW_KEY_6                  = 54;
++    public static final int GLFW_KEY_7                  = 55;
++    public static final int GLFW_KEY_8                  = 56;
++    public static final int GLFW_KEY_9                  = 57;
++    public static final int GLFW_KEY_SEMICOLON          = 59;  /* ; */
++    public static final int GLFW_KEY_EQUAL              = 61;  /* = */
++    public static final int GLFW_KEY_A                  = 65;
++    public static final int GLFW_KEY_B                  = 66;
++    public static final int GLFW_KEY_C                  = 67;
++    public static final int GLFW_KEY_D                  = 68;
++    public static final int GLFW_KEY_E                  = 69;
++    public static final int GLFW_KEY_F                  = 70;
++    public static final int GLFW_KEY_G                  = 71;
++    public static final int GLFW_KEY_H                  = 72;
++    public static final int GLFW_KEY_I                  = 73;
++    public static final int GLFW_KEY_J                  = 74;
++    public static final int GLFW_KEY_K                  = 75;
++    public static final int GLFW_KEY_L                  = 76;
++    public static final int GLFW_KEY_M                  = 77;
++    public static final int GLFW_KEY_N                  = 78;
++    public static final int GLFW_KEY_O                  = 79;
++    public static final int GLFW_KEY_P                  = 80;
++    public static final int GLFW_KEY_Q                  = 81;
++    public static final int GLFW_KEY_R                  = 82;
++    public static final int GLFW_KEY_S                  = 83;
++    public static final int GLFW_KEY_T                  = 84;
++    public static final int GLFW_KEY_U                  = 85;
++    public static final int GLFW_KEY_V                  = 86;
++    public static final int GLFW_KEY_W                  = 87;
++    public static final int GLFW_KEY_X                  = 88;
++    public static final int GLFW_KEY_Y                  = 89;
++    public static final int GLFW_KEY_Z                  = 90;
++    public static final int GLFW_KEY_LEFT_BRACKET       = 91;  /* [ */
++    public static final int GLFW_KEY_BACKSLASH          = 92;  /* \ */
++    public static final int GLFW_KEY_RIGHT_BRACKET      = 93;  /* ] */
++    public static final int GLFW_KEY_GRAVE_ACCENT       = 96;  /* ` */
++    public static final int GLFW_KEY_WORLD_1            = 161; /* non-US #1 */
++    public static final int GLFW_KEY_WORLD_2            = 162; /* non-US #2 */
++
++    /* Function keys */
++    public static final int GLFW_KEY_ESCAPE             = 256;
++    public static final int GLFW_KEY_ENTER              = 257;
++    public static final int GLFW_KEY_TAB                = 258;
++    public static final int GLFW_KEY_BACKSPACE          = 259;
++    public static final int GLFW_KEY_INSERT             = 260;
++    public static final int GLFW_KEY_DELETE             = 261;
++    public static final int GLFW_KEY_RIGHT              = 262;
++    public static final int GLFW_KEY_LEFT               = 263;
++    public static final int GLFW_KEY_DOWN               = 264;
++    public static final int GLFW_KEY_UP                 = 265;
++    public static final int GLFW_KEY_PAGE_UP            = 266;
++    public static final int GLFW_KEY_PAGE_DOWN          = 267;
++    public static final int GLFW_KEY_HOME               = 268;
++    public static final int GLFW_KEY_END                = 269;
++    public static final int GLFW_KEY_CAPS_LOCK          = 280;
++    public static final int GLFW_KEY_SCROLL_LOCK        = 281;
++    public static final int GLFW_KEY_NUM_LOCK           = 282;
++    public static final int GLFW_KEY_PRINT_SCREEN       = 283;
++    public static final int GLFW_KEY_PAUSE              = 284;
++    public static final int GLFW_KEY_F1                 = 290;
++    public static final int GLFW_KEY_F2                 = 291;
++    public static final int GLFW_KEY_F3                 = 292;
++    public static final int GLFW_KEY_F4                 = 293;
++    public static final int GLFW_KEY_F5                 = 294;
++    public static final int GLFW_KEY_F6                 = 295;
++    public static final int GLFW_KEY_F7                 = 296;
++    public static final int GLFW_KEY_F8                 = 297;
++    public static final int GLFW_KEY_F9                 = 298;
++    public static final int GLFW_KEY_F10                = 299;
++    public static final int GLFW_KEY_F11                = 300;
++    public static final int GLFW_KEY_F12                = 301;
++    public static final int GLFW_KEY_F13                = 302;
++    public static final int GLFW_KEY_F14                = 303;
++    public static final int GLFW_KEY_F15                = 304;
++    public static final int GLFW_KEY_F16                = 305;
++    public static final int GLFW_KEY_F17                = 306;
++    public static final int GLFW_KEY_F18                = 307;
++    public static final int GLFW_KEY_F19                = 308;
++    public static final int GLFW_KEY_F20                = 309;
++    public static final int GLFW_KEY_F21                = 310;
++    public static final int GLFW_KEY_F22                = 311;
++    public static final int GLFW_KEY_F23                = 312;
++    public static final int GLFW_KEY_F24                = 313;
++    public static final int GLFW_KEY_F25                = 314;
++    public static final int GLFW_KEY_KP_0               = 320;
++    public static final int GLFW_KEY_KP_1               = 321;
++    public static final int GLFW_KEY_KP_2               = 322;
++    public static final int GLFW_KEY_KP_3               = 323;
++    public static final int GLFW_KEY_KP_4               = 324;
++    public static final int GLFW_KEY_KP_5               = 325;
++    public static final int GLFW_KEY_KP_6               = 326;
++    public static final int GLFW_KEY_KP_7               = 327;
++    public static final int GLFW_KEY_KP_8               = 328;
++    public static final int GLFW_KEY_KP_9               = 329;
++    public static final int GLFW_KEY_KP_DECIMAL         = 330;
++    public static final int GLFW_KEY_KP_DIVIDE          = 331;
++    public static final int GLFW_KEY_KP_MULTIPLY        = 332;
++    public static final int GLFW_KEY_KP_SUBTRACT        = 333;
++    public static final int GLFW_KEY_KP_ADD             = 334;
++    public static final int GLFW_KEY_KP_ENTER           = 335;
++    public static final int GLFW_KEY_KP_EQUAL           = 336;
++    public static final int GLFW_KEY_LEFT_SHIFT         = 340;
++    public static final int GLFW_KEY_LEFT_CONTROL       = 341;
++    public static final int GLFW_KEY_LEFT_ALT           = 342;
++    public static final int GLFW_KEY_LEFT_SUPER         = 343;
++    public static final int GLFW_KEY_RIGHT_SHIFT        = 344;
++    public static final int GLFW_KEY_RIGHT_CONTROL      = 345;
++    public static final int GLFW_KEY_RIGHT_ALT          = 346;
++    public static final int GLFW_KEY_RIGHT_SUPER        = 347;
++    public static final int GLFW_KEY_MENU               = 348;
++
++    public static final int GLFW_KEY_LAST              = GLFW_KEY_MENU;
++
++    public static final int GLFW_RELEASE                = 0;
++    public static final int GLFW_PRESS                  = 1;
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/MouseCodes.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/MouseCodes.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/MouseCodes.java
+@@ -0,0 +1,16 @@
++package git.artdeell.dnbootstrap.glfw;
++
++public class MouseCodes {
++    public static final int GLFW_MOUSE_BUTTON_1         = 0;
++    public static final int GLFW_MOUSE_BUTTON_2         = 1;
++    public static final int GLFW_MOUSE_BUTTON_3         = 2;
++    public static final int GLFW_MOUSE_BUTTON_4         = 3;
++    public static final int GLFW_MOUSE_BUTTON_5         = 4;
++    public static final int GLFW_MOUSE_BUTTON_6         = 5;
++    public static final int GLFW_MOUSE_BUTTON_7         = 6;
++    public static final int GLFW_MOUSE_BUTTON_8         = 7;
++    public static final int GLFW_MOUSE_BUTTON_LAST      = GLFW_MOUSE_BUTTON_8;
++    public static final int GLFW_MOUSE_BUTTON_LEFT      = GLFW_MOUSE_BUTTON_1;
++    public static final int GLFW_MOUSE_BUTTON_RIGHT     = GLFW_MOUSE_BUTTON_2;
++    public static final int GLFW_MOUSE_BUTTON_MIDDLE    = GLFW_MOUSE_BUTTON_3;
++}
+
+diff --git a/jni_bindings/src/main/java/git/artdeell/dnbootstrap/utils/Utils.java b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/utils/Utils.java
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/java/git/artdeell/dnbootstrap/utils/Utils.java
+@@ -0,0 +1,17 @@
++package git.artdeell.dnbootstrap.utils;
++
++import android.os.Handler;
++import android.os.Looper;
++
++import java.lang.ref.WeakReference;
++
++public class Utils {
++    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
++    public static <T> T getWeakReference(WeakReference<T> reference) {
++        if(reference == null) return null;
++        return reference.get();
++    }
++    public static void runOnUiThread(Runnable runnable) {
++        MAIN_HANDLER.post(runnable);
++    }
++}
+
+diff --git a/jni_bindings/src/main/res/values/attributes.xml b/jni_bindings/src/main/res/values/attributes.xml
+new file mode 100644
+--- /dev/null
++++ b/jni_bindings/src/main/res/values/attributes.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <declare-styleable name="GLFWCursorView">
++        <attr name="defaultCursorDrawable" format="reference"/>
++    </declare-styleable>
++</resources>
+\ No newline at end of file
+
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -51,6 +51,11 @@ if (GLFW_BUILD_X11)
+                                 glx_context.c)
+ endif()
+ 
++if (GLFW_BUILD_ANDROID)
++    target_compile_definitions(glfw PRIVATE _GLFW_ANDROID)
++    target_sources(glfw PRIVATE android_platform.h android_joystick.h android_init.c android_joystick.c android_monitor.c android_window.c android_window_hook.c android_input_queue.c)
++endif()
++
+ if (GLFW_BUILD_WAYLAND)
+     target_compile_definitions(glfw PRIVATE _GLFW_WAYLAND)
+     target_sources(glfw PRIVATE wl_platform.h wl_init.c
+@@ -175,6 +180,13 @@ if (GLFW_BUILD_WAYLAND)
+     endif()
+ endif()
+ 
++if (GLFW_BUILD_ANDROID)
++    if (NOT TARGET mojoexec)
++        message(FATAL_ERROR "MojoExec is a required dependency! Make sure you have added it beforeincluding this")
++    endif ()
++    target_link_libraries(glfw PRIVATE android log mojoexec)
++endif ()
++
+ if (GLFW_BUILD_X11)
+     find_package(X11 REQUIRED)
+     target_include_directories(glfw PRIVATE "${X11_X11_INCLUDE_PATH}")
+
+diff --git a/src/android_egl_context_hook.h b/src/android_egl_context_hook.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_egl_context_hook.h
+@@ -0,0 +1,19 @@
++//
++// Created by maks on 15.01.2026.
++//
++
++#ifndef DNBOOTSTRAP_ANDROID_EGL_CONTEXT_HOOK_H
++#define DNBOOTSTRAP_ANDROID_EGL_CONTEXT_HOOK_H
++
++// On Android the window is managed by the OS, which means that the EGLSurface will become invalid
++// as soon as the user puts the app into background. To cope with this, the Android backend must
++// add a few hooks in order to manage the EGL surfaces on its own.
++
++// Select a new EGLSurface
++EGLSurface _glfwManageEglSurfaceAndroid(_GLFWwindow*);
++// Check if the surface has been changed before attempting to swap buffers
++GLFWbool _glfwSwapBuffersAttentionEglAndroid(_GLFWwindow*);
++
++void* _glfwLoadEglAndroid(void);
++
++#endif //DNBOOTSTRAP_ANDROID_EGL_CONTEXT_HOOK_H
+
+diff --git a/src/android_init.c b/src/android_init.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_init.c
+@@ -0,0 +1,153 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++
++#include <stdlib.h>
++#include <string.h>
++#include <mojoexec.h>
++
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++GLFWbool _glfwConnectAndroid(int platformID, _GLFWplatform* platform)
++{
++    const _GLFWplatform null =
++    {
++        .platformID = GLFW_PLATFORM_ANDROID,
++        .init = _glfwInitAndroid,
++        .terminate = _glfwTerminateAndroid,
++        .getCursorPos = _glfwGetCursorPosAndroid,
++        .setCursorPos = _glfwSetCursorPosAndroid,
++        .setCursorMode = _glfwSetCursorModeAndroid,
++        .setRawMouseMotion = _glfwSetRawMouseMotionAndroid,
++        .rawMouseMotionSupported = _glfwRawMouseMotionSupportedAndroid,
++        .createCursor = _glfwCreateCursorAndroid,
++        .createStandardCursor = _glfwCreateStandardCursorAndroid,
++        .destroyCursor = _glfwDestroyCursorAndroid,
++        .setCursor = _glfwSetCursorAndroid,
++        .getScancodeName = _glfwGetScancodeNameAndroid,
++        .getKeyScancode = _glfwGetKeyScancodeAndroid,
++        .setClipboardString = _glfwSetClipboardStringAndroid,
++        .getClipboardString = _glfwGetClipboardStringAndroid,
++        .initJoysticks = _glfwInitJoysticksAndroid,
++        .terminateJoysticks = _glfwTerminateJoysticksAndroid,
++        .pollJoystick = _glfwPollJoystickAndroid,
++        .getMappingName = _glfwGetMappingNameAndroid,
++        .updateGamepadGUID = _glfwUpdateGamepadGUIDAndroid,
++        .freeMonitor = _glfwFreeMonitorAndroid,
++        .getMonitorPos = _glfwGetMonitorPosAndroid,
++        .getMonitorContentScale = _glfwGetMonitorContentScaleAndroid,
++        .getMonitorWorkarea = _glfwGetMonitorWorkareaAndroid,
++        .getVideoModes = _glfwGetVideoModesAndroid,
++        .getVideoMode = _glfwGetVideoModeAndroid,
++        .getGammaRamp = _glfwGetGammaRampAndroid,
++        .setGammaRamp = _glfwSetGammaRampAndroid,
++        .createWindow = _glfwCreateWindowAndroid,
++        .destroyWindow = _glfwDestroyWindowAndroid,
++        .setWindowTitle = _glfwSetWindowTitleAndroid,
++        .setWindowIcon = _glfwSetWindowIconAndroid,
++        .getWindowPos = _glfwGetWindowPosAndroid,
++        .setWindowPos = _glfwSetWindowPosAndroid,
++        .getWindowSize = _glfwGetWindowSizeAndroid,
++        .setWindowSize = _glfwSetWindowSizeAndroid,
++        .setWindowSizeLimits = _glfwSetWindowSizeLimitsAndroid,
++        .setWindowAspectRatio = _glfwSetWindowAspectRatioAndroid,
++        .getFramebufferSize = _glfwGetFramebufferSizeAndroid,
++        .getWindowFrameSize = _glfwGetWindowFrameSizeAndroid,
++        .getWindowContentScale = _glfwGetWindowContentScaleAndroid,
++        .iconifyWindow = _glfwIconifyWindowAndroid,
++        .restoreWindow = _glfwRestoreWindowAndroid,
++        .maximizeWindow = _glfwMaximizeWindowAndroid,
++        .showWindow = _glfwShowWindowAndroid,
++        .hideWindow = _glfwHideWindowAndroid,
++        .requestWindowAttention = _glfwRequestWindowAttentionAndroid,
++        .focusWindow = _glfwFocusWindowAndroid,
++        .setWindowMonitor = _glfwSetWindowMonitorAndroid,
++        .windowFocused = _glfwWindowFocusedAndroid,
++        .windowIconified = _glfwWindowIconifiedAndroid,
++        .windowVisible = _glfwWindowVisibleAndroid,
++        .windowMaximized = _glfwWindowMaximizedAndroid,
++        .windowHovered = _glfwWindowHoveredAndroid,
++        .framebufferTransparent = _glfwFramebufferTransparentAndroid,
++        .getWindowOpacity = _glfwGetWindowOpacityAndroid,
++        .setWindowResizable = _glfwSetWindowResizableAndroid,
++        .setWindowDecorated = _glfwSetWindowDecoratedAndroid,
++        .setWindowFloating = _glfwSetWindowFloatingAndroid,
++        .setWindowOpacity = _glfwSetWindowOpacityAndroid,
++        .setWindowMousePassthrough = _glfwSetWindowMousePassthroughAndroid,
++        .pollEvents = _glfwPollEventsAndroid,
++        .waitEvents = _glfwWaitEventsAndroid,
++        .waitEventsTimeout = _glfwWaitEventsTimeoutAndroid,
++        .postEmptyEvent = _glfwPostEmptyEventAndroid,
++        .getEGLPlatform = _glfwGetEGLPlatformAndroid,
++        .getEGLNativeDisplay = _glfwGetEGLNativeDisplayAndroid,
++        .getEGLNativeWindow = _glfwGetEGLNativeWindowAndroid,
++        .getRequiredInstanceExtensions = _glfwGetRequiredInstanceExtensionsAndroid,
++        .getPhysicalDevicePresentationSupport = _glfwGetPhysicalDevicePresentationSupportAndroid,
++        .createWindowSurface = _glfwCreateWindowSurfaceAndroid,
++        .setIMEStatus = _glfwSetIMEStatusAndroid,
++        .getIMEStatus = _glfwGetIMEStatusAndroid,
++        .updatePreeditCursorRectangle = _glfwUpdatePreeditCursorRectangleAndroid,
++        .resetPreeditText = _glfwResetPreeditTextAndroid
++    };
++
++    *platform = null;
++    return GLFW_TRUE;
++}
++
++extern GLFWbool android_init_window(void);
++extern void android_destroy_window(void);
++extern void android_notify_init();
++
++void* _glfwLoadVulkanDriverAndroid(void) {
++
++    return mojoexec_acq_vulkan_handle();
++}
++
++void* _glfwLoadEglAndroid(void) {
++    return mojoexec_acq_egl_handle();
++}
++
++int _glfwInitAndroid(void)
++{
++
++    _glfwPollMonitorsAndroid();
++    android_notify_init();
++    return android_init_window();
++}
++
++void _glfwTerminateAndroid(void)
++{
++    android_destroy_window();
++    free(_glfw.null.clipboardString);
++    _glfwTerminateOSMesa();
++    _glfwTerminateEGL();
++}
++
+
+diff --git a/src/android_input_queue.c b/src/android_input_queue.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_input_queue.c
+@@ -0,0 +1,75 @@
++//
++// Created by maks on 11.04.2026.
++//
++
++#include <string.h>
++#include <stdatomic.h>
++
++#include "android_input_queue.h"
++
++bool _input_queue_init(queue_top_t* top) {
++    top->index = 0;
++    for(int i = 0; i < 2; i++) top->queues[i].events_total = 0;
++    if(pthread_mutex_init(&top->wait_mutex, NULL) != 0) return false;
++
++    pthread_condattr_t attr;
++    if(pthread_condattr_init(&attr) != 0) goto fail;
++    if(pthread_condattr_setclock(&attr, CLOCK_MONOTONIC) != 0) goto fail2;
++
++    if(pthread_cond_init(&top->wait_cond, &attr) != 0) goto fail2;
++
++    pthread_condattr_destroy(&attr);
++    return true;
++    fail2:
++    pthread_condattr_destroy(&attr);
++    fail:
++    pthread_mutex_destroy(&top->wait_mutex);
++    return false;
++}
++
++void _input_queue_destroy(queue_top_t* top) {
++    pthread_mutex_destroy(&top->wait_mutex);
++    pthread_cond_destroy(&top->wait_cond);
++}
++
++void _input_queue_wait_unlock(queue_top_t* top) {
++    pthread_cond_broadcast(&top->wait_cond);
++}
++
++void _input_queue_push(queue_top_t* top, input_event_t* event) {
++    queue_t *current = &top->queues[atomic_load(&top->index)];
++    uint16_t ev_idx = atomic_fetch_add(&current->events_total, 1);
++    input_event_t *put_event = &current->events[ev_idx];
++    memcpy(put_event, event, sizeof(input_event_t));
++    pthread_cond_broadcast(&top->wait_cond);
++}
++
++void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb) {
++    // Atomically switch queue 0 to 1 (or 1 to 0) by flipping the bit
++    queue_t *current = &top->queues[atomic_fetch_xor(&top->index, 0b1)];
++    for(uint16_t i = 0; i < current->events_total; i++) {
++        cb(&current->events[i]);
++    }
++    current->events_total = 0;
++}
++
++void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout) {
++    queue_t *current = &top->queues[top->index];
++    if(current->events_total == 0) {
++        pthread_mutex_lock(&top->wait_mutex);
++        pthread_cond_timedwait(&top->wait_cond, &top->wait_mutex, timeout);
++        pthread_mutex_unlock(&top->wait_mutex);
++    }
++    _input_queue_dequeue(top, cb);
++}
++
++void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb) {
++    queue_t *current = &top->queues[top->index];
++    if(current->events_total == 0) {
++        pthread_mutex_lock(&top->wait_mutex);
++        pthread_cond_wait(&top->wait_cond, &top->wait_mutex);
++        pthread_mutex_unlock(&top->wait_mutex);
++    }
++    _input_queue_dequeue(top, cb);
++}
++
+
+diff --git a/src/android_input_queue.h b/src/android_input_queue.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_input_queue.h
+@@ -0,0 +1,46 @@
++//
++// Created by maks on 11.04.2026.
++//
++
++#ifndef POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
++#define POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
++
++#include <stdint.h>
++#include <jni.h>
++#include <pthread.h>
++#include <stdbool.h>
++
++typedef struct {
++    int32_t type;
++    union {
++        struct { int32_t glfw_code, code, state, mods; jchar codepoint; } k;
++        struct { int32_t button, state, mods; } m;
++        struct { int32_t length, mods; jchar *codepoints; } u;
++        struct { double xscroll, yscroll; } s;
++    };
++} input_event_t;
++
++typedef struct {
++    _Atomic uint16_t events_total;
++    input_event_t events[512];
++} queue_t;
++
++typedef struct {
++    pthread_mutex_t wait_mutex;
++    pthread_cond_t wait_cond;
++    queue_t queues[2];
++    _Atomic unsigned char index;
++} queue_top_t;
++
++typedef void (*dequeue_callback_t)(input_event_t*);
++
++bool _input_queue_init(queue_top_t* top);
++void _input_queue_destroy(queue_top_t* top);
++void _input_queue_push(queue_top_t* top, input_event_t* event);
++void _input_queue_dequeue(queue_top_t* top, dequeue_callback_t cb);
++void _input_queue_timedwait(queue_top_t* top, dequeue_callback_t cb, struct timespec* timeout);
++void _input_queue_wait(queue_top_t* top, dequeue_callback_t cb);
++void _input_queue_wait_unlock(queue_top_t* top);
++
++
++#endif //POJAVLAUNCHER_ANDROID_INPUT_QUEUE_H
+
+diff --git a/src/android_joystick.c b/src/android_joystick.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_joystick.c
+@@ -0,0 +1,90 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++#include <stdlib.h>
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++static const char* android_joystick_guid = "616e64726f6964000000000000000000";
++static _GLFWjoystick *android_joystick = NULL;
++static GLFWbool initialized = false;
++static _Atomic GLFWbool joystick_connected = false;
++
++extern void _glfwEnableGamepadAndroid(unsigned char* buttons, int buttonCount, float* axes, int axisCount);
++extern void _glfwSendJoystickConnectEvent(void);
++
++GLFWbool _glfwInitJoysticksAndroid(void)
++{
++    const int buttonCount = 14;
++    const int axisCount = 6;
++    if(!android_joystick) android_joystick = _glfwAllocJoystick("DNB-GLFW Joystick", android_joystick_guid, axisCount, buttonCount, 0);
++    if(!android_joystick) return GLFW_FALSE;
++    _glfwEnableGamepadAndroid(android_joystick->buttons, buttonCount, android_joystick->axes, axisCount);
++    if(joystick_connected) _glfwInputJoystick(android_joystick, GLFW_CONNECTED);
++    initialized = true;
++    return GLFW_TRUE;
++}
++
++void _glfwUpdateJoystickConnectSate(void) {
++    if(!initialized) return;
++    bool connected = joystick_connected;
++
++    if(initialized && android_joystick->connected != connected) {
++        _glfwInputJoystick(android_joystick, connected ? GLFW_CONNECTED : GLFW_DISCONNECTED);
++    }
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeNotifyGamepadConnected(JNIEnv *env, jclass clazz) {
++    bool wasConnected = joystick_connected;
++    joystick_connected = true;
++    if(!wasConnected) _glfwSendJoystickConnectEvent();
++}
++
++void _glfwTerminateJoysticksAndroid(void)
++{
++    initialized = false;
++    if(android_joystick != NULL && android_joystick->connected) _glfwInputJoystick(android_joystick, GLFW_DISCONNECTED);
++}
++
++GLFWbool _glfwPollJoystickAndroid(_GLFWjoystick* js, int mode)
++{
++    if(js != android_joystick) return GLFW_FALSE;
++    return initialized ? GLFW_TRUE : GLFW_FALSE;
++}
++
++const char* _glfwGetMappingNameAndroid(void)
++{
++    return "";
++}
++
++void _glfwUpdateGamepadGUIDAndroid(char* guid)
++{
++}
++
+
+diff --git a/src/android_joystick.h b/src/android_joystick.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_joystick.h
+@@ -0,0 +1,32 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2006-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++GLFWbool _glfwInitJoysticksAndroid(void);
++void _glfwTerminateJoysticksAndroid(void);
++GLFWbool _glfwPollJoystickAndroid(_GLFWjoystick* js, int mode);
++const char* _glfwGetMappingNameAndroid(void);
++void _glfwUpdateGamepadGUIDAndroid(char* guid);
++
+
+diff --git a/src/android_monitor.c b/src/android_monitor.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_monitor.c
+@@ -0,0 +1,128 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2019 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++
++#include <stdlib.h>
++#include <string.h>
++#include <math.h>
++#include <mojoexec.h>
++
++// The the sole (fake) video mode of our (sole) fake monitor
++//
++static GLFWvidmode getVideoMode(void)
++{
++    GLFWvidmode mode;
++    mode.width = mojoexec_renderspec.disp_width;
++    mode.height = mojoexec_renderspec.disp_height;
++    mode.redBits = 8;
++    mode.greenBits = 8;
++    mode.blueBits = 8;
++    mode.refreshRate = (int) mojoexec_renderspec.disp_hz;
++    return mode;
++}
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW internal API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++void _glfwPollMonitorsAndroid(void)
++{
++    const float dpi = 141.f;
++    const GLFWvidmode mode = getVideoMode();
++    _GLFWmonitor* monitor = _glfwAllocMonitor("Android SuperNoop 0",
++                                              (int) (mode.width * 25.4f / dpi),
++                                              (int) (mode.height * 25.4f / dpi));
++    _glfwInputMonitor(monitor, GLFW_CONNECTED, _GLFW_INSERT_FIRST);
++}
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++void _glfwFreeMonitorAndroid(_GLFWmonitor* monitor)
++{
++}
++
++void _glfwGetMonitorPosAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos)
++{
++    if (xpos)
++        *xpos = 0;
++    if (ypos)
++        *ypos = 0;
++}
++
++void _glfwGetMonitorContentScaleAndroid(_GLFWmonitor* monitor,
++                                     float* xscale, float* yscale)
++{
++    if (xscale)
++        *xscale = 1.f;
++    if (yscale)
++        *yscale = 1.f;
++}
++
++void _glfwGetMonitorWorkareaAndroid(_GLFWmonitor* monitor,
++                                 int* xpos, int* ypos,
++                                 int* width, int* height)
++{
++    const GLFWvidmode mode = getVideoMode();
++
++    if (xpos)
++        *xpos = 0;
++    if (ypos)
++        *ypos = 0;
++    if (width)
++        *width = mode.width;
++    if (height)
++        *height = mode.height;
++}
++
++GLFWvidmode* _glfwGetVideoModesAndroid(_GLFWmonitor* monitor, int* found)
++{
++    GLFWvidmode* mode = _glfw_calloc(1, sizeof(GLFWvidmode));
++    *mode = getVideoMode();
++    *found = 1;
++    return mode;
++}
++
++GLFWbool _glfwGetVideoModeAndroid(_GLFWmonitor* monitor, GLFWvidmode* mode)
++{
++    *mode = getVideoMode();
++    return GLFW_TRUE;
++}
++
++GLFWbool _glfwGetGammaRampAndroid(_GLFWmonitor* monitor, GLFWgammaramp* ramp)
++{
++    // No native gamma control on Android
++    return GLFW_FALSE;
++}
++
++void _glfwSetGammaRampAndroid(_GLFWmonitor* monitor, const GLFWgammaramp* ramp)
++{
++
++}
++
+
+diff --git a/src/android_platform.h b/src/android_platform.h
+new file mode 100644
+--- /dev/null
++++ b/src/android_platform.h
+@@ -0,0 +1,205 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2017 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include <jni.h>
++
++#define GLFW_ANDROID_WINDOW_STATE          _GLFWwindowAndroid android;
++#define GLFW_ANDROID_LIBRARY_WINDOW_STATE  _GLFWlibraryAndroid android;
++#define GLFW_ANDROID_MONITOR_STATE         _GLFWmonitorAndroid android;
++
++#define GLFW_ANDROID_CONTEXT_STATE
++#define GLFW_ANDROID_CURSOR_STATE _GLFWcursorAndroid android;
++#define GLFW_ANDROID_LIBRARY_CONTEXT_STATE
++
++
++typedef VkFlags VkAndroidSurfaceCreateFlagsKHR;
++
++typedef struct VkAndroidSurfaceCreateInfoKHR {
++    VkStructureType                   sType;
++    const void*                       pNext;
++    VkAndroidSurfaceCreateFlagsKHR    flags;
++    struct ANativeWindow*                    window;
++} VkAndroidSurfaceCreateInfoKHR;
++
++typedef enum VkQueueFlagBits {
++    VK_QUEUE_GRAPHICS_BIT = 0x00000001,
++    VK_QUEUE_COMPUTE_BIT = 0x00000002,
++    VK_QUEUE_TRANSFER_BIT = 0x00000004,
++    VK_QUEUE_SPARSE_BINDING_BIT = 0x00000008,
++    VK_QUEUE_PROTECTED_BIT = 0x00000010,
++    VK_QUEUE_VIDEO_DECODE_BIT_KHR = 0x00000020,
++    VK_QUEUE_VIDEO_ENCODE_BIT_KHR = 0x00000040,
++    VK_QUEUE_OPTICAL_FLOW_BIT_NV = 0x00000100,
++    VK_QUEUE_FLAG_BITS_MAX_ENUM = 0x7FFFFFFF
++} VkQueueFlagBits;
++
++typedef struct VkExtent3D {
++    uint32_t    width;
++    uint32_t    height;
++    uint32_t    depth;
++} VkExtent3D;
++
++typedef VkFlags VkQueueFlags;
++
++typedef struct VkQueueFamilyProperties {
++    VkQueueFlags    queueFlags;
++    uint32_t        queueCount;
++    uint32_t        timestampValidBits;
++    VkExtent3D      minImageTransferGranularity;
++} VkQueueFamilyProperties;
++
++typedef VkResult (APIENTRY *PFN_vkCreateAndroidSurfaceKHR)(VkInstance,const VkAndroidSurfaceCreateInfoKHR*,const VkAllocationCallbacks*,VkSurfaceKHR*);
++typedef void (APIENTRY *PFN_vkGetPhysicalDeviceQueueFamilyProperties)(VkPhysicalDevice, uint32_t*, VkQueueFamilyProperties*);
++
++typedef int32_t (*ANativeWindow_setBuffersTransform_t)(struct ANativeWindow *_Nonnull window,int32_t transform);
++
++
++// Android-specific per-window data
++//
++typedef struct _GLFWwindowAndroid
++{
++    int             xpos;
++    int             ypos;
++    int             width;
++    int             height;
++    GLFWbool        visible;
++    GLFWbool        hovered;
++    GLFWbool        iconified;
++    GLFWbool        maximized;
++    GLFWbool        resizable;
++    GLFWbool        decorated;
++    GLFWbool        floating;
++    GLFWbool        transparent;
++    float           opacity;
++    int             mode;
++    EGLint          visualId;
++} _GLFWwindowAndroid;
++
++// Android-specific per-monitor data
++//
++typedef struct _GLFWmonitorAndroid
++{
++    GLFWgammaramp   ramp;
++} _GLFWmonitorAndroid;
++
++// Android-specific global data
++//
++typedef struct _GLFWlibraryAndroid
++{
++    double          xcursor;
++    double          ycursor;
++    _GLFWwindow*    focusedWindow;
++} _GLFWlibraryAndroid;
++
++typedef struct _GLFWcursorAndroid
++{
++    jobject cursorRef;
++} _GLFWcursorAndroid;
++
++void _glfwPollMonitorsAndroid(void);
++
++GLFWbool _glfwConnectAndroid(int platformID, _GLFWplatform* platform);
++int _glfwInitAndroid(void);
++void _glfwTerminateAndroid(void);
++
++void _glfwFreeMonitorAndroid(_GLFWmonitor* monitor);
++void _glfwGetMonitorPosAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos);
++void _glfwGetMonitorContentScaleAndroid(_GLFWmonitor* monitor, float* xscale, float* yscale);
++void _glfwGetMonitorWorkareaAndroid(_GLFWmonitor* monitor, int* xpos, int* ypos, int* width, int* height);
++GLFWvidmode* _glfwGetVideoModesAndroid(_GLFWmonitor* monitor, int* found);
++GLFWbool _glfwGetVideoModeAndroid(_GLFWmonitor* monitor, GLFWvidmode* mode);
++GLFWbool _glfwGetGammaRampAndroid(_GLFWmonitor* monitor, GLFWgammaramp* ramp);
++void _glfwSetGammaRampAndroid(_GLFWmonitor* monitor, const GLFWgammaramp* ramp);
++
++GLFWbool _glfwCreateWindowAndroid(_GLFWwindow* window, const _GLFWwndconfig* wndconfig, const _GLFWctxconfig* ctxconfig, const _GLFWfbconfig* fbconfig);
++void _glfwDestroyWindowAndroid(_GLFWwindow* window);
++void _glfwSetWindowTitleAndroid(_GLFWwindow* window, const char* title);
++void _glfwSetWindowIconAndroid(_GLFWwindow* window, int count, const GLFWimage* images);
++void _glfwSetWindowMonitorAndroid(_GLFWwindow* window, _GLFWmonitor* monitor, int xpos, int ypos, int width, int height, int refreshRate);
++void _glfwGetWindowPosAndroid(_GLFWwindow* window, int* xpos, int* ypos);
++void _glfwSetWindowPosAndroid(_GLFWwindow* window, int xpos, int ypos);
++void _glfwGetWindowSizeAndroid(_GLFWwindow* window, int* width, int* height);
++void _glfwSetWindowSizeAndroid(_GLFWwindow* window, int width, int height);
++void _glfwSetWindowSizeLimitsAndroid(_GLFWwindow* window, int minwidth, int minheight, int maxwidth, int maxheight);
++void _glfwSetWindowAspectRatioAndroid(_GLFWwindow* window, int n, int d);
++void _glfwGetFramebufferSizeAndroid(_GLFWwindow* window, int* width, int* height);
++void _glfwGetWindowFrameSizeAndroid(_GLFWwindow* window, int* left, int* top, int* right, int* bottom);
++void _glfwGetWindowContentScaleAndroid(_GLFWwindow* window, float* xscale, float* yscale);
++void _glfwIconifyWindowAndroid(_GLFWwindow* window);
++void _glfwRestoreWindowAndroid(_GLFWwindow* window);
++void _glfwMaximizeWindowAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowMaximizedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowHoveredAndroid(_GLFWwindow* window);
++GLFWbool _glfwFramebufferTransparentAndroid(_GLFWwindow* window);
++void _glfwSetWindowResizableAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowDecoratedAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowFloatingAndroid(_GLFWwindow* window, GLFWbool enabled);
++void _glfwSetWindowMousePassthroughAndroid(_GLFWwindow* window, GLFWbool enabled);
++float _glfwGetWindowOpacityAndroid(_GLFWwindow* window);
++void _glfwSetWindowOpacityAndroid(_GLFWwindow* window, float opacity);
++void _glfwSetRawMouseMotionAndroid(_GLFWwindow *window, GLFWbool enabled);
++GLFWbool _glfwRawMouseMotionSupportedAndroid(void);
++void _glfwShowWindowAndroid(_GLFWwindow* window);
++void _glfwRequestWindowAttentionAndroid(_GLFWwindow* window);
++void _glfwHideWindowAndroid(_GLFWwindow* window);
++void _glfwFocusWindowAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowFocusedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowIconifiedAndroid(_GLFWwindow* window);
++GLFWbool _glfwWindowVisibleAndroid(_GLFWwindow* window);
++void _glfwPollEventsAndroid(void);
++void _glfwWaitEventsAndroid(void);
++void _glfwWaitEventsTimeoutAndroid(double timeout);
++void _glfwPostEmptyEventAndroid(void);
++void _glfwGetCursorPosAndroid(_GLFWwindow* window, double* xpos, double* ypos);
++void _glfwSetCursorPosAndroid(_GLFWwindow* window, double x, double y);
++void _glfwSetCursorModeAndroid(_GLFWwindow* window, int mode);
++GLFWbool _glfwCreateCursorAndroid(_GLFWcursor* cursor, const GLFWimage* image, int xhot, int yhot);
++GLFWbool _glfwCreateStandardCursorAndroid(_GLFWcursor* cursor, int shape);
++void _glfwDestroyCursorAndroid(_GLFWcursor* cursor);
++void _glfwSetCursorAndroid(_GLFWwindow* window, _GLFWcursor* cursor);
++void _glfwSetClipboardStringAndroid(const char* string);
++const char* _glfwGetClipboardStringAndroid(void);
++const char* _glfwGetScancodeNameAndroid(int scancode);
++int _glfwGetKeyScancodeAndroid(int key);
++
++void _glfwUpdatePreeditCursorRectangleAndroid(_GLFWwindow* window);
++void _glfwResetPreeditTextAndroid(_GLFWwindow* window);
++void _glfwSetIMEStatusAndroid(_GLFWwindow* window, int active);
++int _glfwGetIMEStatusAndroid(_GLFWwindow* window);
++
++EGLenum _glfwGetEGLPlatformAndroid(EGLint** attribs);
++EGLNativeDisplayType _glfwGetEGLNativeDisplayAndroid(void);
++EGLNativeWindowType _glfwGetEGLNativeWindowAndroid(_GLFWwindow* window);
++
++void _glfwGetRequiredInstanceExtensionsAndroid(char** extensions);
++GLFWbool _glfwGetPhysicalDevicePresentationSupportAndroid(VkInstance instance, VkPhysicalDevice device, uint32_t queuefamily);
++VkResult _glfwCreateWindowSurfaceAndroid(VkInstance instance, _GLFWwindow* window, const VkAllocationCallbacks* allocator, VkSurfaceKHR* surface);
++
++void _glfwPollMonitorsAndroid(void);
++// Note: for a single window ONLY!
++int _glfwDisablePrerotationAndroid(struct ANativeWindow* nativeWindow);
++void* _glfwLoadVulkanDriverAndroid(void);
+
+diff --git a/src/android_window.c b/src/android_window.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_window.c
+@@ -0,0 +1,1546 @@
++//========================================================================
++// GLFW 3.4 - www.glfw.org
++//------------------------------------------------------------------------
++// Copyright (c) 2016 Google Inc.
++// Copyright (c) 2016-2019 Camilla Löwy <elmindreda@glfw.org>
++//
++// This software is provided 'as-is', without any express or implied
++// warranty. In no event will the authors be held liable for any damages
++// arising from the use of this software.
++//
++// Permission is granted to anyone to use this software for any purpose,
++// including commercial applications, and to alter it and redistribute it
++// freely, subject to the following restrictions:
++//
++// 1. The origin of this software must not be misrepresented; you must not
++//    claim that you wrote the original software. If you use this software
++//    in a product, an acknowledgment in the product documentation would
++//    be appreciated but is not required.
++//
++// 2. Altered source versions must be plainly marked as such, and must not
++//    be misrepresented as being the original software.
++//
++// 3. This notice may not be removed or altered from any source
++//    distribution.
++//
++//========================================================================
++
++#include "internal.h"
++#include "android_egl_context_hook.h"
++#include "android_input_queue.h"
++
++#include <stdlib.h>
++
++#include <poll.h>
++#include <stdio.h>
++#include <unistd.h>
++#include <string.h>
++
++#include <jni.h>
++#include <android/input.h>
++#include <android/log.h>
++#include <android/native_window.h>
++#include <math.h>
++#include <android/native_window_jni.h>
++#include <mojoexec.h>
++
++#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "android_window", __VA_ARGS__)
++#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "android_window", __VA_ARGS__)
++
++#define GLFW_ANDROID_WINDOW_MODE_UNDEFINED 0
++#define GLFW_ANDROID_WINDOW_MODE_PBUFFER 1
++#define GLFW_ANDROID_WINDOW_MODE_SURFACE 2
++
++#define GLFW_ANDROID_EVENT_TYPE_EMPTY 0
++#define GLFW_ANDROID_EVENT_TYPE_MOUSE_BUTTONS 2
++#define GLFW_ANDROID_EVENT_TYPE_KEYBOARD_KEY 3
++#define GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS 4
++#define GLFW_ANDROID_EVENT_TYPE_MOUSE_SCROLL 5
++#define GLFW_ANDROID_EVENT_TYPE_JOYSTICK_STATE 6
++
++#define FLAG_MOUSE_POS (1 >> 0)
++#define FLAG_APP_FOCUS (1 >> 1)
++
++static _GLFWwindow *surfaceOwner = NULL;
++static _Atomic GLFWbool surfaceDestroyed = true;
++static _Atomic GLFWbool surfaceUpdated = false;
++static _Atomic GLFWbool ownedByVulkan = false;
++static _Atomic GLFWbool surfaceInUse = false;
++static struct ANativeWindow* nativeWindow = NULL;
++static _Atomic uint32_t update_flags = 0;
++
++const char* clipboard_string = NULL;
++jobject clipboard_string_ref = NULL;
++
++static pthread_mutex_t nw_egl_mutex;
++static pthread_cond_t nw_egl_cond;
++static pthread_mutex_t nw_vulkan_mutex;
++static pthread_cond_t nw_vulkan_cond;
++
++static struct {
++    JavaVM *vm;
++    jclass glfw_class;
++    jmethodID method_receiveGrabState;
++    jmethodID method_receiveCursorPos;
++    jmethodID method_loadCursor;
++    jmethodID method_useCursor;
++    jmethodID method_getClipboardString;
++    jmethodID method_setClipboardString;
++    jmethodID method_enableDirectGamepad;
++    jmethodID method_receiveInit;
++} jni;
++
++static _Thread_local struct {
++    JNIEnv *env;
++    bool attached;
++} jni_tl = {
++        .attached = false
++};
++
++static queue_top_t input_queue;
++
++static void ensure_comm_connected() {
++    if(jni_tl.attached) return;
++    JNIEnv *env;
++    jint error = (*jni.vm)->GetEnv(jni.vm, (void**)&env, JNI_VERSION_1_6);
++    if(error == JNI_EDETACHED) {
++        error = (*jni.vm)->AttachCurrentThreadAsDaemon(jni.vm, &env, NULL);
++    }
++    if(error != JNI_OK) {
++        LOGE("JNI connection failed: %i", error);
++        abort();
++    }
++    jni_tl.env = env;
++    jni_tl.attached = true;
++}
++
++static int translate_android_key(int32_t androidKeyCode) {
++    switch (androidKeyCode) {
++        case AKEYCODE_SPACE: return GLFW_KEY_SPACE;
++        case AKEYCODE_APOSTROPHE: return GLFW_KEY_APOSTROPHE;
++        case AKEYCODE_COMMA: return GLFW_KEY_COMMA;
++        case AKEYCODE_MINUS: return GLFW_KEY_MINUS;
++        case AKEYCODE_PERIOD: return GLFW_KEY_PERIOD;
++        case AKEYCODE_SLASH: return GLFW_KEY_SLASH;
++        case AKEYCODE_0: return GLFW_KEY_0;
++        case AKEYCODE_1: return GLFW_KEY_1;
++        case AKEYCODE_2: return GLFW_KEY_2;
++        case AKEYCODE_3: return GLFW_KEY_3;
++        case AKEYCODE_4: return GLFW_KEY_4;
++        case AKEYCODE_5: return GLFW_KEY_5;
++        case AKEYCODE_6: return GLFW_KEY_6;
++        case AKEYCODE_7: return GLFW_KEY_7;
++        case AKEYCODE_8: return GLFW_KEY_8;
++        case AKEYCODE_9: return GLFW_KEY_9;
++        case AKEYCODE_SEMICOLON: return GLFW_KEY_SEMICOLON;
++        case AKEYCODE_EQUALS: return GLFW_KEY_EQUAL;
++        case AKEYCODE_A: return GLFW_KEY_A;
++        case AKEYCODE_B: return GLFW_KEY_B;
++        case AKEYCODE_C: return GLFW_KEY_C;
++        case AKEYCODE_D: return GLFW_KEY_D;
++        case AKEYCODE_E: return GLFW_KEY_E;
++        case AKEYCODE_F: return GLFW_KEY_F;
++        case AKEYCODE_G: return GLFW_KEY_G;
++        case AKEYCODE_H: return GLFW_KEY_H;
++        case AKEYCODE_I: return GLFW_KEY_I;
++        case AKEYCODE_J: return GLFW_KEY_J;
++        case AKEYCODE_K: return GLFW_KEY_K;
++        case AKEYCODE_L: return GLFW_KEY_L;
++        case AKEYCODE_M: return GLFW_KEY_M;
++        case AKEYCODE_N: return GLFW_KEY_N;
++        case AKEYCODE_O: return GLFW_KEY_O;
++        case AKEYCODE_P: return GLFW_KEY_P;
++        case AKEYCODE_Q: return GLFW_KEY_Q;
++        case AKEYCODE_R: return GLFW_KEY_R;
++        case AKEYCODE_S: return GLFW_KEY_S;
++        case AKEYCODE_T: return GLFW_KEY_T;
++        case AKEYCODE_U: return GLFW_KEY_U;
++        case AKEYCODE_V: return GLFW_KEY_V;
++        case AKEYCODE_W: return GLFW_KEY_W;
++        case AKEYCODE_X: return GLFW_KEY_X;
++        case AKEYCODE_Y: return GLFW_KEY_Y;
++        case AKEYCODE_Z: return GLFW_KEY_Z;
++        case AKEYCODE_LEFT_BRACKET: return GLFW_KEY_LEFT_BRACKET;
++        case AKEYCODE_BACKSLASH: return GLFW_KEY_BACKSLASH;
++        case AKEYCODE_RIGHT_BRACKET: return GLFW_KEY_RIGHT_BRACKET;
++        case AKEYCODE_GRAVE: return GLFW_KEY_GRAVE_ACCENT;
++        case AKEYCODE_ESCAPE: return GLFW_KEY_ESCAPE;
++        case AKEYCODE_ENTER: return GLFW_KEY_ENTER;
++        case AKEYCODE_TAB: return GLFW_KEY_TAB;
++        case AKEYCODE_DEL: return GLFW_KEY_BACKSPACE;
++        case AKEYCODE_INSERT: return GLFW_KEY_INSERT;
++        case AKEYCODE_FORWARD_DEL: return GLFW_KEY_DELETE;
++        case AKEYCODE_DPAD_RIGHT: return GLFW_KEY_RIGHT;
++        case AKEYCODE_DPAD_LEFT: return GLFW_KEY_LEFT;
++        case AKEYCODE_DPAD_UP: return GLFW_KEY_UP;
++        case AKEYCODE_DPAD_DOWN: return GLFW_KEY_DOWN;
++        case AKEYCODE_PAGE_UP: return GLFW_KEY_PAGE_UP;
++        case AKEYCODE_PAGE_DOWN: return GLFW_KEY_PAGE_DOWN;
++        case AKEYCODE_MOVE_HOME: return GLFW_KEY_HOME;
++        case AKEYCODE_MOVE_END: return GLFW_KEY_END;
++        case AKEYCODE_CAPS_LOCK: return GLFW_KEY_CAPS_LOCK;
++        case AKEYCODE_SCROLL_LOCK: return GLFW_KEY_SCROLL_LOCK;
++        case AKEYCODE_NUM_LOCK: return GLFW_KEY_NUM_LOCK;
++        case AKEYCODE_SYSRQ: return GLFW_KEY_PRINT_SCREEN;
++        case AKEYCODE_BREAK: return GLFW_KEY_PAUSE;
++        case AKEYCODE_F1: return GLFW_KEY_F1;
++        case AKEYCODE_F2: return GLFW_KEY_F2;
++        case AKEYCODE_F3: return GLFW_KEY_F3;
++        case AKEYCODE_F4: return GLFW_KEY_F4;
++        case AKEYCODE_F5: return GLFW_KEY_F5;
++        case AKEYCODE_F6: return GLFW_KEY_F6;
++        case AKEYCODE_F7: return GLFW_KEY_F7;
++        case AKEYCODE_F8: return GLFW_KEY_F8;
++        case AKEYCODE_F9: return GLFW_KEY_F9;
++        case AKEYCODE_F10: return GLFW_KEY_F10;
++        case AKEYCODE_F11: return GLFW_KEY_F11;
++        case AKEYCODE_F12: return GLFW_KEY_F12;
++        case AKEYCODE_NUMPAD_0: return GLFW_KEY_KP_0;
++        case AKEYCODE_NUMPAD_1: return GLFW_KEY_KP_1;
++        case AKEYCODE_NUMPAD_2: return GLFW_KEY_KP_2;
++        case AKEYCODE_NUMPAD_3: return GLFW_KEY_KP_3;
++        case AKEYCODE_NUMPAD_4: return GLFW_KEY_KP_4;
++        case AKEYCODE_NUMPAD_5: return GLFW_KEY_KP_5;
++        case AKEYCODE_NUMPAD_6: return GLFW_KEY_KP_6;
++        case AKEYCODE_NUMPAD_7: return GLFW_KEY_KP_7;
++        case AKEYCODE_NUMPAD_8: return GLFW_KEY_KP_8;
++        case AKEYCODE_NUMPAD_9: return GLFW_KEY_KP_9;
++        case AKEYCODE_NUMPAD_DOT: return GLFW_KEY_KP_DECIMAL;
++        case AKEYCODE_NUMPAD_DIVIDE: return GLFW_KEY_KP_DIVIDE;
++        case AKEYCODE_NUMPAD_SUBTRACT: return GLFW_KEY_KP_SUBTRACT;
++        case AKEYCODE_NUMPAD_ADD: return GLFW_KEY_KP_ADD;
++        case AKEYCODE_NUMPAD_ENTER: return GLFW_KEY_KP_ENTER;
++        case AKEYCODE_NUMPAD_EQUALS: return GLFW_KEY_KP_EQUAL;
++        case AKEYCODE_SHIFT_LEFT: return GLFW_KEY_LEFT_SHIFT;
++        case AKEYCODE_CTRL_LEFT: return GLFW_KEY_LEFT_CONTROL;
++        case AKEYCODE_ALT_LEFT: return GLFW_KEY_LEFT_ALT;
++        case AKEYCODE_SHIFT_RIGHT: return GLFW_KEY_RIGHT_SHIFT;
++        case AKEYCODE_CTRL_RIGHT: return GLFW_KEY_RIGHT_CONTROL;
++        case AKEYCODE_ALT_RIGHT: return GLFW_KEY_RIGHT_ALT;
++        default:
++            return -1;
++    }
++}
++
++static int translate_android_action_button(int32_t actionButton) {
++    switch (actionButton) {
++        case AMOTION_EVENT_BUTTON_PRIMARY: return GLFW_MOUSE_BUTTON_LEFT;
++        case AMOTION_EVENT_BUTTON_SECONDARY: return GLFW_MOUSE_BUTTON_RIGHT;
++        case AMOTION_EVENT_BUTTON_TERTIARY: return GLFW_MOUSE_BUTTON_MIDDLE;
++        default:
++            return -1;
++    }
++}
++
++extern void _glfwUpdateJoystickConnectSate(void);
++
++static void android_dequeue_event(input_event_t* evp) {
++    input_event_t event = *evp;
++    if(surfaceOwner == NULL) return;
++    switch (event.type) {
++        case GLFW_ANDROID_EVENT_TYPE_EMPTY:
++            break;
++        case GLFW_ANDROID_EVENT_TYPE_KEYBOARD_KEY:
++            if(event.k.glfw_code != 0) _glfwInputKey(surfaceOwner, event.k.glfw_code, event.k.code, event.k.state, event.k.mods);
++            if(event.k.codepoint != 0) _glfwInputChar(surfaceOwner, event.k.codepoint, event.k.mods, true);
++            break;
++        case GLFW_ANDROID_EVENT_TYPE_MOUSE_BUTTONS:
++            _glfwInputMouseClick(surfaceOwner, event.m.button, event.m.state, event.m.mods);
++            break;
++        case GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS:
++            for(int32_t i = 0; i < event.u.length; i++) {
++                _glfwInputChar(surfaceOwner, event.u.codepoints[i], event.u.mods, true);
++            }
++            free(event.u.codepoints);
++            break;
++        case GLFW_ANDROID_EVENT_TYPE_MOUSE_SCROLL:
++            _glfwInputScroll(surfaceOwner, event.s.xscroll, event.s.yscroll);
++            break;
++        case GLFW_ANDROID_EVENT_TYPE_JOYSTICK_STATE:
++            _glfwUpdateJoystickConnectSate();
++            break;
++    }
++}
++
++static inline void android_send_event(input_event_t *ev) {
++    _input_queue_push(&input_queue, ev);
++}
++
++static void push_flag_events() {
++    if((update_flags & FLAG_MOUSE_POS) != 0) {
++        _glfwInputCursorPos(surfaceOwner, _glfw.android.xcursor, _glfw.android.ycursor);
++    }
++    update_flags = 0;
++}
++
++static inline void process_flag_bits() {
++    if(update_flags == 0) return;
++    push_flag_events();
++}
++
++static void applySizeLimits(_GLFWwindow* window, int* width, int* height)
++{
++    if (window->numer != GLFW_DONT_CARE && window->denom != GLFW_DONT_CARE)
++    {
++        const float ratio = (float) window->numer / (float) window->denom;
++        *height = (int) (*width / ratio);
++    }
++
++    if (window->minwidth != GLFW_DONT_CARE)
++        *width = _glfw_max(*width, window->minwidth);
++    else if (window->maxwidth != GLFW_DONT_CARE)
++        *width = _glfw_min(*width, window->maxwidth);
++
++    if (window->minheight != GLFW_DONT_CARE)
++        *height = _glfw_min(*height, window->minheight);
++    else if (window->maxheight != GLFW_DONT_CARE)
++        *height = _glfw_max(*height, window->maxheight);
++}
++
++static void fitToMonitor(_GLFWwindow* window)
++{
++    GLFWvidmode mode;
++    _glfwGetVideoModeAndroid(window->monitor, &mode);
++    _glfwGetMonitorPosAndroid(window->monitor,
++                           &window->android.xpos,
++                           &window->android.ypos);
++    window->android.width = mode.width;
++    window->android.height = mode.height;
++}
++
++static void acquireMonitor(_GLFWwindow* window)
++{
++    _glfwInputMonitorWindow(window->monitor, window);
++}
++
++static void releaseMonitor(_GLFWwindow* window)
++{
++    if (window->monitor->window != window)
++        return;
++
++    _glfwInputMonitorWindow(window->monitor, NULL);
++}
++
++static int createNativeWindow(_GLFWwindow* window,
++                              const _GLFWwndconfig* wndconfig,
++                              const _GLFWfbconfig* fbconfig)
++{
++    if(surfaceOwner == NULL) {
++        _glfw.android.focusedWindow = surfaceOwner = window;
++    }
++    if (window->monitor)
++        fitToMonitor(window);
++    else
++    {
++        if (wndconfig->xpos == GLFW_ANY_POSITION && wndconfig->ypos == GLFW_ANY_POSITION)
++        {
++            window->android.xpos = 0;
++            window->android.ypos = 0;
++        }
++        else
++        {
++            window->android.xpos = wndconfig->xpos;
++            window->android.ypos = wndconfig->ypos;
++        }
++
++        window->android.width = wndconfig->width;
++        window->android.height = wndconfig->height;
++    }
++
++    window->android.visible = wndconfig->visible;
++    window->android.decorated = wndconfig->decorated;
++    window->android.maximized = wndconfig->maximized;
++    window->android.floating = wndconfig->floating;
++    window->android.transparent = fbconfig->transparent;
++    window->android.hovered = GLFW_TRUE;
++    window->android.opacity = 1.f;
++
++    return GLFW_TRUE;
++}
++
++
++GLFWbool android_init_window(void) {
++    if(pthread_mutex_init(&nw_egl_mutex, NULL) != 0) return GLFW_FALSE;
++    if(pthread_cond_init(&nw_egl_cond, NULL) != 0) goto fail1;
++    if(pthread_mutex_init(&nw_vulkan_mutex, NULL) != 0) goto fail2;
++    if(pthread_cond_init(&nw_vulkan_cond, NULL) != 0) goto fail3;
++    if(!_input_queue_init(&input_queue)) goto fail4;
++    return GLFW_TRUE;
++
++    fail4:
++    pthread_cond_destroy(&nw_vulkan_cond);
++    fail3:
++    pthread_mutex_destroy(&nw_vulkan_mutex);
++    fail2:
++    pthread_cond_destroy(&nw_egl_cond);
++    fail1:
++    pthread_mutex_destroy(&nw_egl_mutex);
++    return GLFW_FALSE;
++}
++
++void android_destroy_window(void) {
++    pthread_mutex_destroy(&nw_egl_mutex);
++    pthread_cond_destroy(&nw_egl_cond);
++    pthread_mutex_destroy(&nw_vulkan_mutex);
++    pthread_cond_destroy(&nw_vulkan_cond);
++    _input_queue_destroy(&input_queue);
++}
++
++static void android_reconfigure_context(const _GLFWctxconfig *ctxconfig, _GLFWctxconfig *target) {
++    memcpy(target, ctxconfig, sizeof (_GLFWctxconfig));
++    if(target->client == GLFW_NO_API) return;
++
++    if(mojoexec_renderspec.force_gles_context) {
++        target->client = GLFW_OPENGL_ES_API;
++        target->major = mojoexec_renderspec.override_major_version;
++        target->minor = 0;
++    }
++}
++
++//////////////////////////////////////////////////////////////////////////
++//////                       GLFW platform API                      //////
++//////////////////////////////////////////////////////////////////////////
++
++GLFWbool _glfwCreateWindowAndroid(_GLFWwindow* window,
++                               const _GLFWwndconfig* wndconfig,
++                               const _GLFWctxconfig* old_config,
++                               const _GLFWfbconfig* fbconfig)
++{
++    if (!createNativeWindow(window, wndconfig, fbconfig))
++        return GLFW_FALSE;
++
++    _GLFWctxconfig new_config;
++    android_reconfigure_context(old_config, &new_config);
++    const _GLFWctxconfig *ctxconfig = &new_config;
++
++    if (ctxconfig->client != GLFW_NO_API)
++    {
++        if (ctxconfig->source == GLFW_OSMESA_CONTEXT_API)
++        {
++            if (!_glfwInitOSMesa())
++                return GLFW_FALSE;
++            if (!_glfwCreateContextOSMesa(window, ctxconfig, fbconfig))
++                return GLFW_FALSE;
++        }
++        else if (ctxconfig->source == GLFW_EGL_CONTEXT_API ||
++                ctxconfig->source == GLFW_NATIVE_CONTEXT_API)
++        {
++            if (!_glfwInitEGL())
++                return GLFW_FALSE;
++            if (!_glfwCreateContextEGL(window, ctxconfig, fbconfig))
++                return GLFW_FALSE;
++
++            EGLDisplay  display = _glfw.egl.display;
++            EGLConfig  config = window->context.egl.config;
++            EGLBoolean res = eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &window->android.visualId);
++            if(!res) _glfwInputError(GLFW_PLATFORM_ERROR, "Failed to query the default visual ID: %x", eglGetError());
++        }
++
++        if (!_glfwRefreshContextAttribs(window, ctxconfig))
++            return GLFW_FALSE;
++    }
++
++    if (wndconfig->mousePassthrough)
++        _glfwSetWindowMousePassthroughAndroid(window, GLFW_TRUE);
++
++    if (window->monitor)
++    {
++        _glfwShowWindowAndroid(window);
++        _glfwFocusWindowAndroid(window);
++        acquireMonitor(window);
++
++        if (wndconfig->centerCursor)
++            _glfwCenterCursorInContentArea(window);
++    }
++    else
++    {
++        if (wndconfig->visible)
++        {
++            _glfwShowWindowAndroid(window);
++            if (wndconfig->focused)
++                _glfwFocusWindowAndroid(window);
++        }
++    }
++
++    return GLFW_TRUE;
++}
++
++void _glfwDestroyWindowAndroid(_GLFWwindow* window)
++{
++    if (window->monitor)
++        releaseMonitor(window);
++
++    if (_glfw.android.focusedWindow == window)
++        _glfw.android.focusedWindow = NULL;
++
++    if (window->context.destroy)
++        window->context.destroy(window);
++}
++
++void _glfwSetWindowTitleAndroid(_GLFWwindow* window, const char* title)
++{
++}
++
++void _glfwSetWindowIconAndroid(_GLFWwindow* window, int count, const GLFWimage* images)
++{
++}
++
++void _glfwSetWindowMonitorAndroid(_GLFWwindow* window,
++                               _GLFWmonitor* monitor,
++                               int xpos, int ypos,
++                               int width, int height,
++                               int refreshRate)
++{
++    if (window->monitor == monitor)
++    {
++        if (!monitor)
++        {
++            _glfwSetWindowPosAndroid(window, xpos, ypos);
++            _glfwSetWindowSizeAndroid(window, width, height);
++        }
++
++        return;
++    }
++
++    if (window->monitor)
++        releaseMonitor(window);
++
++    _glfwInputWindowMonitor(window, monitor);
++
++    if (window->monitor)
++    {
++        window->android.visible = GLFW_TRUE;
++        acquireMonitor(window);
++        fitToMonitor(window);
++    }
++    else
++    {
++        _glfwSetWindowPosAndroid(window, xpos, ypos);
++        _glfwSetWindowSizeAndroid(window, width, height);
++    }
++}
++
++void _glfwGetWindowPosAndroid(_GLFWwindow* window, int* xpos, int* ypos)
++{
++    if (xpos)
++        *xpos = window->android.xpos;
++    if (ypos)
++        *ypos = window->android.ypos;
++}
++
++void _glfwSetWindowPosAndroid(_GLFWwindow* window, int xpos, int ypos)
++{
++    if (window->monitor)
++        return;
++
++    if (window->android.xpos != xpos || window->android.ypos != ypos)
++    {
++        window->android.xpos = xpos;
++        window->android.ypos = ypos;
++        _glfwInputWindowPos(window, xpos, ypos);
++    }
++}
++
++void _glfwGetWindowSizeAndroid(_GLFWwindow* window, int* width, int* height)
++{
++    if (width)
++        *width = window->android.width;
++    if (height)
++        *height = window->android.height;
++}
++
++void _glfwSetWindowSizeAndroid(_GLFWwindow* window, int width, int height)
++{
++    if (window->monitor)
++        return;
++
++    if (window->android.width != width || window->android.height != height)
++    {
++        // Actually, we don't let the window resize itself, so we just put the old size back in
++        // The only potentially scary thing here is that this may cause a resize tug-of-war,
++        // but hopefully that won't happen...
++        width = window->android.width;
++        height = window->android.height;
++        _glfwInputFramebufferSize(window, width, height);
++        _glfwInputWindowDamage(window);
++        _glfwInputWindowSize(window, width, height);
++    }
++}
++
++void _glfwSetWindowSizeLimitsAndroid(_GLFWwindow* window,
++                                  int minwidth, int minheight,
++                                  int maxwidth, int maxheight)
++{
++    int width = window->android.width;
++    int height = window->android.height;
++    applySizeLimits(window, &width, &height);
++    //_glfwSetWindowSizeAndroid(window, width, height);
++}
++
++void _glfwSetWindowAspectRatioAndroid(_GLFWwindow* window, int n, int d)
++{
++    int width = window->android.width;
++    int height = window->android.height;
++    applySizeLimits(window, &width, &height);
++    //_glfwSetWindowSizeAndroid(window, width, height);
++}
++
++void _glfwGetFramebufferSizeAndroid(_GLFWwindow* window, int* width, int* height)
++{
++    if (width)
++        *width = window->android.width;
++    if (height)
++        *height = window->android.height;
++}
++
++void _glfwGetWindowFrameSizeAndroid(_GLFWwindow* window,
++                                 int* left, int* top,
++                                 int* right, int* bottom)
++{
++    if (window->android.decorated && !window->monitor)
++    {
++        if (left)
++            *left = 1;
++        if (top)
++            *top = 10;
++        if (right)
++            *right = 1;
++        if (bottom)
++            *bottom = 1;
++    }
++    else
++    {
++        if (left)
++            *left = 0;
++        if (top)
++            *top = 0;
++        if (right)
++            *right = 0;
++        if (bottom)
++            *bottom = 0;
++    }
++}
++
++void _glfwGetWindowContentScaleAndroid(_GLFWwindow* window, float* xscale, float* yscale)
++{
++    if (xscale)
++        *xscale = 1.f;
++    if (yscale)
++        *yscale = 1.f;
++}
++
++void _glfwIconifyWindowAndroid(_GLFWwindow* window)
++{
++    if (_glfw.android.focusedWindow == window)
++    {
++        _glfw.android.focusedWindow = NULL;
++        _glfwInputWindowFocus(window, GLFW_FALSE);
++    }
++
++    if (!window->android.iconified)
++    {
++        window->android.iconified = GLFW_TRUE;
++        _glfwInputWindowIconify(window, GLFW_TRUE);
++
++        if (window->monitor)
++            releaseMonitor(window);
++    }
++}
++
++void _glfwRestoreWindowAndroid(_GLFWwindow* window)
++{
++    if (window->android.iconified)
++    {
++        window->android.iconified = GLFW_FALSE;
++        _glfwInputWindowIconify(window, GLFW_FALSE);
++
++        if (window->monitor)
++            acquireMonitor(window);
++    }
++    else if (window->android.maximized)
++    {
++        window->android.maximized = GLFW_FALSE;
++        _glfwInputWindowMaximize(window, GLFW_FALSE);
++    }
++}
++
++void _glfwMaximizeWindowAndroid(_GLFWwindow* window)
++{
++    if (!window->android.maximized)
++    {
++        window->android.maximized = GLFW_TRUE;
++        _glfwInputWindowMaximize(window, GLFW_TRUE);
++    }
++}
++
++GLFWbool _glfwWindowMaximizedAndroid(_GLFWwindow* window)
++{
++    return GLFW_TRUE;
++}
++
++GLFWbool _glfwWindowHoveredAndroid(_GLFWwindow* window)
++{
++    return window->android.hovered;
++}
++
++GLFWbool _glfwFramebufferTransparentAndroid(_GLFWwindow* window)
++{
++    return window->android.transparent;
++}
++
++void _glfwSetWindowResizableAndroid(_GLFWwindow* window, GLFWbool enabled)
++{
++    window->android.resizable = enabled;
++}
++
++void _glfwSetWindowDecoratedAndroid(_GLFWwindow* window, GLFWbool enabled)
++{
++    window->android.decorated = enabled;
++}
++
++void _glfwSetWindowFloatingAndroid(_GLFWwindow* window, GLFWbool enabled)
++{
++    window->android.floating = enabled;
++}
++
++void _glfwSetWindowMousePassthroughAndroid(_GLFWwindow* window, GLFWbool enabled)
++{
++}
++
++float _glfwGetWindowOpacityAndroid(_GLFWwindow* window)
++{
++    return window->android.opacity;
++}
++
++void _glfwSetWindowOpacityAndroid(_GLFWwindow* window, float opacity)
++{
++    window->android.opacity = opacity;
++}
++
++void _glfwSetRawMouseMotionAndroid(_GLFWwindow *window, GLFWbool enabled)
++{
++}
++
++GLFWbool _glfwRawMouseMotionSupportedAndroid(void)
++{
++    return GLFW_TRUE;
++}
++
++void _glfwShowWindowAndroid(_GLFWwindow* window)
++{
++    if(_glfw.android.focusedWindow == NULL)
++    {
++        _glfw.android.focusedWindow = window;
++        _glfwInputWindowFocus(window, GLFW_TRUE);
++    }
++
++    window->android.visible = GLFW_TRUE;
++}
++
++void _glfwRequestWindowAttentionAndroid(_GLFWwindow* window)
++{
++}
++
++void _glfwHideWindowAndroid(_GLFWwindow* window)
++{
++    if (_glfw.android.focusedWindow == window)
++    {
++        _glfw.android.focusedWindow = NULL;
++        _glfwInputWindowFocus(window, GLFW_FALSE);
++    }
++
++    window->android.visible = GLFW_FALSE;
++}
++
++void _glfwFocusWindowAndroid(_GLFWwindow* window)
++{
++    _GLFWwindow* previous;
++
++    if (_glfw.android.focusedWindow == window)
++        return;
++
++    if (!window->android.visible)
++        return;
++
++    previous = _glfw.android.focusedWindow;
++    _glfw.android.focusedWindow = window;
++
++    if (previous)
++    {
++        _glfwInputWindowFocus(previous, GLFW_FALSE);
++        if (previous->monitor && previous->autoIconify)
++            _glfwIconifyWindowAndroid(previous);
++    }
++
++    _glfwInputWindowFocus(window, GLFW_TRUE);
++}
++
++GLFWbool _glfwWindowFocusedAndroid(_GLFWwindow* window)
++{
++    return _glfw.android.focusedWindow == window;
++}
++
++GLFWbool _glfwWindowIconifiedAndroid(_GLFWwindow* window)
++{
++    return window->android.iconified;
++}
++
++GLFWbool _glfwWindowVisibleAndroid(_GLFWwindow* window)
++{
++    return window->android.visible;
++}
++
++void updateNativeWindowDimensions(_GLFWwindow* window) {
++    // This is incredibly cringe, but...
++    // When we set W/H in the buffer geometry to 0,0, we reset the ANW to its default dimensions
++    // Therefore, we also don't change its dimensions (which breaks vulkan swapchains)
++    ANativeWindow_setBuffersGeometry(nativeWindow, 0, 0, window->android.visualId);
++    int width = ANativeWindow_getWidth(nativeWindow);
++    int height = ANativeWindow_getHeight(nativeWindow);
++    LOGI("Update window dimensions: %i %i", width, height);
++    window->android.width = width;
++    window->android.height = height;
++    surfaceUpdated = false;
++
++    _glfwInputWindowSize(window, width, height);
++    _glfwInputFramebufferSize(window, width, height);
++}
++
++void _glfwPollEventsAndroid(void)
++{
++    process_flag_bits();
++    _input_queue_dequeue(&input_queue, android_dequeue_event);
++    if(((surfaceOwner && surfaceOwner->android.mode == GLFW_ANDROID_WINDOW_MODE_SURFACE) || ownedByVulkan) && surfaceUpdated) {
++        updateNativeWindowDimensions(surfaceOwner);
++    }
++}
++
++static inline void poll_with_flags() {
++    push_flag_events();
++    _input_queue_dequeue(&input_queue, android_dequeue_event);
++}
++
++void _glfwWaitEventsAndroid(void)
++{
++    if(update_flags != 0) {
++        poll_with_flags();
++        return;
++    }
++    _input_queue_wait(&input_queue, android_dequeue_event);
++    process_flag_bits();
++}
++
++void _glfwWaitEventsTimeoutAndroid(double timeout)
++{
++    if(update_flags != 0) {
++        poll_with_flags();
++        return;
++    }
++
++    double norm, rem;
++    rem = modf(timeout, &norm);
++    struct timespec ts_timeout;
++    if(clock_gettime(CLOCK_MONOTONIC, &ts_timeout) == 0) {
++        long total_wait_nsec = ts_timeout.tv_nsec + (long) (rem * 1000000000.0);
++        long extra_wait_sec = total_wait_nsec / 1000000000L;
++        ts_timeout.tv_nsec = total_wait_nsec % 1000000000L;
++        ts_timeout.tv_sec += extra_wait_sec + (long) norm;
++        _input_queue_timedwait(&input_queue, android_dequeue_event, &ts_timeout);
++    }else {
++        _input_queue_dequeue(&input_queue, android_dequeue_event);
++    }
++
++    process_flag_bits();
++}
++
++void _glfwPostEmptyEventAndroid(void)
++{
++    input_event_t event;
++    event.type = GLFW_ANDROID_EVENT_TYPE_EMPTY;
++    android_send_event(&event);
++}
++
++void _glfwGetCursorPosAndroid(_GLFWwindow* window, double* xpos, double* ypos)
++{
++    if (xpos)
++        *xpos = _glfw.android.xcursor;
++    if (ypos)
++        *ypos = _glfw.android.ycursor;
++}
++
++void _glfwSetCursorPosAndroid(_GLFWwindow* window, double x, double y)
++{
++    ensure_comm_connected();
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class,
++                                        jni.method_receiveCursorPos,
++                                        x, y);
++    _glfw.android.xcursor = x;
++    _glfw.android.ycursor = y;
++}
++
++void _glfwSetCursorModeAndroid(_GLFWwindow* window, int mode)
++{
++    ensure_comm_connected();
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class,
++                                        jni.method_receiveGrabState,
++                                        mode == GLFW_CURSOR_DISABLED);
++}
++
++GLFWbool _glfwCreateCursorAndroid(_GLFWcursor* cursor,
++                               const GLFWimage* image,
++                               int xhot, int yhot)
++{
++    cursor->android.cursorRef = NULL;
++    ensure_comm_connected();
++    jobject imageBuffer = (*jni_tl.env)->NewDirectByteBuffer(jni_tl.env, image->pixels, image->width * image->height * 4);
++    if((*jni_tl.env)->ExceptionCheck(jni_tl.env)) {
++        (*jni_tl.env)->ExceptionClear(jni_tl.env);
++        return GLFW_FALSE;
++    }
++    jobject cursorRef = (*jni_tl.env)->CallStaticObjectMethod(jni_tl.env, jni.glfw_class, jni.method_loadCursor,
++                                                            imageBuffer, image->width, image->height, xhot, yhot);
++    if(cursorRef == NULL) return GLFW_FALSE;
++    jobject globalRef = (*jni_tl.env)->NewGlobalRef(jni_tl.env, cursorRef);
++    if(globalRef == NULL) {
++        (*jni_tl.env)->ExceptionClear(jni_tl.env);
++        return GLFW_FALSE;
++    }
++    cursor->android.cursorRef = globalRef;
++    return GLFW_TRUE;
++}
++
++GLFWbool _glfwCreateStandardCursorAndroid(_GLFWcursor* cursor, int shape)
++{
++    cursor->android.cursorRef = NULL;
++    return GLFW_TRUE;
++}
++
++void _glfwDestroyCursorAndroid(_GLFWcursor* cursor)
++{
++    ensure_comm_connected();
++    jobject cursorRef = cursor->android.cursorRef;
++    if(cursorRef != NULL) {
++        (*jni_tl.env)->DeleteGlobalRef(jni_tl.env, cursorRef);
++    }
++}
++
++void _glfwSetCursorAndroid(_GLFWwindow* window, _GLFWcursor* cursor)
++{
++    ensure_comm_connected();
++    jobject cursorRef = cursor ? cursor->android.cursorRef : NULL;
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class, jni.method_useCursor, cursorRef);
++}
++
++static void free_old_clip() {
++    if(clipboard_string != NULL && clipboard_string_ref != NULL) {
++        (*jni_tl.env)->ReleaseStringUTFChars(jni_tl.env, clipboard_string_ref, clipboard_string);
++        (*jni_tl.env)->DeleteGlobalRef(jni_tl.env, clipboard_string_ref);
++        clipboard_string_ref = NULL;
++        clipboard_string = NULL;
++    }
++
++    if(clipboard_string_ref != NULL) {
++        (*jni_tl.env)->DeleteGlobalRef(jni_tl.env, clipboard_string_ref);
++        clipboard_string_ref = NULL;
++    }
++}
++
++static void set_new_clip(jstring clip_string) {
++    clipboard_string_ref = (*jni_tl.env)->NewGlobalRef(jni_tl.env, clip_string);
++    clipboard_string = (*jni_tl.env)->GetStringUTFChars(jni_tl.env, clipboard_string_ref, NULL);
++}
++
++void _glfwSetClipboardStringAndroid(const char* string)
++{
++    ensure_comm_connected();
++
++    free_old_clip();
++
++    jstring clip_string = (*jni_tl.env)->NewStringUTF(jni_tl.env, string);
++
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class, jni.method_setClipboardString, clip_string);
++}
++
++const char* _glfwGetClipboardStringAndroid(void)
++{
++    ensure_comm_connected();
++
++    free_old_clip();
++
++    jstring clip_string = (*jni_tl.env)->CallStaticObjectMethod(jni_tl.env, jni.glfw_class, jni.method_getClipboardString);
++    if(clip_string == NULL) {
++        return "";
++    }
++
++    set_new_clip(clip_string);
++    return clipboard_string;
++}
++
++void _glfwEnableGamepadAndroid(unsigned char* buttons, int buttonCount, float* axes, int axisCount) {
++    ensure_comm_connected();
++    jobject buttonBuffer = (*jni_tl.env)->NewDirectByteBuffer(jni_tl.env, buttons, sizeof(char) * buttonCount);
++    jobject axisBuffer = (*jni_tl.env)->NewDirectByteBuffer(jni_tl.env, axes, sizeof(float) * axisCount);
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class, jni.method_enableDirectGamepad, buttonBuffer, axisBuffer);
++}
++
++EGLenum _glfwGetEGLPlatformAndroid(EGLint** attribs)
++{
++    return 0;
++}
++
++EGLNativeDisplayType _glfwGetEGLNativeDisplayAndroid(void)
++{
++    return EGL_DEFAULT_DISPLAY;
++}
++
++EGLNativeWindowType _glfwGetEGLNativeWindowAndroid(_GLFWwindow* window)
++{
++    if(window == surfaceOwner) return nativeWindow;
++    return 0;
++}
++
++void _glfwUpdatePreeditCursorRectangleAndroid(_GLFWwindow* window)
++{
++}
++
++void _glfwResetPreeditTextAndroid(_GLFWwindow* window)
++{
++}
++
++void _glfwSetIMEStatusAndroid(_GLFWwindow* window, int active)
++{
++}
++
++int _glfwGetIMEStatusAndroid(_GLFWwindow* window)
++{
++    return GLFW_FALSE;
++}
++
++// Select a new EGLSurface
++EGLSurface _glfwManageEglSurfaceAndroid(_GLFWwindow* window) {
++    int wantedMode = GLFW_ANDROID_WINDOW_MODE_UNDEFINED;
++    int currentMode = window->android.mode;
++    if (window != surfaceOwner || surfaceDestroyed) wantedMode = GLFW_ANDROID_WINDOW_MODE_PBUFFER;
++    else wantedMode = GLFW_ANDROID_WINDOW_MODE_SURFACE;
++
++    if (currentMode != wantedMode) {
++        EGLSurface oldSurface = window->context.egl.surface;
++
++        eglMakeCurrent(_glfw.egl.display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
++        if (oldSurface != EGL_NO_SURFACE) {
++            eglDestroySurface(_glfw.egl.display, oldSurface);
++        }
++
++        if (currentMode == GLFW_ANDROID_WINDOW_MODE_SURFACE) {
++            pthread_mutex_lock(&nw_egl_mutex);
++            pthread_cond_broadcast(&nw_egl_cond);
++            pthread_mutex_unlock(&nw_egl_mutex);
++            surfaceInUse = false;
++        }
++    } else {
++        return window->context.egl.surface;
++    }
++
++    EGLDisplay  display = _glfw.egl.display;
++    EGLConfig  config = window->context.egl.config;
++    EGLSurface newSurface;
++
++    switch (wantedMode) {
++        case GLFW_ANDROID_WINDOW_MODE_PBUFFER: {
++            const EGLint attribs[] = {
++                    EGL_WIDTH, window->android.width,
++                    EGL_HEIGHT, window->android.height,
++                    EGL_NONE
++            };
++            LOGI("Configure pbuffer for inactive window");
++            newSurface = eglCreatePbufferSurface(display, config, attribs);
++        } break;
++        case GLFW_ANDROID_WINDOW_MODE_SURFACE: {
++            LOGI("Configure native window: %p", nativeWindow);
++            updateNativeWindowDimensions(window);
++            surfaceInUse = true;
++            newSurface = eglCreateWindowSurface(display, config, nativeWindow, NULL);
++        } break;
++        default:
++            abort();
++    }
++
++    window->android.mode = wantedMode;
++    window->context.egl.surface = newSurface;
++    return newSurface;
++}
++
++// Check if the surface has been changed before attempting to swap buffers
++GLFWbool _glfwSwapBuffersAttentionEglAndroid(_GLFWwindow* window) {
++    if(window == surfaceOwner && !ownedByVulkan) {
++        switch (window->android.mode) {
++            case GLFW_ANDROID_WINDOW_MODE_UNDEFINED: return true;
++            case GLFW_ANDROID_WINDOW_MODE_SURFACE: return surfaceDestroyed || surfaceUpdated;
++            case GLFW_ANDROID_WINDOW_MODE_PBUFFER: return !surfaceDestroyed;
++        }
++    } else {
++        switch (window->android.mode) {
++            case GLFW_ANDROID_WINDOW_MODE_UNDEFINED:
++            case GLFW_ANDROID_WINDOW_MODE_SURFACE:
++                return true;
++        }
++    }
++    return false;
++}
++
++const char* _glfwGetScancodeNameAndroid(int scancode)
++{
++    switch (scancode) {
++        case AKEYCODE_SPACE: return "Space";
++        case AKEYCODE_APOSTROPHE: return "'";
++        case AKEYCODE_COMMA: return ",";
++        case AKEYCODE_MINUS: return "-";
++        case AKEYCODE_PERIOD: return ".";
++        case AKEYCODE_SLASH: return "/";
++        case AKEYCODE_0: return "0";
++        case AKEYCODE_1: return "1";
++        case AKEYCODE_2: return "2";
++        case AKEYCODE_3: return "3";
++        case AKEYCODE_4: return "4";
++        case AKEYCODE_5: return "5";
++        case AKEYCODE_6: return "6";
++        case AKEYCODE_7: return "7";
++        case AKEYCODE_8: return "8";
++        case AKEYCODE_9: return "9";
++        case AKEYCODE_SEMICOLON: return ";";
++        case AKEYCODE_EQUALS: return "=";
++        case AKEYCODE_A: return "A";
++        case AKEYCODE_B: return "B";
++        case AKEYCODE_C: return "C";
++        case AKEYCODE_D: return "D";
++        case AKEYCODE_E: return "E";
++        case AKEYCODE_F: return "F";
++        case AKEYCODE_G: return "G";
++        case AKEYCODE_H: return "H";
++        case AKEYCODE_I: return "I";
++        case AKEYCODE_J: return "J";
++        case AKEYCODE_K: return "K";
++        case AKEYCODE_L: return "L";
++        case AKEYCODE_M: return "M";
++        case AKEYCODE_N: return "N";
++        case AKEYCODE_O: return "O";
++        case AKEYCODE_P: return "P";
++        case AKEYCODE_Q: return "Q";
++        case AKEYCODE_R: return "R";
++        case AKEYCODE_S: return "S";
++        case AKEYCODE_T: return "T";
++        case AKEYCODE_U: return "U";
++        case AKEYCODE_V: return "V";
++        case AKEYCODE_W: return "W";
++        case AKEYCODE_X: return "X";
++        case AKEYCODE_Y: return "Y";
++        case AKEYCODE_Z: return "Z";
++        case AKEYCODE_LEFT_BRACKET: return "[";
++        case AKEYCODE_BACKSLASH: return "\\";
++        case AKEYCODE_RIGHT_BRACKET: return "]";
++        case AKEYCODE_GRAVE: return "`";
++        case AKEYCODE_ESCAPE: return "ESC";
++        case AKEYCODE_ENTER: return "Enter";
++        case AKEYCODE_TAB: return "Tab";
++        case AKEYCODE_DEL: return "Backspace";
++        case AKEYCODE_INSERT: return "Insert";
++        case AKEYCODE_FORWARD_DEL: return "Delete";
++        case AKEYCODE_DPAD_RIGHT: return "Right";
++        case AKEYCODE_DPAD_LEFT: return "Left";
++        case AKEYCODE_DPAD_UP: return "Up";
++        case AKEYCODE_DPAD_DOWN: return "Down";
++        case AKEYCODE_PAGE_UP: return "PageUp";
++        case AKEYCODE_PAGE_DOWN: return "PageDown";
++        case AKEYCODE_MOVE_HOME: return "Home";
++        case AKEYCODE_MOVE_END: return "End";
++        case AKEYCODE_CAPS_LOCK: return "CapsLock";
++        case AKEYCODE_SCROLL_LOCK: return "ScrollLock";
++        case AKEYCODE_NUM_LOCK: return "NumLock";
++        case AKEYCODE_SYSRQ: return "PrintScreen";
++        case AKEYCODE_BREAK: return "Pause";
++        case AKEYCODE_F1: return "F1";
++        case AKEYCODE_F2: return "F2";
++        case AKEYCODE_F3: return "F3";
++        case AKEYCODE_F4: return "F4";
++        case AKEYCODE_F5: return "F5";
++        case AKEYCODE_F6: return "F6";
++        case AKEYCODE_F7: return "F7";
++        case AKEYCODE_F8: return "F8";
++        case AKEYCODE_F9: return "F9";
++        case AKEYCODE_F10: return "F10";
++        case AKEYCODE_F11: return "F11";
++        case AKEYCODE_F12: return "F12";
++        case AKEYCODE_NUMPAD_0: return "0";
++        case AKEYCODE_NUMPAD_1: return "1";
++        case AKEYCODE_NUMPAD_2: return "2";
++        case AKEYCODE_NUMPAD_3: return "3";
++        case AKEYCODE_NUMPAD_4: return "4";
++        case AKEYCODE_NUMPAD_5: return "5";
++        case AKEYCODE_NUMPAD_6: return "6";
++        case AKEYCODE_NUMPAD_7: return "7";
++        case AKEYCODE_NUMPAD_8: return "8";
++        case AKEYCODE_NUMPAD_9: return "9";
++        case AKEYCODE_NUMPAD_DOT: return ".";
++        case AKEYCODE_NUMPAD_DIVIDE: return "/";
++        case AKEYCODE_NUMPAD_SUBTRACT: return "-";
++        case AKEYCODE_NUMPAD_ADD: return "+";
++        case AKEYCODE_NUMPAD_ENTER: return "Enter";
++        case AKEYCODE_NUMPAD_EQUALS: return "=";
++        case AKEYCODE_SHIFT_LEFT: return "Shift";
++        case AKEYCODE_CTRL_LEFT: return "Control";
++        case AKEYCODE_ALT_LEFT: return "Alt";
++        case AKEYCODE_SHIFT_RIGHT: return "RShift";
++        case AKEYCODE_CTRL_RIGHT: return "RControl";
++        case AKEYCODE_ALT_RIGHT: return "Alt-R";
++        default:
++            return NULL;
++    }
++}
++
++int _glfwGetKeyScancodeAndroid(int key)
++{
++    switch (key) {
++        case GLFW_KEY_SPACE: return AKEYCODE_SPACE;
++        case GLFW_KEY_APOSTROPHE: return AKEYCODE_APOSTROPHE;
++        case GLFW_KEY_COMMA: return AKEYCODE_COMMA;
++        case GLFW_KEY_MINUS: return AKEYCODE_MINUS;
++        case GLFW_KEY_PERIOD: return AKEYCODE_PERIOD;
++        case GLFW_KEY_SLASH: return AKEYCODE_SLASH;
++        case GLFW_KEY_0: return AKEYCODE_0;
++        case GLFW_KEY_1: return AKEYCODE_1;
++        case GLFW_KEY_2: return AKEYCODE_2;
++        case GLFW_KEY_3: return AKEYCODE_3;
++        case GLFW_KEY_4: return AKEYCODE_4;
++        case GLFW_KEY_5: return AKEYCODE_5;
++        case GLFW_KEY_6: return AKEYCODE_6;
++        case GLFW_KEY_7: return AKEYCODE_7;
++        case GLFW_KEY_8: return AKEYCODE_8;
++        case GLFW_KEY_9: return AKEYCODE_9;
++        case GLFW_KEY_SEMICOLON: return AKEYCODE_SEMICOLON;
++        case GLFW_KEY_EQUAL: return AKEYCODE_EQUALS;
++        case GLFW_KEY_A: return AKEYCODE_A;
++        case GLFW_KEY_B: return AKEYCODE_B;
++        case GLFW_KEY_C: return AKEYCODE_C;
++        case GLFW_KEY_D: return AKEYCODE_D;
++        case GLFW_KEY_E: return AKEYCODE_E;
++        case GLFW_KEY_F: return AKEYCODE_F;
++        case GLFW_KEY_G: return AKEYCODE_G;
++        case GLFW_KEY_H: return AKEYCODE_H;
++        case GLFW_KEY_I: return AKEYCODE_I;
++        case GLFW_KEY_J: return AKEYCODE_J;
++        case GLFW_KEY_K: return AKEYCODE_K;
++        case GLFW_KEY_L: return AKEYCODE_L;
++        case GLFW_KEY_M: return AKEYCODE_M;
++        case GLFW_KEY_N: return AKEYCODE_N;
++        case GLFW_KEY_O: return AKEYCODE_O;
++        case GLFW_KEY_P: return AKEYCODE_P;
++        case GLFW_KEY_Q: return AKEYCODE_Q;
++        case GLFW_KEY_R: return AKEYCODE_R;
++        case GLFW_KEY_S: return AKEYCODE_S;
++        case GLFW_KEY_T: return AKEYCODE_T;
++        case GLFW_KEY_U: return AKEYCODE_U;
++        case GLFW_KEY_V: return AKEYCODE_V;
++        case GLFW_KEY_W: return AKEYCODE_W;
++        case GLFW_KEY_X: return AKEYCODE_X;
++        case GLFW_KEY_Y: return AKEYCODE_Y;
++        case GLFW_KEY_Z: return AKEYCODE_Z;
++        case GLFW_KEY_LEFT_BRACKET: return AKEYCODE_LEFT_BRACKET;
++        case GLFW_KEY_BACKSLASH: return AKEYCODE_BACKSLASH;
++        case GLFW_KEY_RIGHT_BRACKET: return AKEYCODE_RIGHT_BRACKET;
++        case GLFW_KEY_GRAVE_ACCENT: return AKEYCODE_GRAVE;
++        case GLFW_KEY_ESCAPE: return AKEYCODE_ESCAPE;
++        case GLFW_KEY_ENTER: return AKEYCODE_ENTER;
++        case GLFW_KEY_TAB: return AKEYCODE_TAB;
++        case GLFW_KEY_BACKSPACE: return AKEYCODE_DEL;
++        case GLFW_KEY_INSERT: return AKEYCODE_INSERT;
++        case GLFW_KEY_DELETE: return AKEYCODE_FORWARD_DEL;
++        case GLFW_KEY_RIGHT: return AKEYCODE_DPAD_RIGHT;
++        case GLFW_KEY_LEFT: return AKEYCODE_DPAD_LEFT;
++        case GLFW_KEY_UP: return AKEYCODE_DPAD_UP;
++        case GLFW_KEY_DOWN: return AKEYCODE_DPAD_DOWN;
++        case GLFW_KEY_PAGE_UP: return AKEYCODE_PAGE_UP;
++        case GLFW_KEY_PAGE_DOWN: return AKEYCODE_PAGE_DOWN;
++        case GLFW_KEY_HOME: return AKEYCODE_MOVE_HOME;
++        case GLFW_KEY_END: return AKEYCODE_MOVE_END;
++        case GLFW_KEY_CAPS_LOCK: return AKEYCODE_CAPS_LOCK;
++        case GLFW_KEY_SCROLL_LOCK: return AKEYCODE_SCROLL_LOCK;
++        case GLFW_KEY_NUM_LOCK: return AKEYCODE_NUM_LOCK;
++        case GLFW_KEY_PRINT_SCREEN: return AKEYCODE_SYSRQ;
++        case GLFW_KEY_PAUSE: return AKEYCODE_BREAK;
++        case GLFW_KEY_F1: return AKEYCODE_F1;
++        case GLFW_KEY_F2: return AKEYCODE_F2;
++        case GLFW_KEY_F3: return AKEYCODE_F3;
++        case GLFW_KEY_F4: return AKEYCODE_F4;
++        case GLFW_KEY_F5: return AKEYCODE_F5;
++        case GLFW_KEY_F6: return AKEYCODE_F6;
++        case GLFW_KEY_F7: return AKEYCODE_F7;
++        case GLFW_KEY_F8: return AKEYCODE_F8;
++        case GLFW_KEY_F9: return AKEYCODE_F9;
++        case GLFW_KEY_F10: return AKEYCODE_F10;
++        case GLFW_KEY_F11: return AKEYCODE_F11;
++        case GLFW_KEY_F12: return AKEYCODE_F12;
++        case GLFW_KEY_KP_0: return AKEYCODE_NUMPAD_0;
++        case GLFW_KEY_KP_1: return AKEYCODE_NUMPAD_1;
++        case GLFW_KEY_KP_2: return AKEYCODE_NUMPAD_2;
++        case GLFW_KEY_KP_3: return AKEYCODE_NUMPAD_3;
++        case GLFW_KEY_KP_4: return AKEYCODE_NUMPAD_4;
++        case GLFW_KEY_KP_5: return AKEYCODE_NUMPAD_5;
++        case GLFW_KEY_KP_6: return AKEYCODE_NUMPAD_6;
++        case GLFW_KEY_KP_7: return AKEYCODE_NUMPAD_7;
++        case GLFW_KEY_KP_8: return AKEYCODE_NUMPAD_8;
++        case GLFW_KEY_KP_9: return AKEYCODE_NUMPAD_9;
++        case GLFW_KEY_KP_DECIMAL: return AKEYCODE_NUMPAD_DOT;
++        case GLFW_KEY_KP_DIVIDE: return AKEYCODE_NUMPAD_DIVIDE;
++        case GLFW_KEY_KP_SUBTRACT: return AKEYCODE_NUMPAD_SUBTRACT;
++        case GLFW_KEY_KP_ADD: return AKEYCODE_NUMPAD_ADD;
++        case GLFW_KEY_KP_ENTER: return AKEYCODE_NUMPAD_ENTER;
++        case GLFW_KEY_KP_EQUAL: return AKEYCODE_NUMPAD_EQUALS;
++        case GLFW_KEY_LEFT_SHIFT: return AKEYCODE_SHIFT_LEFT;
++        case GLFW_KEY_LEFT_CONTROL: return AKEYCODE_CTRL_LEFT;
++        case GLFW_KEY_LEFT_ALT: return AKEYCODE_ALT_LEFT;
++        case GLFW_KEY_RIGHT_SHIFT: return AKEYCODE_SHIFT_RIGHT;
++        case GLFW_KEY_RIGHT_CONTROL: return AKEYCODE_CTRL_RIGHT;
++        case GLFW_KEY_RIGHT_ALT: return AKEYCODE_ALT_RIGHT;
++        default:
++            //_glfwInputError(GLFW_INVALID_VALUE, "Invalid or unknown keycode %i", key);
++            return -1;
++    }
++}
++
++void _glfwGetRequiredInstanceExtensionsAndroid(char** extensions)
++{
++    if (!_glfw.vk.KHR_surface || !_glfw.vk.KHR_android_surface)
++        return;
++    extensions[0] = "VK_KHR_surface";
++    extensions[1] = "VK_KHR_android_surface";
++}
++
++GLFWbool _glfwGetPhysicalDevicePresentationSupportAndroid(VkInstance instance,
++                                                       VkPhysicalDevice device,
++                                                       uint32_t queuefamily)
++{
++    if(!_glfw.vk.KHR_surface || !_glfw.vk.KHR_android_surface) return false;
++    PFN_vkGetPhysicalDeviceQueueFamilyProperties getPhysicalDeviceQueueFamilyProperties =
++            (PFN_vkGetPhysicalDeviceQueueFamilyProperties) vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceQueueFamilyProperties");
++
++    if(getPhysicalDeviceQueueFamilyProperties == NULL) {
++        _glfwInputError(GLFW_API_UNAVAILABLE,
++                        "Android: Vulkan instance missing vkGetPhysicalDeviceQueueFamilyProperties");
++        return false;
++    }
++    uint32_t maxfamilies = queuefamily + 1;
++    VkQueueFamilyProperties properties[maxfamilies];
++    properties[queuefamily].queueFlags = 0; // reset the flag in case the function below doesn't write to it
++    getPhysicalDeviceQueueFamilyProperties(device, &maxfamilies, properties);
++
++    return (properties[queuefamily].queueFlags & VK_QUEUE_GRAPHICS_BIT) == VK_QUEUE_GRAPHICS_BIT;
++}
++
++VkResult _glfwCreateWindowSurfaceAndroid(VkInstance instance,
++                                      _GLFWwindow* window,
++                                      const VkAllocationCallbacks* allocator,
++                                      VkSurfaceKHR* surface)
++{
++    VkResult err;
++    VkAndroidSurfaceCreateInfoKHR sci;
++    PFN_vkCreateAndroidSurfaceKHR vkCreateAndroidSurfaceKHR;
++
++    vkCreateAndroidSurfaceKHR = (PFN_vkCreateAndroidSurfaceKHR)
++            vkGetInstanceProcAddr(instance, "vkCreateAndroidSurfaceKHR");
++    if (!vkCreateAndroidSurfaceKHR)
++    {
++        _glfwInputError(GLFW_API_UNAVAILABLE,
++                        "Android: Vulkan instance missing VK_KHR_android_surface extension");
++        return VK_ERROR_EXTENSION_NOT_PRESENT;
++    }
++
++    ownedByVulkan = true;
++
++    // Wait for a new window to become available
++    if(nativeWindow == NULL) {
++        pthread_mutex_lock(&nw_vulkan_mutex);
++        pthread_cond_wait(&nw_vulkan_cond, &nw_vulkan_mutex);
++        pthread_mutex_unlock(&nw_vulkan_mutex);
++    }
++
++    _glfwDisablePrerotationAndroid(nativeWindow);
++
++    memset(&sci, 0, sizeof(sci));
++    sci.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
++
++    //TODO vulkan native window
++    sci.window = nativeWindow;
++
++    err = vkCreateAndroidSurfaceKHR(instance, &sci, allocator, surface);
++    if (err)
++    {
++        _glfwInputError(GLFW_PLATFORM_ERROR,
++                        "Android: Failed to create Vulkan surface: %s",
++                        _glfwGetVulkanResultString(err));
++    }
++
++    return err;
++}
++
++void android_notify_init(){
++    ensure_comm_connected();
++    (*jni_tl.env)->CallStaticVoidMethod(jni_tl.env, jni.glfw_class, jni.method_receiveInit);
++}
++
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceCreated(JNIEnv *env, jclass clazz,
++                                                                         jobject surface) {
++    ANativeWindow* window = ANativeWindow_fromSurface(env, surface);
++    ANativeWindow_acquire(window);
++    LOGI("Acquired native window: %p", window);
++    nativeWindow = window;
++    surfaceDestroyed = false;
++    if(ownedByVulkan) {
++        pthread_mutex_lock(&nw_vulkan_mutex);
++        pthread_cond_broadcast(&nw_vulkan_cond);
++        pthread_mutex_unlock(&nw_vulkan_mutex);
++    }
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceUpdated(JNIEnv *env, jclass clazz) {
++    surfaceUpdated = true;
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSurfaceDestroyed(JNIEnv *env,
++                                                                           jclass clazz) {
++    surfaceDestroyed = true;
++    if(!ownedByVulkan && surfaceInUse) {
++        pthread_mutex_lock(&nw_egl_mutex);
++        pthread_cond_wait(&nw_egl_cond, &nw_egl_mutex);
++        LOGI("Unhalted after window destruction");
++        ANativeWindow_release(nativeWindow);
++        nativeWindow = NULL;
++        pthread_mutex_unlock(&nw_egl_mutex);
++    }else {
++        ANativeWindow_release(nativeWindow);
++        nativeWindow = NULL;
++    }
++
++}
++
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendMousePosition0__DD(JNIEnv *env, jclass clazz,
++                                                          jdouble v1, jdouble v2) {
++    _glfw.android.xcursor = v1;
++    _glfw.android.ycursor = v2;
++    update_flags |= FLAG_MOUSE_POS;
++    _input_queue_wait_unlock(&input_queue);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_initialize(JNIEnv *env, jclass clazz) {
++    (*env)->GetJavaVM(env, &jni.vm);
++    jni.glfw_class = (*env)->NewGlobalRef(env, clazz);
++    jni.method_receiveGrabState = (*env)->GetStaticMethodID(env, clazz, "receiveGrabState", "(Z)V");
++    jni.method_receiveCursorPos = (*env)->GetStaticMethodID(env, clazz, "receiveCursorPos", "(DD)V");
++    jni.method_loadCursor = (*env)->GetStaticMethodID(env, clazz, "loadCursor","(Ljava/nio/ByteBuffer;IIII)Lgit/artdeell/dnbootstrap/glfw/GLFWCursor;");
++    jni.method_useCursor = (*env)->GetStaticMethodID(env, clazz, "useCursor","(Lgit/artdeell/dnbootstrap/glfw/GLFWCursor;)V");
++    jni.method_getClipboardString = (*env)->GetStaticMethodID(env, clazz, "getClipboardString", "()Ljava/lang/String;");
++    jni.method_setClipboardString = (*env)->GetStaticMethodID(env, clazz, "setClipboardString", "(Ljava/lang/String;)V");
++    jni.method_enableDirectGamepad = (*env)->GetStaticMethodID(env, clazz, "enableDirectGamepad", "(Ljava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)V");
++    jni.method_receiveInit = (*env)->GetStaticMethodID(env, clazz, "receiveInit", "()V");
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendKeyEvent(JNIEnv *env, jclass clazz, jint glfw_code,
++                                                     jint state, jint mods) {
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_KEYBOARD_KEY,
++            .k.glfw_code = glfw_code,
++            .k.code = _glfwGetKeyScancodeAndroid(glfw_code),
++            .k.state = state,
++            .k.mods = mods,
++            .k.codepoint = 0
++    };
++    android_send_event(&event);
++}
++
++JNIEXPORT jboolean JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendRawKeyEvent(JNIEnv *env, jclass clazz,
++                                                        jint android_code, jint state, jint mods, jchar codepoint) {
++    int glfw_key = translate_android_key(android_code);
++    if(glfw_key == -1) return false;
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_KEYBOARD_KEY,
++            .k.glfw_code = glfw_key,
++            .k.code = android_code,
++            .k.state = state,
++            .k.mods = mods,
++            .k.codepoint = codepoint
++    };
++    android_send_event(&event);
++    return true;
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendMouseEvent(JNIEnv *env, jclass clazz,
++                                                       jint glfw_mouse_key, jint state, jint mods) {
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_MOUSE_BUTTONS,
++            .m.button = glfw_mouse_key,
++            .m.state = state,
++            .m.mods = mods
++    };
++    android_send_event(&event);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendBulkUnicodeEvent(JNIEnv *env, jclass clazz,
++                                                             jstring input, jint mods) {
++    jsize length = (*env)->GetStringLength(env, input);
++    jchar* codepoints = malloc(length * sizeof(codepoints));
++    (*env)->GetStringRegion(env, input, 0, length, codepoints);
++
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS,
++            .u.length = length,
++            .u.mods = mods,
++            .u.codepoints = codepoints
++    };
++    android_send_event(&event);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_sendScrollEvent(JNIEnv *env, jclass clazz, jdouble xoffset,
++                                                        jdouble yoffset) {
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_MOUSE_SCROLL,
++            .s.xscroll = xoffset,
++            .s.yscroll = yoffset
++    };
++    android_send_event(&event);
++}
++
++void _glfwSendJoystickConnectEvent(void) {
++    input_event_t event = {
++            .type = GLFW_ANDROID_EVENT_TYPE_JOYSTICK_STATE
++    };
++    android_send_event(&event);
++}
++
++JNIEXPORT void JNICALL
++Java_git_artdeell_dnbootstrap_glfw_GLFW_nativeSetWindowAttribs(JNIEnv *env, jclass clazz,
++                                                               jint attrib, jboolean value) {
++    if(!surfaceOwner) return;
++    switch(attrib){
++        case GLFW_HOVERED:
++            surfaceOwner->android.hovered = value ? GLFW_TRUE : GLFW_FALSE;
++            break;
++        case GLFW_VISIBLE:
++            if(value) _glfwShowWindowAndroid(surfaceOwner);
++            else _glfwHideWindowAndroid(surfaceOwner);
++            break;
++        default:
++            _glfwInputError(GLFW_INVALID_ENUM, "Unsupported window attribute");
++            break;
++    }
++}
+\ No newline at end of file
+
+diff --git a/src/android_window_hook.c b/src/android_window_hook.c
+new file mode 100644
+--- /dev/null
++++ b/src/android_window_hook.c
+@@ -0,0 +1,257 @@
++//
++// Created by maks on 11.04.2026.
++//
++
++//
++// Created by maks on 08.11.2023.
++//
++
++#include <stdlib.h>
++#include <stdint.h>
++#include <string.h>
++#include <android/native_window.h>
++
++// Taken from https://android.googlesource.com/platform/frameworks/native/+/41abd67/include/ui/egl/android_natives.h
++// Might be outdated, if you can find a more recent version please add it there
++// region android_native_base_t definition
++typedef struct android_native_base_t
++{
++    /* a magic value defined by the actual EGL native type */
++    int magic;
++    /* the sizeof() of the actual EGL native type */
++    int version;
++    void* reserved[4];
++    /* reference-counting interface */
++    void (*incRef)(struct android_native_base_t* base);
++    void (*decRef)(struct android_native_base_t* base);
++} android_native_base_t;
++// endregion
++// region ANativeWindow magic definition
++#define ANDROID_NATIVE_MAKE_CONSTANT(a,b,c,d) \
++    (((unsigned)(a)<<24)|((unsigned)(b)<<16)|((unsigned)(c)<<8)|(unsigned)(d))
++#define ANDROID_NATIVE_WINDOW_MAGIC \
++    ANDROID_NATIVE_MAKE_CONSTANT('_','w','n','d')
++// endregion
++struct ANativeWindowBuffer; // opaque, actually an internal system struct but we don't use it
++
++// Taken from https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/libs/nativewindow/include/system/window.h
++// region ANativeWindow struct definition
++struct ANativeWindow_real
++{
++    struct android_native_base_t common;
++    /* flags describing some attributes of this surface or its updater */
++    const uint32_t flags;
++    /* min swap interval supported by this updated */
++    const int   minSwapInterval;
++    /* max swap interval supported by this updated */
++    const int   maxSwapInterval;
++    /* horizontal and vertical resolution in DPI */
++    const float xdpi;
++    const float ydpi;
++    /* Some storage reserved for the OEM's driver. */
++    intptr_t    oem[4];
++    /*
++     * Set the swap interval for this surface.
++     *
++     * Returns 0 on success or -errno on error.
++     */
++    int     (*setSwapInterval)(struct ANativeWindow* window,
++                               int interval);
++    /*
++     * Hook called by EGL to acquire a buffer. After this call, the buffer
++     * is not locked, so its content cannot be modified. This call may block if
++     * no buffers are available.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * Returns 0 on success or -errno on error.
++     *
++     * XXX: This function is deprecated.  It will continue to work for some
++     * time for binary compatibility, but the new dequeueBuffer function that
++     * outputs a fence file descriptor should be used in its place.
++     */
++    int     (*dequeueBuffer_DEPRECATED)(struct ANativeWindow* window,
++                                        struct ANativeWindowBuffer** buffer);
++    /*
++     * hook called by EGL to lock a buffer. This MUST be called before modifying
++     * the content of a buffer. The buffer must have been acquired with
++     * dequeueBuffer first.
++     *
++     * Returns 0 on success or -errno on error.
++     *
++     * XXX: This function is deprecated.  It will continue to work for some
++     * time for binary compatibility, but it is essentially a no-op, and calls
++     * to it should be removed.
++     */
++    int     (*lockBuffer_DEPRECATED)(struct ANativeWindow* window,
++                                     struct ANativeWindowBuffer* buffer);
++    /*
++     * Hook called by EGL when modifications to the render buffer are done.
++     * This unlocks and post the buffer.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * Buffers MUST be queued in the same order than they were dequeued.
++     *
++     * Returns 0 on success or -errno on error.
++     *
++     * XXX: This function is deprecated.  It will continue to work for some
++     * time for binary compatibility, but the new queueBuffer function that
++     * takes a fence file descriptor should be used in its place (pass a value
++     * of -1 for the fence file descriptor if there is no valid one to pass).
++     */
++    int     (*queueBuffer_DEPRECATED)(struct ANativeWindow* window,
++                                      struct ANativeWindowBuffer* buffer);
++    /*
++     * hook used to retrieve information about the native window.
++     *
++     * Returns 0 on success or -errno on error.
++     */
++    int     (*query)(const struct ANativeWindow* window,
++                     int what, int* value);
++    /*
++     * hook used to perform various operations on the surface.
++     * (*perform)() is a generic mechanism to add functionality to
++     * ANativeWindow while keeping backward binary compatibility.
++     *
++     * DO NOT CALL THIS HOOK DIRECTLY.  Instead, use the helper functions
++     * defined below.
++     *
++     * (*perform)() returns -ENOENT if the 'what' parameter is not supported
++     * by the surface's implementation.
++     *
++     * See above for a list of valid operations, such as
++     * NATIVE_WINDOW_SET_USAGE or NATIVE_WINDOW_CONNECT
++     */
++    int     (*perform)(struct ANativeWindow* window,
++                       int operation, ... );
++    /*
++     * Hook used to cancel a buffer that has been dequeued.
++     * No synchronization is performed between dequeue() and cancel(), so
++     * either external synchronization is needed, or these functions must be
++     * called from the same thread.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * XXX: This function is deprecated.  It will continue to work for some
++     * time for binary compatibility, but the new cancelBuffer function that
++     * takes a fence file descriptor should be used in its place (pass a value
++     * of -1 for the fence file descriptor if there is no valid one to pass).
++     */
++    int     (*cancelBuffer_DEPRECATED)(struct ANativeWindow* window,
++                                       struct ANativeWindowBuffer* buffer);
++    /*
++     * Hook called by EGL to acquire a buffer. This call may block if no
++     * buffers are available.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * The libsync fence file descriptor returned in the int pointed to by the
++     * fenceFd argument will refer to the fence that must signal before the
++     * dequeued buffer may be written to.  A value of -1 indicates that the
++     * caller may access the buffer immediately without waiting on a fence.  If
++     * a valid file descriptor is returned (i.e. any value except -1) then the
++     * caller is responsible for closing the file descriptor.
++     *
++     * Returns 0 on success or -errno on error.
++     */
++    int     (*dequeueBuffer)(struct ANativeWindow* window,
++                             struct ANativeWindowBuffer** buffer, int* fenceFd);
++    /*
++     * Hook called by EGL when modifications to the render buffer are done.
++     * This unlocks and post the buffer.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * The fenceFd argument specifies a libsync fence file descriptor for a
++     * fence that must signal before the buffer can be accessed.  If the buffer
++     * can be accessed immediately then a value of -1 should be used.  The
++     * caller must not use the file descriptor after it is passed to
++     * queueBuffer, and the ANativeWindow implementation is responsible for
++     * closing it.
++     *
++     * Returns 0 on success or -errno on error.
++     */
++    int     (*queueBuffer)(struct ANativeWindow* window,
++                           struct ANativeWindowBuffer* buffer, int fenceFd);
++    /*
++     * Hook used to cancel a buffer that has been dequeued.
++     * No synchronization is performed between dequeue() and cancel(), so
++     * either external synchronization is needed, or these functions must be
++     * called from the same thread.
++     *
++     * The window holds a reference to the buffer between dequeueBuffer and
++     * either queueBuffer or cancelBuffer, so clients only need their own
++     * reference if they might use the buffer after queueing or canceling it.
++     * Holding a reference to a buffer after queueing or canceling it is only
++     * allowed if a specific buffer count has been set.
++     *
++     * The fenceFd argument specifies a libsync fence file decsriptor for a
++     * fence that must signal before the buffer can be accessed.  If the buffer
++     * can be accessed immediately then a value of -1 should be used.
++     *
++     * Note that if the client has not waited on the fence that was returned
++     * from dequeueBuffer, that same fence should be passed to cancelBuffer to
++     * ensure that future uses of the buffer are preceded by a wait on that
++     * fence.  The caller must not use the file descriptor after it is passed
++     * to cancelBuffer, and the ANativeWindow implementation is responsible for
++     * closing it.
++     *
++     * Returns 0 on success or -errno on error.
++     */
++    int     (*cancelBuffer)(struct ANativeWindow* window,
++                            struct ANativeWindowBuffer* buffer, int fenceFd);
++};
++// endregion
++
++const int ANATIVEWINDOW_QUERY_TRANSFORM_HINT = 8;
++const int HAL_TRANSFORM_NONE = 0;
++
++static int     (*nw_query_orig)(const struct ANativeWindow* window,
++                 int what, int* value);
++
++
++
++static int hook_query(const struct ANativeWindow* window,
++                      int what, int* value) {
++    if(what == ANATIVEWINDOW_QUERY_TRANSFORM_HINT) {
++        *value = HAL_TRANSFORM_NONE;
++        return 0;
++    }
++    return nw_query_orig(window, what, value);
++}
++
++int _glfwDisablePrerotationAndroid(struct ANativeWindow* nativeWindow) {
++    struct ANativeWindow_real* nativeWindowReal = (struct ANativeWindow_real*) nativeWindow;
++    if(nativeWindowReal->common.magic != ANDROID_NATIVE_WINDOW_MAGIC) {
++        return -1;
++    }
++    if(nativeWindowReal->common.version != sizeof(struct ANativeWindow_real)) {
++        return -1;
++    }
++    if(nativeWindowReal->query != hook_query) {
++        nw_query_orig = nativeWindowReal->query;
++        nativeWindowReal->query = hook_query;
++    }
++    return 0;
++}
+\ No newline at end of file
+
+diff --git a/src/egl_context.c b/src/egl_context.c
+--- a/src/egl_context.c
++++ b/src/egl_context.c
+@@ -32,6 +32,10 @@
+ #include <stdlib.h>
+ #include <assert.h>
+ 
++#if defined(_GLFW_ANDROID)
++#include "android_egl_context_hook.h"
++#include "mojoexec.h"
++#endif
+ 
+ // Return a description of the specified EGL error
+ //
+@@ -244,16 +248,24 @@ static void makeContextCurrentEGL(_GLFWwindow* window)
+ {
+     if (window)
+     {
++        EGLSurface target = window->context.egl.surface;
++#if defined(_GLFW_ANDROID)
++        if(_glfw.platform.platformID == GLFW_PLATFORM_ANDROID) {
++            target = _glfwManageEglSurfaceAndroid(window);
++        }
++#endif
+         if (!eglMakeCurrent(_glfw.egl.display,
+-                            window->context.egl.surface,
+-                            window->context.egl.surface,
++                            target, target,
+                             window->context.egl.handle))
+         {
+             _glfwInputError(GLFW_PLATFORM_ERROR,
+                             "EGL: Failed to make context current: %s",
+                             getEGLErrorString(eglGetError()));
+             return;
+         }
++#if defined(_GLFW_ANDROID)
++        mojoexec_make_bigcore_affine();
++#endif
+ 
+ #if defined(_GLFW_WAYLAND)
+         // NOTE: Disable EGL vsync so we can substitute our own that includes a timeout
+@@ -286,6 +298,13 @@ static void swapBuffersEGL(_GLFWwindow* window)
+                         "EGL: The context must be current on the calling thread when swapping buffers");
+         return;
+     }
++#if defined(_GLFW_ANDROID)
++    if (_glfw.platform.platformID == GLFW_PLATFORM_ANDROID)
++    {
++        if(_glfwSwapBuffersAttentionEglAndroid(window))
++            makeContextCurrentEGL(window);
++    }
++#endif
+ 
+ #if defined(_GLFW_WAYLAND)
+     if (_glfw.platform.platformID == GLFW_PLATFORM_WAYLAND)
+@@ -399,6 +418,8 @@ GLFWbool _glfwInitEGL(void)
+         "libEGL-1.so",
+ #elif defined(__OpenBSD__) || defined(__NetBSD__)
+         "libEGL.so",
++#elif defined(__ANDROID__)
++        "libEGL.so",
+ #else
+         "libEGL.so.1",
+ #endif
+@@ -408,12 +429,16 @@ GLFWbool _glfwInitEGL(void)
+     if (_glfw.egl.handle)
+         return GLFW_TRUE;
+ 
+-    for (i = 0;  sonames[i];  i++)
+-    {
+-        _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
+-        if (_glfw.egl.handle)
+-            break;
+-    }
++#if defined(__ANDROID__)
++    _glfw.egl.handle = _glfwLoadEglAndroid();
++    i = 0;
++    if(!_glfw.egl.handle)
++#endif
++        for (i = 0; sonames[i]; i++) {
++            _glfw.egl.handle = _glfwPlatformLoadModule(sonames[i]);
++            if (_glfw.egl.handle)
++                break;
++        }
+ 
+     if (!_glfw.egl.handle)
+     {
+@@ -423,40 +448,49 @@ GLFWbool _glfwInitEGL(void)
+ 
+     _glfw.egl.prefix = (strncmp(sonames[i], "lib", 3) == 0);
+ 
++    _glfw.egl.GetProcAddress = (PFN_eglGetProcAddress)
++        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetProcAddress");
++
++    if(!_glfw.egl.GetProcAddress) {
++        _glfwInputError(GLFW_PLATFORM_ERROR,
++                        "EGL: Failed to load eglGetProcAddress");
++
++        _glfwTerminateEGL();
++        return GLFW_FALSE;
++    }
++
+     _glfw.egl.GetConfigAttrib = (PFN_eglGetConfigAttrib)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetConfigAttrib");
++            _glfw.egl.GetProcAddress("eglGetConfigAttrib");
+     _glfw.egl.GetConfigs = (PFN_eglGetConfigs)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetConfigs");
++            _glfw.egl.GetProcAddress("eglGetConfigs");
+     _glfw.egl.GetDisplay = (PFN_eglGetDisplay)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetDisplay");
++            _glfw.egl.GetProcAddress("eglGetDisplay");
+     _glfw.egl.GetError = (PFN_eglGetError)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetError");
++            _glfw.egl.GetProcAddress("eglGetError");
+     _glfw.egl.Initialize = (PFN_eglInitialize)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglInitialize");
++            _glfw.egl.GetProcAddress("eglInitialize");
+     _glfw.egl.Terminate = (PFN_eglTerminate)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglTerminate");
++            _glfw.egl.GetProcAddress("eglTerminate");
+     _glfw.egl.BindAPI = (PFN_eglBindAPI)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglBindAPI");
++            _glfw.egl.GetProcAddress("eglBindAPI");
+     _glfw.egl.CreateContext = (PFN_eglCreateContext)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreateContext");
++            _glfw.egl.GetProcAddress("eglCreateContext");
+     _glfw.egl.DestroySurface = (PFN_eglDestroySurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglDestroySurface");
++            _glfw.egl.GetProcAddress("eglDestroySurface");
+     _glfw.egl.DestroyContext = (PFN_eglDestroyContext)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglDestroyContext");
++            _glfw.egl.GetProcAddress("eglDestroyContext");
+     _glfw.egl.CreateWindowSurface = (PFN_eglCreateWindowSurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreateWindowSurface");
++            _glfw.egl.GetProcAddress("eglCreateWindowSurface");
+     _glfw.egl.CreatePbufferSurface = (PFN_eglCreatePbufferSurface)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglCreatePbufferSurface");
++            _glfw.egl.GetProcAddress("eglCreatePbufferSurface");
+     _glfw.egl.MakeCurrent = (PFN_eglMakeCurrent)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglMakeCurrent");
++            _glfw.egl.GetProcAddress("eglMakeCurrent");
+     _glfw.egl.SwapBuffers = (PFN_eglSwapBuffers)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglSwapBuffers");
++            _glfw.egl.GetProcAddress("eglSwapBuffers");
+     _glfw.egl.SwapInterval = (PFN_eglSwapInterval)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglSwapInterval");
++            _glfw.egl.GetProcAddress("eglSwapInterval");
+     _glfw.egl.QueryString = (PFN_eglQueryString)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglQueryString");
+-    _glfw.egl.GetProcAddress = (PFN_eglGetProcAddress)
+-        _glfwPlatformGetModuleSymbol(_glfw.egl.handle, "eglGetProcAddress");
++            _glfw.egl.GetProcAddress("eglQueryString");
+ 
+     if (!_glfw.egl.GetConfigAttrib ||
+         !_glfw.egl.GetConfigs ||
+@@ -473,8 +507,7 @@ GLFWbool _glfwInitEGL(void)
+         !_glfw.egl.MakeCurrent ||
+         !_glfw.egl.SwapBuffers ||
+         !_glfw.egl.SwapInterval ||
+-        !_glfw.egl.QueryString ||
+-        !_glfw.egl.GetProcAddress)
++        !_glfw.egl.QueryString)
+     {
+         _glfwInputError(GLFW_PLATFORM_ERROR,
+                         "EGL: Failed to load required entry points");
+@@ -675,19 +708,19 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+         if (ctxconfig->noerror)
+         {
+             if (_glfw.egl.KHR_create_context_no_error)
+-                SET_ATTRIB(EGL_CONTEXT_OPENGL_NO_ERROR_KHR, true);
++            SET_ATTRIB(EGL_CONTEXT_OPENGL_NO_ERROR_KHR, true);
+         }
+ 
+         if (mask)
+-            SET_ATTRIB(EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, mask);
++        SET_ATTRIB(EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR, mask);
+ 
+         if (flags)
+-            SET_ATTRIB(EGL_CONTEXT_FLAGS_KHR, flags);
++        SET_ATTRIB(EGL_CONTEXT_FLAGS_KHR, flags);
+     }
+     else
+     {
+         if (ctxconfig->client == GLFW_OPENGL_ES_API)
+-            SET_ATTRIB(EGL_CONTEXT_CLIENT_VERSION, ctxconfig->major);
++        SET_ATTRIB(EGL_CONTEXT_CLIENT_VERSION, ctxconfig->major);
+     }
+ 
+     if (_glfw.egl.KHR_context_flush_control)
+@@ -746,34 +779,34 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+ 
+     SET_ATTRIB(EGL_NONE, EGL_NONE);
+ 
+-    native = _glfw.platform.getEGLNativeWindow(window);
+-    if (!_glfw.egl.platform || _glfw.egl.platform == EGL_PLATFORM_ANGLE_ANGLE)
+-    {
+-        // HACK: Also use non-platform function for ANGLE, as it does not
+-        //       implement eglCreatePlatformWindowSurfaceEXT despite reporting
+-        //       support for EGL_EXT_platform_base
+-        window->context.egl.surface =
+-            eglCreateWindowSurface(_glfw.egl.display, config, native, attribs);
+-    }
+-    else if (_glfw.egl.platform == EGL_PLATFORM_SURFACELESS_MESA)
+-    {
+-        // HACK: Use a pbuffer surface as the default framebuffer
+-        window->context.egl.surface =
+-            eglCreatePbufferSurface(_glfw.egl.display, config, attribs);
+-    }
+-    else
+-    {
+-        window->context.egl.surface =
+-            eglCreatePlatformWindowSurfaceEXT(_glfw.egl.display, config, native, attribs);
++    // On Android, the window is owned completely by the OS. So, Android windows are managed inside
++    // of swapBuffers/makeCurrent
++    if(_glfw.platform.platformID != GLFW_PLATFORM_ANDROID) {
++        native = _glfw.platform.getEGLNativeWindow(window);
++        if (!_glfw.egl.platform || _glfw.egl.platform == EGL_PLATFORM_ANGLE_ANGLE) {
++            // HACK: Also use non-platform function for ANGLE, as it does not
++            //       implement eglCreatePlatformWindowSurfaceEXT despite reporting
++            //       support for EGL_EXT_platform_base
++            window->context.egl.surface =
++                    eglCreateWindowSurface(_glfw.egl.display, config, native, attribs);
++        } else if (_glfw.egl.platform == EGL_PLATFORM_SURFACELESS_MESA) {
++            // HACK: Use a pbuffer surface as the default framebuffer
++            window->context.egl.surface =
++                    eglCreatePbufferSurface(_glfw.egl.display, config, attribs);
++        } else {
++            window->context.egl.surface =
++                    eglCreatePlatformWindowSurfaceEXT(_glfw.egl.display, config, native, attribs);
++        }
++        if (window->context.egl.surface == EGL_NO_SURFACE)
++        {
++            _glfwInputError(GLFW_PLATFORM_ERROR,
++                            "EGL: Failed to create window surface: %s",
++                            getEGLErrorString(eglGetError()));
++            return GLFW_FALSE;
++        }
+     }
+ 
+-    if (window->context.egl.surface == EGL_NO_SURFACE)
+-    {
+-        _glfwInputError(GLFW_PLATFORM_ERROR,
+-                        "EGL: Failed to create window surface: %s",
+-                        getEGLErrorString(eglGetError()));
+-        return GLFW_FALSE;
+-    }
++
+ 
+     window->context.egl.config = config;
+ 
+@@ -854,6 +887,15 @@ GLFWbool _glfwCreateContextEGL(_GLFWwindow* window,
+                 break;
+         }
+ 
++#if defined(_GLFW_ANDROID)
++        // As a last resort try getting client handle from MojoExec
++        // It might appear as a real client library
++        if(!window->context.egl.client){
++            window->context.egl.client = mojoexec_acq_egl_handle();
++            fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);
++        }
++#endif
++
+         if (!window->context.egl.client)
+         {
+             _glfwInputError(GLFW_API_UNAVAILABLE,
+
+diff --git a/src/internal.h b/src/internal.h
+--- a/src/internal.h
++++ b/src/internal.h
+@@ -289,6 +289,7 @@ typedef enum VkStructureType
+     VK_STRUCTURE_TYPE_MACOS_SURFACE_CREATE_INFO_MVK = 1000123000,
+     VK_STRUCTURE_TYPE_METAL_SURFACE_CREATE_INFO_EXT = 1000217000,
+     VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT = 1000256000,
++    VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR = 1000008000,
+     VK_STRUCTURE_TYPE_MAX_ENUM = 0x7FFFFFFF
+ } VkStructureType;
+ 
+@@ -921,6 +922,7 @@ struct _GLFWlibrary
+         bool            KHR_xcb_surface;
+         bool            KHR_wayland_surface;
+         bool            EXT_headless_surface;
++        bool            KHR_android_surface;
+     } vk;
+ 
+     struct {
+
+diff --git a/src/mappings.h b/src/mappings.h
+--- a/src/mappings.h
++++ b/src/mappings.h
+@@ -997,5 +997,9 @@ const char* _glfwDefaultMappings[] =
+ "03000000120c0000100e000011010000,ZEROPLUS P4 Gamepad,a:b1,b:b2,back:b8,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b4,leftstick:b10,lefttrigger:a3,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b11,righttrigger:a4,rightx:a2,righty:a5,start:b9,x:b0,y:b3,platform:Linux,",
+ "03000000120c0000101e000011010000,ZEROPLUS P4 Wired Gamepad,a:b1,b:b2,back:b8,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b4,leftstick:b10,lefttrigger:a3,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b11,righttrigger:a4,rightx:a2,righty:a5,start:b9,x:b0,y:b3,platform:Linux,",
+ #endif // GLFW_BUILD_LINUX_JOYSTICK
++
++#if defined(_GLFW_ANDROID)
++"616e64726f6964000000000000000000,DNB-GLFW X360 Gamepad,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:b10,dpright:b11,dpdown:b12,dpleft:b13,leftx:a0,lefty:a1,rightx:a2,righty:a3,lefttrigger:a4,righttrigger:a5,"
++#endif
+ };
+ 
+
+diff --git a/src/mappings.h.in b/src/mappings.h.in
+--- a/src/mappings.h.in
++++ b/src/mappings.h.in
+@@ -78,5 +78,9 @@ const char* _glfwDefaultMappings[] =
+ #if defined(GLFW_BUILD_LINUX_JOYSTICK)
+ @GLFW_LINUX_MAPPINGS@
+ #endif // GLFW_BUILD_LINUX_JOYSTICK
++
++#if defined(_GLFW_ANDROID)
++"616e64726f6964000000000000000000,DNB-GLFW X360 Gamepad,a:b0,b:b1,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,back:b6,start:b7,leftstick:b8,rightstick:b9,dpup:b10,dpright:b11,dpdown:b12,dpleft:b13,leftx:a0,lefty:a1,rightx:a2,righty:a3,lefttrigger:a4,righttrigger:a5,"
++#endif
+ };
+ 
+
+diff --git a/src/platform.c b/src/platform.c
+--- a/src/platform.c
++++ b/src/platform.c
+@@ -56,6 +56,9 @@ static const struct
+ #if defined(_GLFW_X11)
+     { GLFW_PLATFORM_X11, _glfwConnectX11 },
+ #endif
++#if defined(_GLFW_ANDROID)
++    { GLFW_PLATFORM_X11, _glfwConnectAndroid },
++#endif
+ };
+ 
+ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+@@ -68,12 +71,18 @@ GLFWbool _glfwSelectPlatform(int desiredID, _GLFWplatform* platform)
+         desiredID != GLFW_PLATFORM_COCOA &&
+         desiredID != GLFW_PLATFORM_WAYLAND &&
+         desiredID != GLFW_PLATFORM_X11 &&
+-        desiredID != GLFW_PLATFORM_NULL)
++        desiredID != GLFW_PLATFORM_NULL &&
++        desiredID != GLFW_PLATFORM_ANDROID)
+     {
+         _glfwInputError(GLFW_INVALID_ENUM, "Invalid platform ID 0x%08X", desiredID);
+         return GLFW_FALSE;
+     }
+ 
++#if defined(_GLFW_ANDROID)
++    // When on Android, we actually dgaf about the user's wishes
++    return _glfwConnectAndroid(GLFW_PLATFORM_ANDROID, platform);
++#endif
++
+     // Only allow the Null platform if specifically requested
+     if (desiredID == GLFW_PLATFORM_NULL)
+         return _glfwConnectNull(desiredID, platform);
+
+diff --git a/src/platform.h b/src/platform.h
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -90,6 +90,16 @@
+  #define GLFW_GLX_LIBRARY_CONTEXT_STATE
+ #endif
+ 
++#if defined(_GLFW_ANDROID)
++ #include "android_platform.h"
++ #include "android_joystick.h"
++#else
++ #define GLFW_ANDROID_WINDOW_STATE
++ #define GLFW_ANDROID_MONITOR_STATE
++ #define GLFW_ANDROID_CURSOR_STATE
++ #define GLFW_ANDROID_LIBRARY_WINDOW_STATE
++#endif
++
+ #include "null_joystick.h"
+ 
+ #if defined(_GLFW_WIN32)
+@@ -122,20 +132,23 @@
+         GLFW_COCOA_WINDOW_STATE \
+         GLFW_WAYLAND_WINDOW_STATE \
+         GLFW_X11_WINDOW_STATE \
++        GLFW_ANDROID_WINDOW_STATE \
+         GLFW_NULL_WINDOW_STATE \
+ 
+ #define GLFW_PLATFORM_MONITOR_STATE \
+         GLFW_WIN32_MONITOR_STATE \
+         GLFW_COCOA_MONITOR_STATE \
+         GLFW_WAYLAND_MONITOR_STATE \
+         GLFW_X11_MONITOR_STATE \
++        GLFW_ANDROID_MONITOR_STATE \
+         GLFW_NULL_MONITOR_STATE \
+ 
+ #define GLFW_PLATFORM_CURSOR_STATE \
+         GLFW_WIN32_CURSOR_STATE \
+         GLFW_COCOA_CURSOR_STATE \
+         GLFW_WAYLAND_CURSOR_STATE \
+         GLFW_X11_CURSOR_STATE \
++        GLFW_ANDROID_CURSOR_STATE \
+         GLFW_NULL_CURSOR_STATE \
+ 
+ #define GLFW_PLATFORM_JOYSTICK_STATE \
+@@ -148,6 +161,7 @@
+         GLFW_COCOA_LIBRARY_WINDOW_STATE \
+         GLFW_WAYLAND_LIBRARY_WINDOW_STATE \
+         GLFW_X11_LIBRARY_WINDOW_STATE \
++        GLFW_ANDROID_LIBRARY_WINDOW_STATE \
+         GLFW_NULL_LIBRARY_WINDOW_STATE \
+ 
+ #define GLFW_PLATFORM_LIBRARY_JOYSTICK_STATE \
+
+diff --git a/src/vulkan.c b/src/vulkan.c
+--- a/src/vulkan.c
++++ b/src/vulkan.c
+@@ -97,6 +97,11 @@ GLFWbool _glfwInitVulkan(int mode)
+             _glfw.vk.handle = loadLocalVulkanLoaderMacOS();
+ #elif defined(__OpenBSD__) || defined(__NetBSD__)
+         _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so");
++#elif defined(__ANDROID__)
++        // Use the custom Vulkan loader
++        _glfw.vk.handle = _glfwLoadVulkanDriverAndroid();
++        if(_glfw.vk.handle == NULL)
++            _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so");
+ #else
+         _glfw.vk.handle = _glfwPlatformLoadModule("libvulkan.so.1");
+ #endif
+@@ -178,6 +183,8 @@ GLFWbool _glfwInitVulkan(int mode)
+             _glfw.vk.KHR_wayland_surface = true;
+         else if (strcmp(ep[i].extensionName, "VK_EXT_headless_surface") == 0)
+             _glfw.vk.EXT_headless_surface = true;
++        else if (strcmp(ep[i].extensionName, "VK_KHR_android_surface") == 0)
++            _glfw.vk.KHR_android_surface = GLFW_TRUE;
+     }
+ 
+     _glfw_free(ep);
