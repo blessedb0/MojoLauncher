@@ -1,5 +1,8 @@
 package git.artdeell.voidlauncher.game.launch;
 
+import git.artdeell.mojo.utils.jre.JavaRunner;
+import git.artdeell.mojo.utils.jre.VMLoadException;
+
 import android.content.Context;
 import android.util.ArrayMap;
 import android.util.Log;

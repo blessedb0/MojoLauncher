@@ -80,12 +80,12 @@ public final class VoidProfileWatcher {
         return new File(Tools.DIR_GAME_NEW, DEFAULT_PROFILE_FILE);
     }
 
-    public static final class Profiles {
+    public static class Profiles {
         public Map<String, ProfileBody> profiles;
         public String selectedProfile;
     }
 
-    public static final class ProfileBody {
+    public static class ProfileBody {
         public String name;
         public String lastVersionId;
     }
