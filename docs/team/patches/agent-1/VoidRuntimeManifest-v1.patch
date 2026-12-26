@@ -557,3 +557,76 @@ index 0000000..8b97e2a
 +        assertInvalid((String) null);
 +        assertInvalid("");
 +        assertInvalid(repeat(' ', 64 * 1024 + 1));
++        assertInvalid((byte[]) null);
++        assertInvalid(new byte[] {(byte) 0xc3, (byte) 0x28});
++        assertInvalid(new byte[0]);
++    }
++
++    @Test
++    public void rejectsUnknownSchemaJavaMajorAndArchitecture() {
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"schemaVersion\":1", "\"schemaVersion\":2"));
++        assertInvalid(validManifest("arm64", 8, 1));
++        assertInvalid(validManifest("arm64", 23, 1));
++        assertInvalid(validManifest("mips", 21, 1));
++    }
++
++    @Test
++    public void rejectsInvalidReleaseSequenceAndNonIntegralNumbers() {
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"releaseSequence\":1", "\"releaseSequence\":0"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"releaseSequence\":1", "\"releaseSequence\":-1"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"releaseSequence\":1", "\"releaseSequence\":1.0"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"releaseSequence\":1", "\"releaseSequence\":1e2"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"releaseSequence\":1", "\"releaseSequence\":9223372036854775808"));
++    }
++
++    @Test
++    public void rejectsMissingAndUnsupportedRootFields() {
++        assertInvalid(validManifest("arm64", 21, 1).replace(",\"releaseSequence\":1", ""));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"artifacts\":", "\"futureField\":true,\"artifacts\":"));
++    }
++
++    @Test
++    public void rejectsDuplicateKeysAtRootAndArtifactLevels() {
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"schemaVersion\":1"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"sizeBytes\":8192", "\"sizeBytes\":8192,\"sizeBytes\":8192"));
++        assertInvalid(validManifest("arm64", 21, 1).replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"schema\\u0056ersion\":1"));
++    }
++
++    @Test
++    public void rejectsMissingDuplicateAndUnexpectedArtifacts() {
++        String valid = validManifest("arm64", 21, 1);
++        assertInvalid(valid.replace(",{\"fileName\":\"bin-arm64.tar.xz\",\"sizeBytes\":4096,\"sha256\":\"" + HASH_B + "\"}", ""));
++        assertInvalid(valid.replace("bin-arm64.tar.xz", "universal.tar.xz"));
++        assertInvalid(valid.replace("bin-arm64.tar.xz", "bin-x86.tar.xz"));
++        assertInvalid(valid.replace("\"artifacts\":[", "\"artifacts\":[{"));
++    }
++
++    @Test
++    public void rejectsUnsafeOrUnknownArchiveFilenames() {
++        String valid = validManifest("arm64", 21, 1);
++        assertInvalid(valid.replace("universal.tar.xz", "../universal.tar.xz"));
++        assertInvalid(valid.replace("universal.tar.xz", "/universal.tar.xz"));
++        assertInvalid(valid.replace("universal.tar.xz", "https://host/universal.tar.xz"));
++        assertInvalid(valid.replace("universal.tar.xz", "folder\\\\universal.tar.xz"));
++        assertInvalid(valid.replace("universal.tar.xz", "universal.tar.xz?download=1"));
++    }
++
++    @Test
++    public void rejectsInvalidSizesAndDigests() {
++        String valid = validManifest("arm64", 21, 1);
++        assertInvalid(valid.replace("\"sizeBytes\":8192", "\"sizeBytes\":0"));
++        assertInvalid(valid.replace("\"sizeBytes\":8192", "\"sizeBytes\":-1"));
++        assertInvalid(valid.replace("\"sizeBytes\":8192", "\"sizeBytes\":1.5"));
++        assertInvalid(valid.replace("\"sizeBytes\":8192", "\"sizeBytes\":9223372036854775808"));
++        assertInvalid(valid.replace(HASH_A, "short"));
++        assertInvalid(valid.replace(HASH_A, repeat('g', 64)));
++    }
++
++    @Test
++    public void rejectsWrongJsonTypesMalformedSyntaxAndTrailingContent() {
++        String valid = validManifest("arm64", 21, 1);
++        assertInvalid(valid.replace("\"javaMajor\":21", "\"javaMajor\":\"21\""));
++        assertInvalid(valid.replace("\"artifacts\":[", "\"artifacts\":{"));
++        assertInvalid(valid.substring(0, valid.length() - 1));
++        assertInvalid(valid + " true");
++        assertInvalid(valid.replace("\"schemaVersion\":1", "//comment\n\"schemaVersion\":1"));
