@@ -1,7 +1,7 @@
 diff --git a/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c b/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
 --- a/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
 +++ b/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
-@@ -360,8 +360,0 @@ void_glfw_loader_result_t void_glfw_loader_adapter_shutdown(
+@@ -360,8 +359,0 @@ void_glfw_loader_result_t void_glfw_loader_adapter_shutdown(
 -    struct void_glfw_loader_lease *lease = adapter->leases;
 -    while (lease != NULL) {
 -        struct void_glfw_loader_lease *next = lease->next;
@@ -9,9 +9,7 @@ diff --git a/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c b/app_
 -        lease = next;
 -    }
 -    adapter->leases = NULL;
-@@ -381,6 +373,12 @@ void_glfw_loader_result_t void_glfw_loader_adapter_destroy(
-         return VOID_GLFW_LOADER_ERROR_INVALID_STATE;
-     }
+@@ -381,1 +373,7 @@ void_glfw_loader_result_t void_glfw_loader_adapter_destroy(
 +    struct void_glfw_loader_lease *lease = adapter->leases;
 +    while (lease != NULL) {
 +        struct void_glfw_loader_lease *next = lease->next;
