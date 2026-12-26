@@ -2,13 +2,13 @@
 # Patch: 0003-android-input-queue-and-touch.patch
 # Base: glfw/glfw 63e379983175bff6d66d1f5443d137167be26e4a
 # Fork snapshot: MojoLauncher/glfw 7a6c6ceb51f20cd0db84dec2914ac1a0237051f6
-# Reworked queue synchronization: mutex-protected predicate, wake-pending flag, bounded-allocation growth.
+# Reworked queue synchronization, wake-pending semantics, dynamic growth and pending payload cleanup.
 
 diff --git a/src/android_input_queue.c b/src/android_input_queue.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_input_queue.c
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,197 @@
 +//
 +// Created by maks on 11.04.2026.
 +//
@@ -73,19 +73,35 @@ new file mode 100644
 +    return false;
 +}
 +
-+void _input_queue_destroy(queue_top_t *top)
++void _input_queue_destroy(queue_top_t *top, dequeue_callback_t discard_callback)
 +{
 +    if (top == NULL)
 +        return;
 +
 +    /* Producers and the event-wait thread must be stopped before destruction. */
-+    pthread_mutex_lock(&top->wait_mutex);
-+    free(top->events);
-+    top->events = NULL;
-+    top->capacity = 0;
-+    top->head = 0;
-+    top->count = 0;
-+    pthread_mutex_unlock(&top->wait_mutex);
++    for (;;)
++    {
++        input_event_t event;
++
++        pthread_mutex_lock(&top->wait_mutex);
++        if (top->count == 0)
++        {
++            free(top->events);
++            top->events = NULL;
++            top->capacity = 0;
++            top->head = 0;
++            pthread_mutex_unlock(&top->wait_mutex);
++            break;
++        }
++
++        event = top->events[top->head];
++        top->head = (top->head + 1) % top->capacity;
++        --top->count;
++        pthread_mutex_unlock(&top->wait_mutex);
++
++        if (discard_callback != NULL)
++            discard_callback(&event);
++    }
 +
 +    pthread_cond_destroy(&top->wait_cond);
 +    pthread_mutex_destroy(&top->wait_mutex);
@@ -232,7 +248,7 @@ new file mode 100644
 +typedef void (*dequeue_callback_t)(input_event_t *);
 +
 +bool _input_queue_init(queue_top_t *top);
-+void _input_queue_destroy(queue_top_t *top);
++void _input_queue_destroy(queue_top_t *top, dequeue_callback_t discard_callback);
 +bool _input_queue_push(queue_top_t *top, const input_event_t *event);
 +void _input_queue_dequeue(queue_top_t *top, dequeue_callback_t callback);
 +void _input_queue_timedwait(queue_top_t *top, dequeue_callback_t callback,
