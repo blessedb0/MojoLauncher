@@ -311,3 +311,12 @@ No workflow run has been observed yet. No fresh Mesa build, AAR, APK or device t
 A final static review caught a contract mismatch before the first workflow run: the generic AAR builder requires a top-level `meson_options` provenance field, while the new per-ABI packager initially emitted only `meson_options_by_abi`. The upstream packager now supplies both fields as an ABI-keyed map, preserving the exact configuration for each architecture. The ABI builder also explicitly fails if `libglapi.so` is absent, matching the AAR library matrix and the official Android Mesa packaging layout.
 
 This is a pre-run code correction; it does not count as a build or packaging test.
+
+
+## Candidate CI bootstrap failure and correction — 2026-12-26
+
+The first VOID official-upstream Mesa candidate workflow run (51898142049) checked out the pinned Mesa source successfully on all four ABI jobs, then failed in the Android SDK setup action before installing the NDK or starting any Mesa compilation. The log shows `sdkmanager tools` failing because Google no longer serves the deprecated `tools` package. No compiler, Meson, or Mesa source-build failure occurred in that run.
+
+The candidate workflow now pins `android-actions/setup-android` v4 by commit and explicitly requests only `platform-tools`; the command-line tools are supplied by the action itself. The production Android/APK workflow remains unchanged and still uses the existing Mesa artifact until a VOID-built candidate is complete and validated. The production workflow's path filters now include the actual GLFW provider CMake integration script and bridge include under `app_void/src/main/jni/patches/**`, rather than relying on the obsolete provider patch file.
+
+The corrected candidate workflow has not yet been dispatched or rerun. No VOID Mesa compilation, candidate AAR, APK, device test, or renderer validation is claimed.
