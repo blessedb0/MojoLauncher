@@ -2,7 +2,7 @@
 
 Updated: 2026-12-26
 
-## Current estimate: 33%
+## Current estimate: 34%
 
 This is an engineering estimate, not a GitHub metric or a legal certification. It measures how much of the product's implementation and delivery chain is demonstrably controlled and maintained by VOID, not how different the interface looks.
 
@@ -13,14 +13,14 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
 | Product identity and UI | 88% | Both launcher orientations use VOID-owned layouts, monochrome design tokens and a custom sidebar. Home/store, settings, auth and instance-management screens now live in VOID packages. The account and instance spinners have VOID-owned implementations and updated XML references; custom buttons preserve explicit screen styling. Remaining legacy assets, secondary dialogs and control screens still need a complete audit. F3 was confirmed normal by the user and remains untouched. |
-| Java application layer | 62% | VOID now owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, and account/instance spinner widgets. The home screen delegates launch/account refresh through a VOID host contract. Core launch orchestration, instance persistence/domain services, game activity/runner, renderer and many platform integrations still depend on legacy Mojo packages and APIs. |
+| Java application layer | 65% | VOID owns the navigation/preferences layer, home/store/auth screens, auth/account model and login services, instance editor/profile UI, instance adapters/content manager, modloader installation screens, and account/instance widgets. Authentication now uses a direct `VoidAuthenticationHost` contract instead of global login event-bus keys; the home Play action calls the launch coordinator directly, while the legacy launch listener remains as a compatibility adapter. Static account/instance persistence, `LauncherActivity`, `GameActivity`/`GameRunner`, renderer and many platform integrations still depend on legacy Mojo packages and APIs. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
 | Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
 | Licensing and provenance | 45% | Initial inventory and migration criteria are documented; several artifacts still lack verified license/provenance and need legal review. |
-| Verification and release process | 40% | Dedicated native provider/adapter host tests, GLFW patch-application checks and Java unit tests pass, including run 51903977246 on the latest UI/auth migration commit. A consolidated Android/NDK build and physical-device regression remain outstanding because CI has not completed the integrated Mesa/Android pipeline. |
+| Verification and release process | 42% | Dedicated native provider/adapter host tests, GLFW patch-application checks and Java unit tests pass, including run 51904553289 after the direct authentication/launch contract refactor. A consolidated Android/NDK build and physical-device regression remain outstanding because CI has not completed the integrated Mesa/Android pipeline. |
 
-Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **33%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
+Historical subsections below retain the estimate recorded at the time of each audit; when they differ, this top-level status and the latest handoff are authoritative.\n\nThe overall estimate is rounded to **34%** because the largest technical areas (native runtime, app package identity and external build dependencies) remain inherited. UI progress alone must not dominate the independence score.
 
 ## VOID UI, instance and authentication ownership — 2026-12-26
 
@@ -31,6 +31,14 @@ Historical subsections below retain the estimate recorded at the time of each au
 - The instance JSON format, account data paths, login protocol behavior and underlying Mojo utility dependencies were intentionally preserved. These moves establish VOID ownership boundaries but do not claim that every underlying service has been rewritten independently.
 - Validation: `VOID Java Unit Tests` run [51903977246](https://github.com/blessedb0/VoidLauncher/actions/runs/51903977246) passed on commit `0eab97a7fef28f0cf591e2cb95d52bfa190cfe81`.
 - No integrated APK/NDK build, physical-device test, benchmark or release was performed in this batch.
+
+## Direct VOID authentication and launch contracts — 2026-12-26
+
+- Added `VoidAuthenticationHost` and routed OAuth completion, local-account creation and auth-method selection directly through the launcher activity.
+- Removed the login/account-refresh event-bus listeners from `VoidAccountSpinner`; it now exposes direct methods for authorization results, local account creation and account reload.
+- The home Play action now calls `launchSelectedInstance()` directly through `VoidHomeHost`. The old `ExtraCore` launch listener remains only as a compatibility adapter for any legacy callers.
+- Java unit-test workflow [51904396391](https://github.com/blessedb0/VoidLauncher/actions/runs/51904396391) passed the direct authentication contract; workflow [51904553289](https://github.com/blessedb0/VoidLauncher/actions/runs/51904553289) passed the direct launch-path refactor.
+- No integrated APK/NDK build, physical-device regression, benchmark or release was performed.
 
 ## Confirmed remaining coupling
 
