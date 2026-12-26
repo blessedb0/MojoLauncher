@@ -13,7 +13,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import git.artdeell.mojo.R;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.voidlauncher.ui.VoidPreferenceListDecorator;
 
 /** Shared VOID presentation and behavior for all preference screens. */
@@ -76,7 +76,7 @@ public class VoidPreferenceFragment extends PreferenceFragmentCompat implements 
     }
 
     @Override public void onSharedPreferenceChanged(SharedPreferences p, String s) {
-        LauncherPreferences.loadPreferences(getContext());
+        VoidLauncherPreferences.loadPreferences(getContext());
     }
 
     protected VoidPreferenceHost getPreferenceHost() {

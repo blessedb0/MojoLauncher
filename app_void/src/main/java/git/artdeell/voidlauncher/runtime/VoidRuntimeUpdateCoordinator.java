@@ -9,7 +9,7 @@ import git.artdeell.mojo.JVersionList;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.utils.jre.RuntimeSelectionException;
 import git.artdeell.voidlauncher.progress.VoidDownloadFeedback;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
@@ -41,7 +41,7 @@ public final class VoidRuntimeUpdateCoordinator {
 
         int requiredVersion = versionInfo.javaVersion.majorVersion;
         File runtimeRoot = runtimeRoot();
-        Instance instance = Instances.loadSelectedInstance();
+        Instance instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
         String selectedName = Tools.getSelectedRuntime(instance);
         VoidRuntimeDescriptor selectedRuntime = VoidRuntimeManager.read(runtimeRoot, selectedName);
 

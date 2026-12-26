@@ -9,7 +9,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.R;
 
 import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.modding.ModloaderListenerProxy;
 import git.artdeell.mojo.modding.optifine.OptiFineDownloadTask;
 import git.artdeell.mojo.modding.optifine.OptiFineUtils;
@@ -47,7 +47,7 @@ public class VoidOptiFineInstallFragment extends VoidModVersionListFragment<Opti
             ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0);
             new OptiFineDownloadTask(version).prepareForInstall();
             VoidInstanceInstaller instanceInstaller = OptiFineUtils.createInstaller(version);
-            Instances.createInstance(instance -> {
+            VoidApplication.getInstance().getInstanceRepository().createInstance(instance -> {
                 instance.name = "OptiFine";
                 instance.installer = instanceInstaller;
                 instance.sharedData = true;

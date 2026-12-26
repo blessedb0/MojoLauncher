@@ -23,7 +23,7 @@ import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.instances.Instances;
+
 import git.artdeell.mojo.modding.fabric.FabriclikeUtils;
 import git.artdeell.mojo.modding.fabric.FabricVersion;
 import git.artdeell.mojo.modding.ModloaderDownloadListener;
@@ -117,7 +117,7 @@ public abstract class VoidFabriclikeInstallFragment extends Fragment implements 
                 if (proxy != null) proxy.onDataNotAvailable();
                 return;
             }
-            Instances.createInstance((i)->{
+            VoidApplication.getInstance().getInstanceRepository().createInstance((i)->{
                 i.name = mFabriclikeUtils.getName();
                 i.icon = mFabriclikeUtils.getIconName();
                 i.versionId = versionId;

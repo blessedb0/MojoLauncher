@@ -28,7 +28,7 @@ import git.artdeell.mojo.input.ControlDrawerData;
 import git.artdeell.mojo.input.ControlJoystickData;
 import git.artdeell.mojo.input.ControlLayout;
 import git.artdeell.mojo.input.EditorExitable;
-import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.preferences.VoidLauncherPreferences;
 import git.artdeell.mojo.utils.CropperUtils;
 
 import java.io.IOException;
@@ -123,7 +123,7 @@ public class VoidCustomControlsActivity extends VoidBaseActivity implements Edit
 	public void onAttachedToWindow() {
 		mControlLayout.post(()->{
 			try {
-				mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
+				mControlLayout.loadLayout(VoidLauncherPreferences.PREF_DEFAULTCTRL_PATH);
 			}catch (IOException | JsonSyntaxException e) {
 				Tools.showError(this, e);
 			}

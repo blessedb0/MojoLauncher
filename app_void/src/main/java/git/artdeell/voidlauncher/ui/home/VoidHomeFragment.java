@@ -22,7 +22,7 @@ import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
+import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 
@@ -61,7 +61,7 @@ public class VoidHomeFragment extends Fragment {
     }
 
     private void openGameDirectory(Context context) {
-        Instance instance = Instances.loadSelectedInstance();
+        Instance instance = VoidApplication.getInstance().getInstanceRepository().loadSelectedInstance();
         if(instance == null) {
             Toast.makeText(context, R.string.no_instance, Toast.LENGTH_LONG).show();
             return;
