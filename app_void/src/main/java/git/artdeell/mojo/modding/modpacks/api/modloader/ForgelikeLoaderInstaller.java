@@ -1,6 +1,6 @@
 package git.artdeell.mojo.modding.modpacks.api.modloader;
 
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.modding.forge.ForgelikeUtils;
 
 import java.io.IOException;
@@ -22,7 +22,7 @@ public class ForgelikeLoaderInstaller implements LoaderInstaller {
     }
 
     @Override
-    public InstanceInstaller createInstaller() throws IOException {
+    public VoidInstanceInstaller createInstaller() throws IOException {
         return mUtils.createInstaller(gameVersion, loaderVersion);
     }
 

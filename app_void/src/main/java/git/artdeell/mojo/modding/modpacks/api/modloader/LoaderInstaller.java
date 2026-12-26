@@ -1,11 +1,11 @@
 package git.artdeell.mojo.modding.modpacks.api.modloader;
 
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 
 import java.io.IOException;
 
 public interface LoaderInstaller {
     boolean requiresGuiInstallation();
-    InstanceInstaller createInstaller() throws IOException;
+    VoidInstanceInstaller createInstaller() throws IOException;
     String installHeadlessly() throws IOException;
 }

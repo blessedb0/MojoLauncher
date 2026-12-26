@@ -1,6 +1,6 @@
 package git.artdeell.mojo.modding.modpacks.api.modloader;
 
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.modding.fabric.FabriclikeUtils;
 
 import java.io.IOException;
@@ -21,7 +21,7 @@ public class FabriclikeLoaderInstaller implements LoaderInstaller {
     }
 
     @Override
-    public InstanceInstaller createInstaller() {
+    public VoidInstanceInstaller createInstaller() {
         throw new RuntimeException("FabriclikeLoaderInstaller only supports headless installation");
     }
 

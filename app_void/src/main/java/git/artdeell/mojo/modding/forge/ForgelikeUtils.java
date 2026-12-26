@@ -85,7 +85,7 @@ public abstract class ForgelikeUtils {
         return null;
     }
 
-    public InstanceInstaller createInstaller(String fullVersion) throws IOException {
+    public VoidInstanceInstaller createInstaller(String fullVersion) throws IOException {
         String downloadUrl = getInstallerUrl(fullVersion);
         String hash = DownloadUtils.downloadString(downloadUrl + ".sha1");
         File installerLocation = new File(Tools.DIR_CACHE, mCachePrefix + "-installer-" + fullVersion + ".jar");

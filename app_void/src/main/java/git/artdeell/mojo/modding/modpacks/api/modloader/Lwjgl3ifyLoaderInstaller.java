@@ -1,6 +1,6 @@
 package git.artdeell.mojo.modding.modpacks.api.modloader;
 
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.modding.lwjgl3ify.Lwjgl3ifyUtils;
 
 import java.io.IOException;
@@ -19,7 +19,7 @@ public class Lwjgl3ifyLoaderInstaller implements LoaderInstaller {
     }
 
     @Override
-    public InstanceInstaller createInstaller() throws IOException {
+    public VoidInstanceInstaller createInstaller() throws IOException {
         throw new RuntimeException("Lwjgl3ifyLoaderInstaller only supports headless installation");
     }
 

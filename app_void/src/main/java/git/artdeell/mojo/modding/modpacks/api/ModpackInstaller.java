@@ -7,7 +7,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.instances.InstanceInstaller;
+import git.artdeell.voidlauncher.instances.install.VoidInstanceInstaller;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
@@ -36,7 +36,7 @@ public class ModpackInstaller {
             if(loaderInstaller == null) throw new IOException("Unknown modpack mod loader information");
 
             if(loaderInstaller.requiresGuiInstallation()) {
-                InstanceInstaller instanceInstaller = loaderInstaller.createInstaller();
+                VoidInstanceInstaller instanceInstaller = loaderInstaller.createInstaller();
                 if(instanceInstaller == null) throw new IOException("Failed to prepare data for instance installation");
                 instance.installer = instanceInstaller;
             } else {
