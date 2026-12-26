@@ -87,3 +87,19 @@ Every delivery must include:
 - compatibility, failure-mode and rollback analysis.
 
 Only reviewed, applied, built and regression-tested implementation may count toward the independence percentage. The coordinator alone authorizes transfer into `void-launcher`.
+
+
+## Round 2 completion directive — 2026-12-26
+
+The coordinator reviewed the published evidence against the original Round 2 acceptance criteria. The batch is **not yet complete**:
+- Agent 1's latest report remains parser-only; detached signature authentication and anti-rollback are not published.
+- Agent 2's latest report remains a provider contract/test harness; no real app-namespace EGL/system Vulkan backend or accepted GLFW adapter is published.
+- Agent 3 has added substantial patch accounting and helper scripts, but its report says the validator/fixture were not executed, clean-base git application was not run, and no NDK/ABI/device build was run. Agent 3 explicitly did not accept Agent 2's adapter proposal.
+
+A continuation directive and individual prompts were published:
+- Shared completion batch: `docs/team/ROUND-2-COMPLETION-BATCH.md`
+- Agent 1: `docs/team/prompts/ROUND-2-CONTINUE-AGENT-1.md`
+- Agent 2: `docs/team/prompts/ROUND-2-CONTINUE-AGENT-2.md`
+- Agent 3: `docs/team/prompts/ROUND-2-CONTINUE-AGENT-3.md`
+
+The latest source branch HEAD at directive creation was `e843656a37013b0ec4d011f7cd6658747a1db025`. This includes the instance/store version-picker separation and import cleanup; agents must re-fetch before source comparison. The continuation remains coordination-branch-only. No source integration or independence percentage change is authorized by these documents.
