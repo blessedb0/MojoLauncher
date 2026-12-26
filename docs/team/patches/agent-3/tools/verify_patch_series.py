@@ -271,25 +271,25 @@ class PatchParserTests(unittest.TestCase):
 
     def test_incomplete_hunk_empty_line_rejected(self) -> None:
         sample = (
-            f"# Base: glfw/glfw {BASE}\\n"
-            "diff --git a/a b/a\\n@@ -1,2 +1,2 @@\\n one\\n\\n"
+            f"# Base: glfw/glfw {BASE}\n"
+            "diff --git a/a b/a\n@@ -1,2 +1,2 @@\n one\n\n"
         )
         with self.assertRaisesRegex(ValueError, "empty line inside an incomplete hunk"):
             parse_patch(sample, "empty-hunk")
 
     def test_binary_patch_rejected(self) -> None:
         sample = (
-            f"# Base: glfw/glfw {BASE}\\n"
-            "diff --git a/a b/a\\nGIT binary patch\\n"
+            f"# Base: glfw/glfw {BASE}\n"
+            "diff --git a/a b/a\nGIT binary patch\n"
         )
         with self.assertRaisesRegex(ValueError, "binary patches are not supported"):
             parse_patch(sample, "binary")
 
     def test_complete_hunk_separator_accepted(self) -> None:
         sample = (
-            f"# Base: glfw/glfw {BASE}\\n"
-            "diff --git a/a b/a\\n@@ -1 +1 @@\\n-old\\n+new\\n\\n"
-            "diff --git a/b b/b\\n@@ -0,0 +1 @@\\n+added\\n"
+            f"# Base: glfw/glfw {BASE}\n"
+            "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n\n"
+            "diff --git a/b b/b\n@@ -0,0 +1 @@\n+added\n"
         )
         info = parse_patch(sample, "separator")
         self.assertEqual(info.paths, ["a", "b"])
@@ -302,7 +302,7 @@ def main() -> int:
     parser.add_argument("--self-test-only", action="store_true")
     args = parser.parse_args()
 
-    if args.self_test:
+    if args.self_test or args.self_test_only:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(PatchParserTests)
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         if not result.wasSuccessful():
