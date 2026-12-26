@@ -69,12 +69,20 @@ public class VoidArchitectureTest {
 
     @Test
     public void identifiesX86Variants() {
-        int x86 = VoidArchitecture.resolveDeviceArchitecture(
-                null, new String[]{"x86"});
-        int x86_64 = VoidArchitecture.resolveDeviceArchitecture(
-                new String[]{"x86_64"}, null);
+        int x86 = VoidArchitecture.resolveDeviceArchitecture(null, new String[]{"x86"});
+        int x86_64 = VoidArchitecture.resolveDeviceArchitecture(new String[]{"x86_64"}, null);
         assertTrue(x86 == VoidArchitecture.ARCH_X86);
         assertTrue(x86_64 == VoidArchitecture.ARCH_X86_64);
         assertFalse(VoidArchitecture.ARCH_ARM == x86);
+    }
+
+    @Test
+    public void legacyArchitectureFacadeDelegatesToVoidImplementation() {
+        assertEquals(VoidArchitecture.ARCH_X86,
+                git.artdeell.mojo.Architecture.archAsInt("x86"));
+        assertEquals(VoidArchitecture.ARCH_ARM64,
+                git.artdeell.mojo.Architecture.ARCH_ARM64);
+        assertEquals(VoidArchitecture.archAsString(VoidArchitecture.ARCH_ARM),
+                git.artdeell.mojo.Architecture.archAsString(VoidArchitecture.ARCH_ARM));
     }
 }
