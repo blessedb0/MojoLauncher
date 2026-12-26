@@ -7,7 +7,7 @@
 - `void-team-coordination` HEAD inspected before this update: `da2e8823f3a2ae21486cafa750d52e44ac369263`.
 - Current GLFW gitlink: `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6` (`MojoLauncher/glfw`).
 - Paths edited in this batch: `docs/team/reports/agent-3.md` only.
-- Proposed patch workspace (not created in this batch): `app_void/src/main/jni/patches/glfw-void/` or a coordinator-approved equivalent. Do not edit the protected root CMake integration to wire it yet.
+- Patch workspace created on coordination branch: `docs/team/patches/agent-3/`. The source integration workspace under `app_void/src/main/jni/patches/` remains proposed only; do not edit protected root CMake to wire it yet.
 
 ## Required startup procedure completed
 
@@ -121,7 +121,9 @@ Inspected (read-only):
 - Upstream and fork commit metadata and compare history for base `63e379...` and pin `7a6c...`.
 
 Changed:
-- `docs/team/reports/agent-3.md` on `void-team-coordination` only.
+- `docs/team/reports/agent-3.md` on `void-team-coordination`.
+- `docs/team/patches/agent-3/README.md` on `void-team-coordination`.
+- `docs/team/patches/agent-3/0001-mojo-android-delta-audit.patch` on `void-team-coordination` (142,871 characters; audit snapshot only).
 
 Intended future source/patch paths, not edited:
 - `app_void/src/main/jni/patches/glfw-void/` (proposed patch series directory).
@@ -182,4 +184,5 @@ Jointly review the GLFW runtime-provider ABI with Agent 2 and the coordinator. T
 - No GLFW or MojoExec source changes.
 - No submodule URL/pin, Gradle, root CMake or top-level native wiring changes.
 - No code commit created on `void-launcher`.
-- No patch files generated or applied in this batch.
+- Coordination patch artifact commit: `3282f40d53b84e605aebb005d2d65525ea3c5844`.
+- Generated audit snapshot `docs/team/patches/agent-3/0001-mojo-android-delta-audit.patch` in coordination commit `3282f40d53b84e605aebb005d2d65525ea3c5844`. It records the 37-file textual diff from upstream base `63e379...` to current pin `7a6c...`; GitHub compare reports 48 commits ahead. The empty `jni_bindings/consumer-rules.pro` has no textual patch and is documented as omitted. This is an unsanitized provenance artifact, not the final VOID patch series; it intentionally still contains MojoExec coupling and has not been applied or tested.
