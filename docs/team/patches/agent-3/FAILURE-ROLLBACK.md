@@ -62,4 +62,4 @@ The committed validate-series.sh implements the clean-worktree check/apply/sourc
 2. The full static verifier has not run against an applied complete GLFW tree. Its queue-specific semantic checks were run against the local source/test copy.
 3. The full Android CMake fixture remains unrun because ANDROID_NDK_HOME and ANDROID_NDK_ROOT are unset. The host-only CMake fixture compiles the queue source only.
 4. The adapter seam is rejected for this batch because Agent 2 has not published a concrete adapter header/exported function ABI, mode handoff or teardown hook. See README and report.
-5. The Java bridge's original contributor provenance and the exact moving AOSP system/window.h source revision remain open review items. See THIRD-PARTY-PROVENANCE.md.
+5. Java bridge contributor history is identified, but redistribution-rights/root-license compatibility confirmation and the exact historical AOSP system/window.h revision remain open review items. See THIRD-PARTY-PROVENANCE.md.
