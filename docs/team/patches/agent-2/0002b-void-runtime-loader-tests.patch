@@ -124,10 +124,6 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..596fdb1dcca4ddc10ad4790f3936f86054fcf52e
 --- /dev/null
 +++ b/app_void/src/test/native/voidruntime_backend/tests/fakes/fake_vulkan.c
-new file mode 100644
-index 0000000000000000000000000000000000000000..596fdb1dcca4ddc10ad4790f3936f86054fcf52e
---- /dev/null
-+++ b/app_void/src/test/native/voidruntime_backend/tests/fakes/fake_vulkan.c
 @@ -0,0 +1 @@
 +int void_runtime_test_symbol(void) { return 0x564b; }
 diff --git a/app_void/src/test/native/voidruntime_backend/tests/test_missing_vulkan.c b/app_void/src/test/native/voidruntime_backend/tests/test_missing_vulkan.c
