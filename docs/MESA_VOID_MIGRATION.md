@@ -64,3 +64,43 @@ This confirms Mesa is an actual renderer dependency, not an ornamental or Mojo-o
 2. Trace every reference to `libEGL_mesa.so`, `libEGL_legacy.so`, `libvulkan_freedreno.so`, and their dependencies through runtime loading and native library packaging.
 3. Confirm supported target GPU families and ABIs; the in-tree Freedreno path is specifically Adreno/ KGSL, while Zink depends on a working Vulkan implementation.
 4. Only then select the official Mesa driver set and build options. Do not build a random generic Mesa configuration and assume it replaces the existing AAR.
+
+
+## VOID-owned candidate investigation — 2026-12-26
+
+The Mesa investigation has progressed in the VOID repository under `docs/team/patches/mesa/`. This is research and candidate tooling only; it does not authorize changing the production renderer, Gradle dependency, or Android workflow.
+
+### Candidate found
+
+A public fork, `Vera-Firefly/Mesa26.3.2`, at source commit `5952a76beeecdf2d1f0c2b5b99af5733645f5a00`, provides a Mesa 26.3.2 Android build recipe and external CI artifacts for all four Android ABIs. Its KGSL Android patch is `361d3b693107cb54553a844984e1ac4241503def` and is marked `Generated-by: LLM`. It is not the official Mesa repository and has not been proven equivalent to the former Mojo-hosted artifact. Treat it as a candidate/reference only, not an approved upstream pin.
+
+The inspected candidate configuration uses Android API 29, NDK `29.0.14206865`, Meson 1.10.2, Ninja 1.13.0, libdrm 2.4.133, Gallium `zink,virgl,freedreno,softpipe`, KGSL, and 16 KiB linker page alignment. The exact options and ABI differences are recorded in `docs/team/patches/mesa/SOURCE-CANDIDATE-2026-12-26.md` and `SOURCE-CANDIDATE-LOCK.json`.
+
+### Candidate packaging matrix
+
+The reference CI outputs contain:
+- all four ABIs: `libEGL_mesa.so` and `libgallium_dri.so`;
+- arm64-v8a: additionally `libvulkan_freedreno.so`;
+- libdrm is statically linked in these outputs, with no dynamic `libdrm.so` dependency observed.
+
+A deterministic AAR packager and structural ELF/AAR inspector are maintained in the Mesa workstream. The reference AAR is not an official VOID release and has not been validated by loading it in the app or on an Android device.
+
+### KGSL review status
+
+Static review found two concrete issues that block production approval:
+1. Imported DMA-BUF CPU mappings need a complete CPU-access coherency lifecycle. The current Freedreno BO backend interface does not expose a matching CPU-fini hook, so a one-sided sync ioctl is not an acceptable patch.
+2. The Gallium KGSL allocator does not translate `FD_BO_CACHED_COHERENT` into KGSL writeback/coherency flags.
+
+The always-on timestamp source is corroborated as the 19.2 MHz RBBM timer (ALWAYSON group, countable 0), matching Turnip. A residual compatibility concern remains because Turnip masks upper 32 bits for older KGSL implementations, while the Gallium KGSL path returns the full value.
+
+See `docs/team/patches/mesa/KGSL-CODE-REVIEW.md` for the full evidence and acceptance tests.
+
+### Validation boundary
+
+The workstream has 26 passing host tests across the AAR inspector, AAR packager and Android cross-file generator. Shell syntax checks passed. The packaging orchestrator was exercised with external CI libraries staged into test tarballs; this validates packaging, not a fresh VOID Mesa compilation.
+
+The new per-ABI build script has not yet been run against a real Android NDK in a VOID-controlled build. No APK build, Android device runtime test, Minecraft startup test, or renderer stability test has been performed with this candidate.
+
+### Production decision
+
+Keep the existing Mesa acquisition step until a replacement is built and runtime-validated. Do not integrate the candidate KGSL patch, change renderer defaults, or remove the Mojo-hosted artifact download yet. The next engineering work is to resolve KGSL shared-memory/cache semantics, review or replace the generated KGSL patch, reproduce all ABI builds in VOID-controlled CI, and validate on real Adreno Android devices before modifying production build wiring.

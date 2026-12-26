@@ -1,0 +1,124 @@
+# VOID Mesa — source audit and AAR pipeline
+
+Status: **a reproducible Mesa 26.3.2 source-build candidate has been found; production integration is not approved yet**.
+
+Repository: `blessedb0/VoidLauncher`  
+Work branch: `void-team-coordination`  
+Production branch: `void-launcher` (unchanged)
+
+## Runtime contract
+
+The current launcher source expects:
+- `libEGL_mesa.so` for the built-in Mesa EGL entry point;
+- `libgallium_dri.so` as a dependency of that EGL library;
+- `libvulkan_freedreno.so` for the built-in Adreno Vulkan driver used by Zink (arm64-v8a in the verified candidate build);
+- `MESA_LOADER_DRIVER_OVERRIDE=kgsl` for the direct Freedreno renderer;
+- `MESA_LOADER_DRIVER_OVERRIDE=zink` plus Vulkan preload for Zink.
+
+The original Mojo `mesa-aar` remains unavailable. A separate public Mesa 26.3.2 source fork now provides a strong candidate recipe and successful external CI outputs, but it is not proven identical to Mojo's `mojo/26.3` branch. See [SOURCE-CANDIDATE-2026-12-26.md](SOURCE-CANDIDATE-2026-12-26.md).
+
+## Candidate ABI/library matrix
+
+The independently built 26.3.2 reference artifacts contain this minimal set matching the inspected launcher contract:
+
+| ABI | Required libraries |
+|---|---|
+| `armeabi-v7a` | `libEGL_mesa.so`, `libgallium_dri.so` |
+| `arm64-v8a` | same, plus `libvulkan_freedreno.so` |
+| `x86` | `libEGL_mesa.so`, `libgallium_dri.so` |
+| `x86_64` | `libEGL_mesa.so`, `libgallium_dri.so` |
+
+The source build statically links libdrm, so its resulting shared objects do not need a dynamic `libdrm.so`. It also produces `libGLESv1_CM.so`, `libGLESv2.so`, and a Vulkan ICD JSON on arm64; those are not included in the minimal reference AAR until their need and collision risk are checked against the launcher runtime. The public CopperLauncher wrapper's `libdrm.so` list is not treated as authoritative for this independently built payload.
+
+## Tools delivered
+
+- `tools/inspect_mesa_aar.py`: ZIP/ELF inspection, exact ABI-machine checks, SONAME/NEEDED/RPATH extraction, license inventory, duplicate/path checks, and required libraries per ABI through `--require-library-for ABI:NAME.so`.
+- `tools/package_mesa_aar.py`: deterministic AAR assembly with an explicit per-ABI library matrix, ELF checks, license/provenance requirements, normalized ZIP entries, embedded build manifest, and a valid empty `classes.jar` for Gradle AAR structure.
+- `tools/test_inspect_mesa_aar.py` and `tools/test_package_mesa_aar.py`: host regression suites.
+
+Example packaging interface (only after the VOID source build has generated and audited the staged libraries):
+
+```bash
+python3 tools/package_mesa_aar.py out/mesa-stage out/mesa-void.aar \
+  --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64 \
+  --library libEGL_mesa.so \
+  --library libgallium_dri.so \
+  --library-for arm64-v8a:libvulkan_freedreno.so \
+  --license out/mesa-install/share/licenses/mesa/license.rst \
+  --license out/mesa-install/share/licenses/mesa/libdrm-license.txt \
+  --license out/mesa-install/share/licenses/mesa/licenses/MIT \
+  --license out/mesa-install/share/licenses/mesa/licenses/Apache-2.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/BSL-1.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/GPL-1.0-or-later \
+  --license out/mesa-install/share/licenses/mesa/licenses/GPL-2.0-only \
+  --license out/mesa-install/share/licenses/mesa/licenses/SGI-B-2.0 \
+  --license out/mesa-install/share/licenses/mesa/licenses/exceptions/Linux-Syscall-Note \
+  --provenance out/mesa-build-provenance.json
+
+python3 tools/inspect_mesa_aar.py out/mesa-void.aar \
+  --require-abi armeabi-v7a --require-abi arm64-v8a --require-abi x86 --require-abi x86_64 \
+  --require-library libEGL_mesa.so \
+  --require-library libgallium_dri.so \
+  --require-library-for arm64-v8a:libvulkan_freedreno.so \
+  --json out/mesa-aar-audit.json
+```
+
+## Validation performed
+
+- **21 host tests passed**: 9 inspector tests and 12 packager tests, using Python 3.13.5, GCC and GNU readelf.
+- The tests cover malformed ELF, architecture mismatch, per-ABI requirements, ZIP path/duplicate handling, deterministic output, provenance/license metadata, symlink rejection, and a valid `classes.jar`.
+- A reference AAR was assembled locally from the four ABI artifacts produced by the external Mesa 26.3.2 CI run, then inspected with the new per-ABI checks. It was structurally valid with no missing required libraries or ELF-machine errors.
+- Reference AAR: 24,929,725 bytes; SHA-256 `531f98deb790c0a70b7578bf28fb97ddac0079a4f1d032e053319e94aee605c0`.
+- The external source repository's CI compiled all four Android ABIs successfully. This is external CI evidence, **not a VOID build**.
+
+## Remaining gates
+
+The KGSL Android integration patch in the candidate source commit is marked `Generated-by: LLM`. Its preliminary review found unresolved imported-DMA-BUF CPU cache-coherency bracketing, ignored coherent-cache flags, a narrowed KGSL timestamp upper-bit compatibility concern, and an unimplemented profiling parameter. See [KGSL-CODE-REVIEW.md](KGSL-CODE-REVIEW.md). It compiles, but no Android device runtime validation was found. Resolve those items and reproduce the build under VOID-owned CI before requesting changes to protected Gradle/workflow files.
+
+No production workflow, Gradle file, renderer selection, CMake file, or `void-launcher` source was changed in this batch.
+
+
+## Candidate source-build orchestration
+
+The patch directory now includes:
+- `tools/requirements-mesa-build.txt`: pinned Meson/Ninja/Python build dependencies;
+- `tools/android_cross.py`: VOID-owned NDK-to-Meson cross-file generator with 16 KiB linker alignment;
+- `tools/build_mesa_android_abi_candidate.sh`: one-ABI candidate build, strict source/NDK/toolchain pin checks, static libdrm build, Mesa build and build-info manifest;
+- `tools/package_mesa_aar_candidate.sh`: validates four ABI tarballs and their build-info manifests, rejects unsafe tar paths, assembles the AAR and runs the per-ABI inspector.
+
+Candidate build invocation (one isolated source checkout per ABI job):
+
+```bash
+MESA_SOURCE_DIR=/path/to/pinned/Mesa26.3.2 \
+ANDROID_NDK_HOME=/path/to/android-ndk-r29 \
+ANDROID_ABI=arm64-v8a \
+OUTPUT_DIR=/path/to/abi-artifacts \
+tools/build_mesa_android_abi_candidate.sh
+```
+
+After all four ABI tarballs exist:
+
+```bash
+tools/package_mesa_aar_candidate.sh /path/to/abi-artifacts dist/void-mesa-26.3.2.aar
+```
+
+This pipeline is **candidate-only**. The build script was syntax-checked but not run against the Android NDK in this session. No GitHub Actions workflow or production Gradle file was changed.
+
+## Latest host validation
+
+- **26 tests passed**: 9 AAR inspector, 12 AAR packager, 5 Android cross-file tests.
+- `bash -n` passed for both candidate shell scripts.
+- The candidate packaging script completed end-to-end using the real external Mesa CI shared libraries staged into four test tarballs with locally generated build-info manifests. It validated the ABI-specific library matrix and generated a structurally valid reference AAR.
+- Reference AAR with full provenance: 24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`.
+- The test tarballs were assembled for packaging validation; they are **not outputs of the new VOID candidate build script**.
+
+
+## KGSL review refinement
+
+A second static pass refined the timestamp finding: the KGSL ALWAYSON counter with countable 0 is the intended 19.2 MHz RBBM timer, matching Turnip's KGSL implementation and Mesa's shared tick conversion. The remaining concern is that Turnip masks upper 32 bits due to older KGSL returning garbage there, while Gallium currently returns the full value. A blind 32-bit mask is not approved because absolute timestamp wraparound must be considered.
+
+The more concrete cache blockers are:
+- imported DMA-BUF mappings need a complete CPU access START/END coherency bracket; the current Freedreno BO backend interface has no matching CPU-fini callback, so a one-sided ioctl is not a safe fix;
+- Gallium KGSL allocations do not translate `FD_BO_CACHED_COHERENT` into KGSL writeback/coherency flags, unlike the explicit cache-mode handling in Turnip's KGSL allocation path.
+
+KGSL exposes both L2 cache synchronization and GPU-object sync UAPI calls, but these are not automatically substitutes for DMA-BUF CPU access bracketing. The revised review records the exact distinction and the required tests. No production code changed.
