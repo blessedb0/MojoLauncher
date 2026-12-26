@@ -12,8 +12,8 @@ The repository metadata currently reports `fork: false`. That means GitHub does 
 
 | Area | Estimated completion | Evidence / remaining work |
 |---|---:|---|
-| Product identity and UI | 82% | Both launcher layout orientations now use VOID-owned `activity_void_launcher` resources, a tighter monochrome brand lockup, centralized surface/interaction tokens, and an accessible ripple/selection sidebar. Navigation and shared preference-list presentation are maintained by VOID-owned UI classes. In-game F3 branding and remaining inherited screens/assets still require audit. |
-| Java application layer | 50% | VOID now owns the navigation controller, preference-list decorator, shared preference fragment, permission-host contract and back-button preference. Five settings fragments use the VOID base; the back action no longer uses the legacy ExtraCore event bus. Most application code and core runtime/update integrations still remain under `git.artdeell.mojo` or Mojo-hosted infrastructure. |
+| Product identity and UI | 85% | Both launcher layout orientations use VOID-owned `activity_void_launcher` resources, monochrome design tokens and a custom sidebar. Home and store fragments, preference screens and preference widgets now live in VOID-owned packages. `MineButton` preserves explicit per-screen backgrounds/text colors and supplies a dark VOID default. Remaining inherited assets and secondary screens still need a complete visual audit; the user confirmed F3 is normal, so it is intentionally untouched. |
+| Java application layer | 54% | VOID owns the navigation controller, preference decorator/base/host/back preference, five settings fragments, two preference widgets, home/store fragments and the home-host action contract. The home screen no longer calls the legacy ExtraCore event bus directly. Core application services, authentication, instance management and many Java integrations remain inherited under `git.artdeell.mojo`. |
 | Android package identity | 10% | Manifest uses `VoidApplication`, but namespace, application ID, provider authorities and many source packages remain legacy identifiers. |
 | Native layer | 9% | A VOID-owned EGL/Vulkan provider, loader backend and lease adapter are now wired into the GLFW Android loader through a guarded CMake integration. Host tests and pinned-source patch application pass; Android NDK/APK validation is still blocked before CMake by the Mesa artifact step. GLFW and MojoExec remain Mojo-hosted submodules, and isolated/custom loader paths still use MojoExec. |
 | Build and runtime supply chain | 6% | Java 8, CacioCavallo, CacioCavallo17, OpenAL, LTW and Mesa still come from Mojo-hosted sources or Actions artifacts; the two portrait layout-dimension artifacts have been removed and their landscape resources are now VOID-owned. |
@@ -42,6 +42,16 @@ Historical subsections below retain the estimate recorded at the time of each au
 - Moved the optional big-core CPU-affinity control used by GLFW from MojoExec into the VOID-owned `libvoidruntime.so`; the existing user preference remains unchanged. This source migration has not yet passed a full build/device test.
 - Migrated task-progress state and listener dispatch into `git.artdeell.voidlauncher.progress.VoidProgressManager`; the old `ProgressKeeper`, listener and downloader-wrapper compatibility classes were removed after migrating their final active consumer.
 - Replaced stale `MojoApplication.sExecutorService` references across 24 Java source files with the existing `VoidApplication.sExecutorService`, restoring the executor call sites to the VOID application owner.
+
+## VOID settings and launcher-surface ownership — 2026-12-26
+
+- Moved the five settings fragments into `git.artdeell.voidlauncher.ui.preferences.screens`.
+- Moved the custom seek-bar and part-file-cache preferences into `git.artdeell.voidlauncher.ui.preferences.widgets`; updated all six preference XML screens to instantiate the VOID classes.
+- Moved the home and store fragments into `git.artdeell.voidlauncher.ui.home` and `git.artdeell.voidlauncher.store.ui`, updating the activity, layouts, local-login and profile-selection callers.
+- Added `VoidHomeHost`; the home fragment now delegates launch and account-refresh actions to its host rather than calling `ExtraCore` itself. The activity retains the compatibility adapter while the broader event bus migration remains future work.
+- Updated `MineButton` to preserve explicitly declared per-screen VOID backgrounds and text colors, using a dark monochrome default only when no screen-specific treatment exists.
+- `VoidMiscPreferences` now uses the VOID permission-host contract instead of depending directly on `LauncherActivity`.
+- Validation: GitHub Actions run 51901797249 passed ` :app_void:testFullDebugUnitTest` on commit `c15de4d4be9a2cc6c4bd39ae4afa89dbb556e93f`. This is Java unit-test/compile validation only; no integrated APK build, NDK build, physical-device test or release was performed.
 
 ## VOID provider and signed-runtime security integration — 2026-12-26
 

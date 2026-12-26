@@ -2,6 +2,20 @@
 
 > Atualizar ao final de cada lote relevante. Conferir os dados diretamente no GitHub antes de continuar.
 
+## Continuação confirmada — 2026-12-26
+
+- HEAD atual na branch `void-launcher`: `c15de4d4be9a2cc6c4bd39ae4afa89dbb556e93f`.
+- Lote de configurações validado pelo workflow `VOID Java Unit Tests`: run [51901797249](https://github.com/blessedb0/VoidLauncher/actions/runs/51901797249), conclusão **success**.
+- Migrados para namespaces VOID: cinco fragments de configurações, dois widgets de preferências, fragment principal/home e fragment de loja.
+- Atualizados os XMLs de preferências, layouts da activity, `LauncherActivity`, `ProfileTypeSelectFragment` e `LocalLoginFragment` para os novos tipos.
+- `VoidHomeHost` agora separa o fragment principal do event bus legado para iniciar o jogo e atualizar a lista de contas; a activity faz a ponte de compatibilidade.
+- `MineButton` preserva backgrounds e cores de texto definidos em cada tela e usa um estilo escuro VOID quando não há estilo explícito.
+- O usuário confirmou que o F3 está normal: não alterar esse overlay nem contabilizá-lo como pendência.
+- Não houve build integrada de APK/NDK, teste físico ou release neste lote. O workflow validou os testes Java.
+- Próxima prioridade: continuar migrações Java por subsistemas, substituindo dependências herdadas por contratos VOID em vez de apenas renomear pacotes; completar a auditoria visual das telas secundárias. Preservar as sessões ativas de Mesa e não editar seus arquivos.
+
+> Atualizar ao final de cada lote relevante. Conferir os dados diretamente no GitHub antes de continuar.
+
 ## Estado de referência registrado
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
