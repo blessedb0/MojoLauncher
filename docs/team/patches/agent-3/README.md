@@ -42,7 +42,7 @@ After the full series, inspect the complete diff and verify that no unrelated lo
 - No MojoExec source, JNI binding, patch, or submodule pin is modified by this series.
 - Existing MojoExec-dependent EGL/Vulkan handle acquisition remains in the extracted code. This is deliberate: Agent 2's report confirms that isolated linker namespaces and custom Vulkan loading remain active requirements. Do not delete or replace those calls until a shared provider contract and validated implementation exist.
 - No VOID top-level CMake, Gradle, Android manifest, or submodule integration file is changed here. The `CMakeLists.txt` and `src/CMakeLists.txt` diffs are files inside the GLFW upstream repository itself.
-- GLFW/Google and individual contributor notices are retained exactly as present in the audited fork delta. A separate provenance/license review is still required before integration.
+- GLFW/Google and individual contributor notices are retained. The file-level source/license review is recorded in THIRD-PARTY-PROVENANCE.md; remaining checks are Java redistribution rights confirmation and pinning the exact historical AOSP system/window.h revision.
 
 ## Structural checks completed
 
