@@ -26,7 +26,7 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.modding.modpacks.ModItemAdapter;
+import git.artdeell.voidlauncher.store.ui.ModItemAdapter;
 import git.artdeell.voidlauncher.store.VoidStoreApi;
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
 import git.artdeell.mojo.modding.modpacks.models.SearchFilters;
