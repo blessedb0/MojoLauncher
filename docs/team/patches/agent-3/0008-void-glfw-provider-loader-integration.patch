@@ -167,7 +167,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  //////////////////////////////////////////////////////////////////////////
  //////                       GLFW platform API                      //////
  //////////////////////////////////////////////////////////////////////////
-@@ -125,37 +229,88 @@ extern GLFWbool android_init_window(void);
+@@ -125,38 +229,89 @@ extern GLFWbool android_init_window(void);
  extern void android_destroy_window(void);
  extern void android_notify_init();
  
@@ -246,25 +246,25 @@ diff --git a/src/android_init.c b/src/android_init.c
  int _glfwInitAndroid(void)
  {
 -
-    _glfwPollMonitorsAndroid();
-    android_notify_init();
-    if (!initializeVoidGraphicsLoader())
-        return GLFW_FALSE;
-    if (!android_init_window()) {
-        terminateVoidGraphicsLoader();
-        return GLFW_FALSE;
-    }
-    return GLFW_TRUE;
+     _glfwPollMonitorsAndroid();
+     android_notify_init();
+     if (!initializeVoidGraphicsLoader())
+         return GLFW_FALSE;
+     if (!android_init_window()) {
+         terminateVoidGraphicsLoader();
+         return GLFW_FALSE;
+     }
+     return GLFW_TRUE;
  }
  
  void _glfwTerminateAndroid(void)
  {
-    android_destroy_window();
-    free(_glfw.null.clipboardString);
-    _glfwTerminateOSMesa();
-    _glfwTerminateEGL();
-    terminateVoidGraphicsLoader();
-}
+     android_destroy_window();
+     free(_glfw.null.clipboardString);
+     _glfwTerminateOSMesa();
+     _glfwTerminateEGL();
+     terminateVoidGraphicsLoader();
+ }
 diff --git a/src/egl_context.c b/src/egl_context.c
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
