@@ -34,7 +34,7 @@ if [[ "$(tr -d '\r\n' < "$MESA_SOURCE_DIR/VERSION")" != "$MESA_VERSION" ]]; then
 fi
 grep -q 'droid_open_device_kgsl' "$MESA_SOURCE_DIR/src/egl/drivers/dri2/platform_android.c"
 grep -q 'KGSL_GPUOBJ_SYNC' "$MESA_SOURCE_DIR/src/freedreno/vulkan/msm_kgsl.h"
-grep -q 'fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5' "$MESA_SOURCE_DIR/subprojects/libdrm.wrap"
+grep -q 'source_hash = fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5' "$MESA_SOURCE_DIR/subprojects/libdrm.wrap"
 
 if [[ "$(meson --version)" != "1.10.2" ]]; then
   echo "Meson 1.10.2 required; found $(meson --version)" >&2; exit 2
@@ -57,14 +57,13 @@ else
   VULKAN_DRIVERS="[]"
 fi
 
-ABI_WORK="$WORK_ROOT/$ANDROID_ABI"
+mkdir -p "$WORK_ROOT" "$OUTPUT_DIR"
+ABI_WORK="$(mktemp -d "$WORK_ROOT/$ANDROID_ABI.XXXXXX")"
 DRM_BUILD="$ABI_WORK/libdrm-build"
 DRM_INSTALL="$ABI_WORK/libdrm-install"
 MESA_BUILD="$ABI_WORK/mesa-build"
 MESA_INSTALL="$ABI_WORK/mesa-install"
 CROSS_FILE="$ABI_WORK/android.ini"
-rm -rf "$ABI_WORK"
-mkdir -p "$ABI_WORK" "$OUTPUT_DIR"
 
 python3 "$TOOLS_DIR/android_cross.py" --abi "$ANDROID_ABI" --ndk "$NDK_HOME" --api "$ANDROID_API" --output "$CROSS_FILE"
 
@@ -137,6 +136,7 @@ info = {
     "mesa_version": "26.3.2", "android_abi": abi,
     "ndk_version": "29.0.14206865", "android_api": 29,
     "meson_version": "1.10.2", "ninja_version": "1.13.0",
+    "python_version": sys.version.split()[0],
     "libdrm_version": "2.4.133",
     "libdrm_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5",
     "meson_options": options
