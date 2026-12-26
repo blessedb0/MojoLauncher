@@ -167,7 +167,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 +                const double void_fps_value =
 +                    (double) void_fps_frames * 1000000000.0 /
 +                    (double) void_fps_elapsed_ns;
-+                fprintf(stderr, "[VOID FPS] %.1f EGL swaps/s\\n", void_fps_value);
++                fprintf(stderr, "[VOID FPS] %.1f EGL swaps/s\n", void_fps_value);
 +                void_fps_frames = 0;
 +                void_fps_window_start = void_fps_now;
 +            }
@@ -198,7 +198,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 +        /* Prefer the explicitly selected VOID app-namespace GLES client. */
 +        window->context.egl.client = void_runtime_acquire_gles_client_handle();
 +        if (window->context.egl.client)
-+            fprintf(stderr, "acquired GLES client handle through VOID runtime: %p\\n",
++            fprintf(stderr, "acquired GLES client handle through VOID runtime: %p\n",
 +                    window->context.egl.client);
 +#endif
 +
@@ -231,7 +231,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 -        // It might appear as a real client library
 -        if(!window->context.egl.client){
              window->context.egl.client = mojoexec_acq_egl_handle();
-+            fprintf(stderr, "acquired isolated GLES client handle through MojoExec: %p\\n",
++            fprintf(stderr, "acquired isolated GLES client handle through MojoExec: %p\n",
 +                    window->context.egl.client);
 -            fprintf(stderr, "acquired client handle through mojoexec : %p\n", window->context.egl.client);
          }
