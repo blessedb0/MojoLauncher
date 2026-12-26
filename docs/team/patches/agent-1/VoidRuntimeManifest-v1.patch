@@ -276,3 +276,94 @@ index 0000000..ec6807e
 +        private int position;
 +        private int nodeCount;
 +
++        JsonParser(String input) { this.input = input; }
++
++        Object parseDocument() {
++            skipWhitespace();
++            Object value = parseValue(0);
++            skipWhitespace();
++            if (position != input.length()) throw error("Trailing content after JSON value");
++            return value;
++        }
++
++        private Object parseValue(int depth) {
++            if (depth > MAX_JSON_DEPTH) throw error("JSON nesting is too deep");
++            if (++nodeCount > MAX_JSON_NODES) throw error("JSON contains too many values");
++            skipWhitespace();
++            if (position >= input.length()) throw error("Unexpected end of JSON input");
++
++            char current = input.charAt(position);
++            if (current == '{') return parseObject(depth + 1);
++            if (current == '[') return parseArray(depth + 1);
++            if (current == '"') return parseString();
++            if (current == 't') return parseLiteral("true", Boolean.TRUE);
++            if (current == 'f') return parseLiteral("false", Boolean.FALSE);
++            if (current == 'n') return parseLiteral("null", null);
++            if (current == '-' || (current >= '0' && current <= '9')) return parseNumber();
++            throw error("Unexpected character in JSON input");
++        }
++
++        private Map<String, Object> parseObject(int depth) {
++            expect('{');
++            skipWhitespace();
++            Map<String, Object> values = new LinkedHashMap<String, Object>();
++            if (consume('}')) return values;
++
++            while (true) {
++                skipWhitespace();
++                if (position >= input.length() || input.charAt(position) != '"') {
++                    throw error("JSON object key must be a string");
++                }
++                String key = parseString();
++                if (values.containsKey(key)) throw error("Duplicate JSON object key: " + key);
++                skipWhitespace();
++                expect(':');
++                Object value = parseValue(depth);
++                values.put(key, value);
++                skipWhitespace();
++                if (consume('}')) return values;
++                expect(',');
++            }
++        }
++
++        private List<Object> parseArray(int depth) {
++            expect('[');
++            skipWhitespace();
++            List<Object> values = new ArrayList<Object>();
++            if (consume(']')) return values;
++            while (true) {
++                values.add(parseValue(depth));
++                skipWhitespace();
++                if (consume(']')) return values;
++                expect(',');
++            }
++        }
++
++        private String parseString() {
++            expect('"');
++            StringBuilder value = new StringBuilder();
++            while (position < input.length()) {
++                char current = input.charAt(position++);
++                if (current == '"') {
++                    validateSurrogates(value);
++                    return value.toString();
++                }
++                if (current < 0x20) throw error("Unescaped control character in JSON string");
++                if (current == '\\') {
++                    if (position >= input.length()) throw error("Incomplete JSON escape sequence");
++                    char escaped = input.charAt(position++);
++                    switch (escaped) {
++                        case '"': value.append('"'); break;
++                        case '\\': value.append('\\'); break;
++                        case '/': value.append('/'); break;
++                        case 'b': value.append('\b'); break;
++                        case 'f': value.append('\f'); break;
++                        case 'n': value.append('\n'); break;
++                        case 'r': value.append('\r'); break;
++                        case 't': value.append('\t'); break;
++                        case 'u': value.append(readUnicodeEscape()); break;
++                        default: throw error("Invalid JSON escape sequence");
++                    }
++                } else {
++                    value.append(current);
++                }
