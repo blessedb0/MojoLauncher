@@ -28,10 +28,14 @@ if marker not in source:
     path.write_text(source)
 PY
 
+echo "Checking existing VOID GLES client patch"
 git -C "$GLFW" apply --check "$PATCHES/glfw-void-gles-client-loader.patch"
+echo "Applying existing VOID GLES client patch"
 git -C "$GLFW" apply "$PATCHES/glfw-void-gles-client-loader.patch"
 
+echo "Checking VOID provider patch"
 git -C "$GLFW" apply --check "$PATCHES/glfw-void-provider-loader.patch"
+echo "Applying VOID provider patch"
 git -C "$GLFW" apply "$PATCHES/glfw-void-provider-loader.patch"
 git -C "$GLFW" diff --check
 
