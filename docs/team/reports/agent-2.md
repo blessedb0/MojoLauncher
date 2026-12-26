@@ -131,10 +131,10 @@ This boundary and the naming distinction (“Native Graphics Runtime Provider”
 
 Host test without sanitizers:
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -pedantic \\
-  -Iapp_void/src/main/jni/voidruntime \\
-  app_void/src/main/jni/voidruntime/void_runtime_provider.c \\
-  app_void/src/test/native/void_runtime_provider_test.c \\
+cc -std=c11 -Wall -Wextra -Werror -pedantic \
+  -Iapp_void/src/main/jni/voidruntime \
+  app_void/src/main/jni/voidruntime/void_runtime_provider.c \
+  app_void/src/test/native/void_runtime_provider_test.c \
   -o /tmp/void_runtime_provider_test
 /tmp/void_runtime_provider_test
 ```
@@ -142,11 +142,11 @@ Result: `void_runtime_provider_test: all tests passed`.
 
 Host test with AddressSanitizer and UndefinedBehaviorSanitizer:
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -pedantic \\
-  -fsanitize=address,undefined -g \\
-  -Iapp_void/src/main/jni/voidruntime \\
-  app_void/src/main/jni/voidruntime/void_runtime_provider.c \\
-  app_void/src/test/native/void_runtime_provider_test.c \\
+cc -std=c11 -Wall -Wextra -Werror -pedantic \
+  -fsanitize=address,undefined -g \
+  -Iapp_void/src/main/jni/voidruntime \
+  app_void/src/main/jni/voidruntime/void_runtime_provider.c \
+  app_void/src/test/native/void_runtime_provider_test.c \
   -o /tmp/void_runtime_provider_test
 /tmp/void_runtime_provider_test
 ```
