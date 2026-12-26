@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.voidlauncher.ui.VoidPreferenceListDecorator;
 
 /** Shared VOID presentation and behavior for all preference screens. */
 public class LauncherPreferenceFragment extends PreferenceFragmentCompat implements SharedPreferences.OnSharedPreferenceChangeListener {
@@ -26,24 +26,9 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         super.onViewCreated(view, savedInstanceState);
         view.setBackgroundColor(getResources().getColor(R.color.background_app));
         RecyclerView list = getListView();
-        int horizontal = dp(16);
-        list.setBackgroundColor(getResources().getColor(R.color.background_app));
-        list.setClipToPadding(false);
-        list.setPadding(horizontal, dp(10), horizontal, dp(18));
-        list.setVerticalScrollBarEnabled(false);
-        list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
-            @Override public void onChildViewAttachedToWindow(@NonNull View child) {
-                child.setBackgroundResource(R.drawable.void_menu_card);
-                child.setPadding(dp(12), child.getPaddingTop(), dp(12), child.getPaddingBottom());
-                ViewGroup.LayoutParams raw = child.getLayoutParams();
-                if (raw instanceof ViewGroup.MarginLayoutParams) {
-                    ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) raw;
-                    margins.setMargins(0, dp(3), 0, dp(3));
-                    child.setLayoutParams(margins);
-                }
-            }
-            @Override public void onChildViewDetachedFromWindow(@NonNull View child) { }
-        });
+        VoidPreferenceListDecorator.apply(list,
+                getResources().getColor(R.color.background_app),
+                R.drawable.void_menu_card);
     }
 
     private int dp(float value) {

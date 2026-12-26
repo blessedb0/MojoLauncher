@@ -10,10 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.system.Os;
 import android.view.View;
-import android.view.ViewGroup;
-import android.graphics.Typeface;
 import android.widget.ImageButton;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -45,6 +42,7 @@ import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
 import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
+import git.artdeell.voidlauncher.ui.VoidNavigationController;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.tasks.AsyncVersionList;
@@ -56,6 +54,7 @@ public class LauncherActivity extends BaseActivity {
 
     private FragmentContainerView mFragmentView;
     private ImageButton mSettingsButton;
+    private VoidNavigationController mVoidNavigationController;
     private ProgressLayout mProgressLayout;
     private ProgressServiceKeeper mProgressServiceKeeper;
     private NotificationManager mNotificationManager;
@@ -165,7 +164,7 @@ public class LauncherActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_mojo_ui);
+        setContentView(R.layout.activity_void_launcher);
         MoJsonDownloader.prepareSubstitutionMap(getAssets());
 
         try {
@@ -344,57 +343,41 @@ public class LauncherActivity extends BaseActivity {
      * The selected state must never be hard-coded to Home while the Store is open.
      */
     private void updateVoidNavigationSelection(@NonNull Fragment fragment) {
-        selectVoidNavigationItem(R.id.void_nav_home, fragment instanceof MainMenuFragment);
-        selectVoidNavigationItem(R.id.void_nav_store, fragment instanceof git.artdeell.mojo.fragments.SearchModFragment);
-        selectVoidNavigationItem(R.id.void_nav_instances, false);
-        selectVoidNavigationItem(R.id.void_nav_controls, false);
-        selectVoidNavigationItem(R.id.void_nav_settings, fragment instanceof LauncherPreferenceFragment);
+        if (mVoidNavigationController == null) return;
+        int selectedItem = fragment instanceof MainMenuFragment ? R.id.void_nav_home
+                : fragment instanceof git.artdeell.mojo.fragments.SearchModFragment ? R.id.void_nav_store
+                : fragment instanceof LauncherPreferenceFragment ? R.id.void_nav_settings
+                : View.NO_ID;
+        mVoidNavigationController.select(selectedItem);
     }
 
-    private void selectVoidNavigationItem(int viewId, boolean selected) {
-        View item = findViewById(viewId);
-        if (item == null) return;
-        item.setSelected(selected);
-        item.setBackgroundResource(selected ? R.drawable.void_nav_selected : android.R.color.transparent);
-        if (item instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) item;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child instanceof TextView) {
-                    TextView label = (TextView) child;
-                    label.setTextColor(selected ? android.graphics.Color.WHITE : 0xFFBDBDBD);
-                    label.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+    /** Bind the VOID-owned navigation controller to the existing launcher actions. */
+    private void bindVoidNavigation() {
+        mVoidNavigationController = new VoidNavigationController(findViewById(android.R.id.content));
+        mVoidNavigationController.bind(new VoidNavigationController.Actions() {
+            @Override public void onHome() {
+                Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+                if (!(current instanceof MainMenuFragment)) mSettingsButton.performClick();
+            }
+            @Override public void onInstances() {
+                Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
+                if (current instanceof MainMenuFragment) {
+                    ((MainMenuFragment) current).openInstanceManager();
+                } else {
+                    Toast.makeText(LauncherActivity.this, R.string.void_return_home_for_instances, Toast.LENGTH_SHORT).show();
                 }
             }
-        }
-    }
-
-    /** Stuff all the view boilerplate here */
-    private void bindVoidNavigation() {
-        View home = findViewById(R.id.void_nav_home);
-        View instances = findViewById(R.id.void_nav_instances);
-        View store = findViewById(R.id.void_nav_store);
-        View controls = findViewById(R.id.void_nav_controls);
-        View settings = findViewById(R.id.void_nav_settings);
-
-        if (home != null) home.setOnClickListener(v -> {
-            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-            if (!(current instanceof MainMenuFragment)) mSettingsButton.performClick();
-        });
-        if (instances != null) instances.setOnClickListener(v -> {
-            Fragment current = getSupportFragmentManager().findFragmentById(mFragmentView.getId());
-            if (current instanceof MainMenuFragment) {
-                ((MainMenuFragment) current).openInstanceManager();
-            } else {
-                Toast.makeText(this, R.string.void_return_home_for_instances, Toast.LENGTH_SHORT).show();
+            @Override public void onStore() {
+                Tools.swapFragment(LauncherActivity.this, git.artdeell.mojo.fragments.SearchModFragment.class,
+                        git.artdeell.mojo.fragments.SearchModFragment.TAG, null);
+            }
+            @Override public void onControls() {
+                startActivity(new Intent(LauncherActivity.this, CustomControlsActivity.class));
+            }
+            @Override public void onSettings() {
+                mSettingsButton.performClick();
             }
         });
-        if (store != null) store.setOnClickListener(v ->
-                Tools.swapFragment(this, git.artdeell.mojo.fragments.SearchModFragment.class,
-                        git.artdeell.mojo.fragments.SearchModFragment.TAG, null));
-        if (controls != null) controls.setOnClickListener(v ->
-                startActivity(new Intent(this, CustomControlsActivity.class)));
-        if (settings != null) settings.setOnClickListener(v -> mSettingsButton.performClick());
     }
 
     private void bindViews(){

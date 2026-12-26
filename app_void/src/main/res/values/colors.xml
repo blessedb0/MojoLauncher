@@ -15,4 +15,15 @@
     <color name="primary_text">#FFFFFF</color>
     <color name="secondary_text">#A5A5A5</color>
     <color name="void_icon_background">#080808</color>
+
+    <!-- VOID monochrome design tokens shared by launcher, dialogs and preferences. -->
+    <color name="void_surface">#080808</color>
+    <color name="void_surface_card">#111111</color>
+    <color name="void_surface_raised">#171717</color>
+    <color name="void_surface_selected">#242424</color>
+    <color name="void_outline">#303030</color>
+    <color name="void_outline_strong">#454545</color>
+    <color name="void_text_muted">#A5A5A5</color>
+    <color name="void_ripple">#26FFFFFF</color>
+
 </resources>
