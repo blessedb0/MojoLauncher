@@ -1,5 +1,7 @@
 package git.artdeell.voidlauncher.store;
 
+import android.content.Context;
+
 import git.artdeell.mojo.modding.modpacks.api.ModpackApi;
 import git.artdeell.mojo.modding.modpacks.api.ModrinthApi;
 import git.artdeell.mojo.modding.modpacks.api.modloader.LoaderInstaller;
@@ -34,6 +36,11 @@ public final class VoidStoreApi implements ModpackApi {
     @Override
     public ModDetail getModDetails(ModItem item) {
         return catalog.getModDetails(item);
+    }
+
+    @Override
+    public void handleModpackInstallation(Context context, ModDetail detail, int selectedVersion) {
+        catalog.handleModpackInstallation(context, detail, selectedVersion);
     }
 
     @Override
