@@ -136,3 +136,42 @@ The candidate intentionally contains no signature, algorithm, key identifier, ce
 - Run the new test class and Java compilation where the available environment permits; separately report whether the real Gradle unit-test task can run. No updater, downloader, signature verifier, certificate, URL, feed, installed-runtime marker, or archive-install behavior is to be modified.
 
 Source edits begin only after this recorded path/purpose/dependency/validation plan.
+
+
+## Parser implementation batch completed — review patch published (2026-12-26)
+
+- Status: parser-only implementation prepared and published for coordinator review. Not integrated into application code; no source commit was made to void-launcher.
+- Source branch HEAD rechecked at completion: 3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1 (unchanged during this batch).
+- Coordination branch HEAD before this report update: 99d33382fb46aa2f1a84525cce2218c60b6ebc79.
+- Review patch: docs/team/patches/agent-1/VoidRuntimeManifest-v1.patch (31,462 characters; local SHA-256 000c205922b0d409070490843bc1fcc91d9c238b5987d596aa7dd8af65b8c447).
+- Patch notes/schema proposal: docs/team/patches/agent-1/README.md.
+
+### Proposed files and implementation
+
+- New proposed file: app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java.
+- New proposed test: app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java.
+- The parser is standard-library-only and Java 8 source-compatible. It parses strict UTF-8/JSON with limits (64 KiB document, bounded nesting/value count/string length), rejects duplicate keys (including keys made equal by JSON escape decoding), unknown/missing fields, malformed JSON, unsupported schema versions, Java majors outside 17/21/25, architecture labels outside arm64/arm/x86_64/x86, invalid or duplicate archives, filenames with path/URL-like forms, non-positive/non-integral/overflowing sizes or sequences, and malformed SHA-256 strings.
+- It requires exactly universal.tar.xz plus bin-<architecture>.tar.xz, makes parsed metadata immutable, normalizes valid SHA-256 values to lowercase, and provides matchesArtifact(...) for comparing metadata against caller-observed byte count and a caller-computed digest.
+- The manifest schema is explicitly a CANDIDATE v1, not an approved production protocol. No signature field, algorithm, key ID, certificate, URL or trust policy was guessed. Parser success does not mean manifest authenticity. releaseSequence is checked only as a positive signed 64-bit integer; no monotonic sequence, anti-replay or downgrade policy is implemented.
+- No updater/coordinator/download integration, RSA verification changes, cert.pem changes, feed/URL changes, runtime marker changes, archive installation changes, Gradle changes or Java 8 packaging changes were made. Java 8 remains separate.
+
+### Tests and validation actually run
+
+- JDK: javac 21.0.12.1 / OpenJDK 21.0.12.1.
+- Compiled the new production class and test class with javac --release 8 -Xlint:all. Compilation succeeded; javac emitted only the toolchain's obsolete source/target 8 option warnings.
+- Executed all 15 test methods using a temporary minimal JUnit-4-compatible annotation/assertion harness because a Gradle executable and local JUnit jar were unavailable: 15 passed, 0 failed. The temporary harness was not included in the patch; this was not a run of the project's JUnit/Gradle task.
+- Ran git apply --check and git apply in a clean empty local Git worktree: both passed.
+- Not run: Gradle unit-test task, Android/NDK/CMake build, APK assembly, GitHub Actions CI, live runtime download, actual archive hash calculation against downloaded bytes, RSA verification, install/rollback, or device test.
+
+### Risks and next action
+
+- Coordinator must approve/revise the candidate schema and confirm supported Java majors/architectures before production use.
+- A separate decision is still required for manifest authentication, signing algorithm, key custody/rotation, signature representation, trusted release-sequence persistence, and replay/downgrade protection. The existing Mojo RSA trust and current feed remain untouched.
+- Compatibility with installed runtimes is preserved by isolation: no existing flow or stored marker was changed; no production consumer reads this new parser yet.
+- Next action: coordinator reviews the candidate schema and security boundaries, then issues a separate integration approval. Do not wire this parser into VoidRuntimeUpdateCoordinator until those decisions are explicit.
+
+### Change state
+
+- The review patch and README are committed only to docs/team/patches/agent-1/ on void-team-coordination.
+- The two Java files exist as additions inside the patch only; they are not present in void-launcher.
+- No production source changes, no runtime downloads, no APK/build outputs, and no release changes were made.
