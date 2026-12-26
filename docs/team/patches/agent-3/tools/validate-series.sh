@@ -20,7 +20,7 @@ WORKTREE="$WORK_ROOT/glfw"
 cleanup() { rm -rf "$WORK_ROOT"; }
 trap cleanup EXIT
 
-for script in "$SCRIPT_DIR/validate-series.sh" "$SCRIPT_DIR/build-android-fixture.sh" "$SCRIPT_DIR/test_android_input_queue.sh"; do
+for script in "$SCRIPT_DIR/validate-series.sh" "$SCRIPT_DIR/build-android-fixture.sh" "$SCRIPT_DIR/test_android_input_queue.sh" "$SCRIPT_DIR/test-host-cmake-fixture.sh"; do
   bash -n "$script"
 done
 python3 -m py_compile "$SCRIPT_DIR/verify_patch_series.py" "$SCRIPT_DIR/verify_android_sources.py"
@@ -61,6 +61,7 @@ done
 
 python3 "$SCRIPT_DIR/verify_android_sources.py" "$WORKTREE"
 GLFW_SOURCE_DIR="$WORKTREE" bash "$SCRIPT_DIR/test_android_input_queue.sh"
+GLFW_SOURCE_DIR="$WORKTREE" CC=clang bash "$SCRIPT_DIR/test-host-cmake-fixture.sh"
 git -C "$WORKTREE" diff --check
 echo "Applied source summary:"
 git -C "$WORKTREE" diff --stat
