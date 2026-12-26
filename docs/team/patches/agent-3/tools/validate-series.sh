@@ -81,7 +81,7 @@ if [[ -n "$NDK" && -f "$NDK/build/cmake/android.toolchain.cmake" ]]; then
     git -C "$WORKTREE" apply "$PATCH_DIR/$patch"
   done
   GLFW_SOURCE_DIR="$WORKTREE" ANDROID_NDK_HOME="$NDK" \
-    "$SCRIPT_DIR/build-android-fixture.sh"
+    bash "$SCRIPT_DIR/build-android-fixture.sh"
 else
   echo "NDK_BUILD_SKIPPED: ANDROID_NDK_HOME/ANDROID_NDK_ROOT is unavailable."
 fi
