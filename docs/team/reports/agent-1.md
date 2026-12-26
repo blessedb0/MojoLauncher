@@ -109,3 +109,30 @@ Request coordinator approval for the isolated manifest/parser/test slice and for
 - Coordination report updated on `void-team-coordination`.
 - No source-code files changed.
 - No source commit created and no changes pushed to `void-launcher`.
+
+
+## START authorization — isolated manifest parser batch (2026-12-26)
+
+The project owner issued START for a parser-only implementation. The current void-launcher HEAD was rechecked as 3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1; the current coordination HEAD before this report update was 98f32b19e9a97e076537c59d8b8fd7169738e53a. The three-agent gate in the board is still recorded as closed, but this explicit owner instruction authorizes only this isolated Agent 1 slice; it does not authorize integration or changes to the updater.
+
+### Exact authorized source paths and purpose
+
+- app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java — new dependency-free Java 8-compatible parser/model; metadata validation only.
+- app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java — new JUnit 4 tests for valid manifests and rejection cases.
+
+The patch and review notes will be delivered under docs/team/patches/agent-1/ on void-team-coordination. No source code will be committed to void-launcher.
+
+### Candidate metadata schema (not yet approved as a production protocol)
+
+The parser implementation uses a clearly marked candidate schema v1 containing exactly: schemaVersion (integer 1), javaMajor (17, 21 or 25), releaseSequence (positive integer), architecture (arm64, arm, x86_64 or x86), and artifacts (exactly two entries: universal.tar.xz and bin-<architecture>.tar.xz, each with fileName, positive sizeBytes and a 64-hex-character sha256). These values are grounded in the currently managed Java 17/21/25 feed and the existing four architecture labels.
+
+The candidate intentionally contains no signature, algorithm, key identifier, certificate, URL, or trust-policy field. The parser does not authenticate the manifest, verify archive bytes, compare a sequence with stored trusted state, or claim anti-replay protection. Those decisions remain outside this parser and require coordinator protocol approval. Java 8 remains a separately packaged runtime and is not silently folded into this schema.
+
+### Dependencies and validation plan
+
+- Production parser: Java standard library only; compatible with the module's Java 8 source/target.
+- Tests: existing JUnit 4.13.2 test dependency; no Gradle/dependency/build-file edits.
+- Validate strict JSON syntax, duplicate keys at all object levels, exact schema fields/types, supported Java majors/architectures, positive integral sequence/size, exact required artifact pair, safe literal filenames, SHA-256 format, bounds, and metadata-vs-observed size/hash comparison.
+- Run the new test class and Java compilation where the available environment permits; separately report whether the real Gradle unit-test task can run. No updater, downloader, signature verifier, certificate, URL, feed, installed-runtime marker, or archive-install behavior is to be modified.
+
+Source edits begin only after this recorded path/purpose/dependency/validation plan.
