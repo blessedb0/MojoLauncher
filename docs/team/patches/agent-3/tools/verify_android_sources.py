@@ -57,6 +57,7 @@ REQUIRED = {
     ),
     "src/android_input_queue.c": (
         "reserve_event_storage",
+        "INPUT_QUEUE_MAX_CAPACITY",
         "pthread_mutex_lock",
         "pthread_cond_signal",
         "pthread_cond_timedwait",
@@ -178,6 +179,8 @@ def verify_queue_semantics(source: Path) -> list[str]:
         raise ValueError("input queue still contains the fixed/atomic buffer implementation")
     if "SIZE_MAX / sizeof(input_event_t)" not in queue_c or "malloc(new_capacity * sizeof(*events))" not in queue_c:
         raise ValueError("input queue growth is missing allocation-overflow protection")
+    if "INPUT_QUEUE_MAX_CAPACITY" not in queue_h or "if (top->capacity >= INPUT_QUEUE_MAX_CAPACITY)" not in queue_c:
+        raise ValueError("input queue is missing its hard capacity limit")
     cursor_update = _function_body((source / "src/android_window.c").read_text(encoding="utf-8"), "push_flag_events")
     if "atomic_exchange(&update_flags, 0)" not in cursor_update:
         raise ValueError("push_flag_events: update flags must be consumed atomically to avoid lost notifications")
@@ -190,7 +193,7 @@ def verify_queue_semantics(source: Path) -> list[str]:
     return [
         "input queue producer, wait and wake predicates are mutex-coordinated",
         "Android cursor coordinates are mutex-protected and update flags are atomically consumed",
-        "input queue preserves callback execution outside the mutex, grows with overflow checks and discards queued payloads safely",
+        "input queue preserves callback execution outside the mutex, grows with overflow checks, enforces a hard capacity and discards queued payloads safely",
     ]
 
 
