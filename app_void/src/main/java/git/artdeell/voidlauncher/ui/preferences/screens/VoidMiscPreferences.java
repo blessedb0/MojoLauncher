@@ -16,7 +16,6 @@ import com.kdt.mcgui.ProgressLayout;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
-import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.tasks.DataMigrator;
@@ -69,9 +68,9 @@ public class VoidMiscPreferences extends VoidPreferenceFragment {
     private void setupMicrophoneRequestPreference() {
         Preference mRequestMicrophonePermissionPreference = requirePreference("microphoneAccessRequest");
         Activity activity = getActivity();
-        if(activity instanceof LauncherActivity) {
+        if(activity instanceof VoidPreferenceHost) {
             mRequestMicrophonePermissionPreference.setOnPreferenceClickListener(preference -> {
-                ((LauncherActivity) activity).askForPermission(23, Manifest.permission.RECORD_AUDIO);
+                ((VoidPreferenceHost) activity).askForPermission(23, Manifest.permission.RECORD_AUDIO);
                 return true;
             });
         } else {

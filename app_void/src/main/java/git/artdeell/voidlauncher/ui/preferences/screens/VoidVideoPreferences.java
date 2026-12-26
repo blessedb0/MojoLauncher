@@ -43,8 +43,8 @@ public class VoidVideoPreferences extends VoidPreferenceFragment {
         addPreferencesFromResource(R.xml.pref_video);
         int resolution = (int) (LauncherPreferences.PREF_SCALE_FACTOR * 100);
 
-        CustomSeekBarPreference resolutionSeekbar = requirePreference("resolutionRatio",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference resolutionSeekbar = requirePreference("resolutionRatio",
+                VoidSeekBarPreference.class);
         resolutionSeekbar.setSuffix(" %");
 
         // #724 bug fix

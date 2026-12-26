@@ -29,33 +29,33 @@ public class VoidControlPreferences extends VoidPreferenceFragment {
         //Triggers a write for some reason which resets the value
         addPreferencesFromResource(R.xml.pref_control);
 
-        CustomSeekBarPreference seek2 = requirePreference("timeLongPressTrigger",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference seek2 = requirePreference("timeLongPressTrigger",
+                VoidSeekBarPreference.class);
         seek2.setValue(longPressTrigger);
         seek2.setSuffix(" ms");
 
-        CustomSeekBarPreference seek3 = requirePreference("buttonscale",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference seek3 = requirePreference("buttonscale",
+                VoidSeekBarPreference.class);
         seek3.setValue(prefButtonSize);
         seek3.setSuffix(" %");
 
-        CustomSeekBarPreference seek4 = requirePreference("mousescale",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference seek4 = requirePreference("mousescale",
+                VoidSeekBarPreference.class);
         seek4.setValue(mouseScale);
         seek4.setSuffix(" %");
 
-        CustomSeekBarPreference seek6 = requirePreference("mousespeed",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference seek6 = requirePreference("mousespeed",
+                VoidSeekBarPreference.class);
         seek6.setValue((int)(mouseSpeed *100f));
         seek6.setSuffix(" %");
 
-        CustomSeekBarPreference deadzoneSeek = requirePreference("gamepad_deadzone_scale",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference deadzoneSeek = requirePreference("gamepad_deadzone_scale",
+                VoidSeekBarPreference.class);
         deadzoneSeek.setValue((int) (joystickDeadzone * 100f));
         deadzoneSeek.setSuffix(" %");
 
-        CustomSeekBarPreference buttonTransparency = requirePreference("buttonTransparency",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference buttonTransparency = requirePreference("buttonTransparency",
+                VoidSeekBarPreference.class);
         buttonTransparency.setValue(LauncherPreferences.PREF_BUTTON_TRANSPARENCY);
         buttonTransparency.setSuffix(" %");
 
@@ -68,13 +68,13 @@ public class VoidControlPreferences extends VoidPreferenceFragment {
                 PreferenceCategory.class);
         gyroCategory.setVisible(mGyroAvailable);
 
-        CustomSeekBarPreference gyroSensitivitySeek = requirePreference("gyroSensitivity",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference gyroSensitivitySeek = requirePreference("gyroSensitivity",
+                VoidSeekBarPreference.class);
         gyroSensitivitySeek.setValue((int) (gyroSpeed*100f));
         gyroSensitivitySeek.setSuffix(" %");
 
-        CustomSeekBarPreference gyroSampleRateSeek = requirePreference("gyroSampleRate",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference gyroSampleRateSeek = requirePreference("gyroSampleRate",
+                VoidSeekBarPreference.class);
         gyroSampleRateSeek.setValue(gyroSampleRate);
         gyroSampleRateSeek.setSuffix(" ms");
         computeVisibility();

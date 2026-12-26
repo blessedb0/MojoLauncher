@@ -30,8 +30,8 @@ public class VoidJavaPreferences extends VoidPreferenceFragment {
         // Triggers a write for some reason
         addPreferencesFromResource(R.xml.pref_java);
 
-        CustomSeekBarPreference memorySeekbar = requirePreference("allocation",
-                CustomSeekBarPreference.class);
+        VoidSeekBarPreference memorySeekbar = requirePreference("allocation",
+                VoidSeekBarPreference.class);
 
         int maxRAM;
         int deviceRam = getTotalDeviceMemory(memorySeekbar.getContext());
