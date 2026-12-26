@@ -58,3 +58,7 @@ Do not remove the existing CI download in this batch. Do not publish or package 
 ## Next engineering gate
 
 Obtain the exact current `mesa-aar` from a known-good build or provide a build artifact that can be inspected. Run the audit tool and use its output to define the reproducible VOID build recipe and deterministic AAR assembly.
+
+## Android source-build research
+
+See [`ANDROID-BUILD-RESEARCH.md`](ANDROID-BUILD-RESEARCH.md) for the official Meson/NDK build model, the Vulkan-only Turnip example, the inherited EGL/Gallium/Zink compatibility gap, and the gates required before selecting a VOID build configuration.
