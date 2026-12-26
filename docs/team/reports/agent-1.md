@@ -2,9 +2,9 @@
 
 - Agent: 1
 - Assigned workstream: Java Runtime distribution, update, verification and supply-chain independence.
-- Status: investigation batch complete; implementation design prepared, awaiting coordinator approval before source changes.
-- `void-launcher` HEAD inspected: `3ff53cec1a26c3325e7e76f07a5aba72fa89b4d1`.
-- `void-team-coordination` HEAD inspected: `fd7c29de6e4b642829598633bdd68ee19b24937a`.
+- Status: Round 2 continuation patch series published for review; detached authentication and anti-rollback logic are implemented as isolated source patches, not integrated.
+- `void-launcher` HEAD inspected for Round 2 continuation: `e843656a37013b0ec4d011f7cd6658747a1db025` (parser/authenticator/sequence classes remain absent from the branch).
+- `void-team-coordination` HEAD before the final report update: `a051ee31190a9b76e8c67a213dfd77644230eadc`.
 - Paths claimed for the next isolated source slice (not edited in this batch):
   - `app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifest.java` (proposed new class)
   - `app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestTest.java` (proposed new test)
@@ -175,3 +175,114 @@ Source edits begin only after this recorded path/purpose/dependency/validation p
 - The review patch and README are committed only to docs/team/patches/agent-1/ on void-team-coordination.
 - The two Java files exist as additions inside the patch only; they are not present in void-launcher.
 - No production source changes, no runtime downloads, no APK/build outputs, and no release changes were made.
+
+
+---
+
+## Round 2 continuation — detached manifest authentication and release sequence
+
+### Status and reviewed bases
+
+- Status: **implementation patches published for coordinator review; not integrated into void-launcher.**
+- Current source HEAD reviewed: e843656a37013b0ec4d011f7cd6658747a1db025.
+- Coordination HEAD before this report update: a051ee31190a9b76e8c67a213dfd77644230eadc.
+- Re-fetched void-launcher and confirmed VoidRuntimeManifest.java is absent. The active VoidRuntimeUpdateCoordinator, VoidRuntimeSignatureVerifier, VoidRuntimeManager, downloader and archive path policy were read again. The active updater still consumes the legacy line-oriented signature bundle and verifies archive bytes with the current cert.pem.
+- app_void/build.gradle confirms testImplementation 'junit:junit:4.13.2'.
+- Reviewed current Agent 2 and Agent 3 reports/patch notes. Their native graphics workstream is separate; no cross-agent API or source dependency is introduced.
+
+### Published files on void-team-coordination
+
+1. Retained parser patch: docs/team/patches/agent-1/VoidRuntimeManifest-v1.patch (SHA-256 recorded in the README).
+2. New implementation patch: docs/team/patches/agent-1/0002-runtime-auth-and-sequence.patch.
+   - GitHub blob SHA: df67222a8b562410539c531552294dd73aba4497.
+   - Four new source/test files, 577 added lines:
+     - app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestAuthenticator.java
+     - app_void/src/main/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicy.java
+     - app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeManifestSecurityTest.java
+     - app_void/src/test/java/git/artdeell/voidlauncher/runtime/VoidRuntimeReleaseSequencePolicyTest.java
+3. Updated docs/team/patches/agent-1/README.md with envelope format, trust semantics, sequence semantics, migration proposal, patch order and validation caveats.
+
+No other agent path was edited. No source file was committed to void-launcher.
+
+### Signature envelope and authentication behavior
+
+Schema v1 uses the one fixed algorithm SHA256withRSA. The detached ASCII envelope is exactly four LF-separated lines, with no CR and no trailing newline:
+
+    VOID-MANIFEST-SIGNATURE-V1
+    <keyId>
+    SHA256withRSA
+    <canonical-base64-signature>
+
+The implementation:
+- verifies the exact raw manifest byte array; it does not parse/reserialize before verification;
+- limits manifest bytes to 64 KiB and envelope bytes to 2 KiB;
+- validates the key ID grammar and canonical Base64;
+- rejects unknown IDs, unsupported algorithms, malformed line counts, CR/NUL/non-ASCII, malformed or non-canonical Base64, empty/wrong-length signatures, non-RSA keys, and RSA moduli outside 2048–4096 bits;
+- resolves public keys only through the injected TrustedKeyResolver; no default key or legacy-key fallback exists;
+- parses the manifest only after successful RSA verification, then checks the expected Java major and architecture supplied by the caller;
+- clones exposed byte arrays to avoid mutation of authenticated state.
+
+No production key, private key, Mojo trust root, feed URL, or key registry was added.
+
+### Release-sequence behavior
+
+VoidRuntimeReleaseSequencePolicy keys state by Java major and architecture (java-<major>/<architecture>):
+- absent state is zero;
+- candidate values must be positive and strictly greater than current state;
+- equal and lower sequences are rejected;
+- prepare() is read-only and does not reserve/advance state;
+- commit() delegates to an injected store operation that must atomically recheck the expected old value, serialize competing operations for the runtime key, run the complete artifact verification/staging/install callback, and persist the new sequence only after that callback returns normally;
+- failed artifact verification/staging/install or failed persistence must leave the old sequence unchanged;
+- a stale concurrent decision fails before its work callback runs.
+
+The patch intentionally provides the persistence contract and tests, not an Android persistence implementation. The store contract is only as strong as its future implementation; the coordinator must review the lock/atomic-write semantics before integration.
+
+### Validation actually performed in the continuation workspace
+
+Environment:
+- OpenJDK/Javac 21.0.12.1.
+- gradle executable unavailable.
+- Android SDK/NDK environment variables/toolchain unavailable.
+- Project JUnit dependency confirmed as 4.13.2.
+
+Tests:
+- Nine release-sequence policy test methods compiled and executed against the actual policy source: 9 passed, 0 failed. Coverage includes first install, monotonic increase, duplicate/lower rejection, failed work with retry, failed persistence, stale decisions, concurrent duplicate commit, per-runtime scoping and invalid input.
+- Fourteen signature-authentication test methods compiled and executed using ephemeral RSA/EC keys: 14 passed, 0 failed. In this local run, VoidRuntimeManifest was represented by a small parser-contract test double because the original parser implementation exists only inside the separate parser patch and was not materialized into this workspace. These 14 results validate the authenticator's envelope, exact-byte signature, key-resolution, RSA restrictions and rejection paths, but do not validate the real parser or full parser/authenticator integration.
+- Combined harness output: tests: 23, passed: 23, failed: 0.
+- The harness was a temporary minimal JUnit-4-compatible runner, not the project's Gradle/JUnit task.
+- Javac command used:
+  javac --release 8 -Xlint:all -d /tmp/void-agent1/out $(find /tmp/void-agent1/src /tmp/void-agent1/test -name '*.java')
+- Runner command used:
+  java -cp /tmp/void-agent1/out Runner git.artdeell.voidlauncher.runtime.VoidRuntimeManifestSecurityTest git.artdeell.voidlauncher.runtime.VoidRuntimeReleaseSequencePolicyTest
+- Javac emitted only the standard JDK 21 warning that source/target 8 is obsolete.
+- The locally generated equivalent of patch 0002 passed git apply --check, git apply, and git diff --check in a clean empty worktree. The published GitHub patch was separately checked for all four new-file hunk counts (all exact) and zero trailing-whitespace additions.
+- This does not prove the complete two-patch series applies to the exact source tree. The original parser patch had its own earlier empty-worktree application evidence; no current Gradle task, Android build, APK, CI, live feed/archive, install transaction, persistent Android state, or device test was run.
+
+### Compatibility, rollback and integration proposal
+
+- No updater or existing runtime behavior changed. VoidRuntimeUpdateCoordinator, VoidRuntimeSignatureVerifier, cert.pem, feed URLs, archive downloader, VoidRuntimeManager, pojav_version, Java 8 packaging and existing runtime installs remain untouched.
+- The legacy filename:base64-signature bundle is not treated as a v1 envelope. Future migration must explicitly choose a feed mode; a failed VOID signature must fail closed and must not trigger automatic legacy fallback.
+- Existing legacy runtimes remain launchable because their installation and marker were not changed.
+- Before production integration, coordinator approval is required for:
+  1. VoidRuntimeUpdateCoordinator.java feed selection and calls to the authenticator/policy;
+  2. a new VoidRuntimeTrustedKeys.java backed only by project-owner-approved public keys;
+  3. a new VoidRuntimeReleaseSequenceStore.java implementing durable, serialized, atomic state persistence;
+  4. a VOID feed contract/URL for raw manifest, detached signature and archives.
+- The future coordinator path must authenticate raw metadata, verify observed archive size/SHA-256 for every required archive, and complete the existing staged install inside the sequence store's transactional callback before persisting the sequence. A crash after install but before sequence persistence may cause an idempotent reinstall; it must not allow a lower sequence to be committed after a higher one.
+- Key rotation uses explicit key IDs and a coordinator-defined overlap set. Unknown IDs fail closed; retiring a key requires a reviewed trust-set update. No production trust set has been fabricated.
+
+### Remaining validation and blockers
+
+- Run the actual project Gradle unit-test task after applying both patches in a full checkout with Gradle available.
+- Run the real parser's existing tests together with the new 14 authenticator tests; the parser/authenticator combined run remains unverified in this workspace.
+- Run complete sequential application of parser patch then patch 0002 against a clean checkout of exact source HEAD e843656a37013b0ec4d011f7cd6658747a1db025.
+- Implement and test the durable Android ReleaseStateStore only after approval of the protected updater/persistence integration boundary.
+- Obtain approved VOID public-key material and feed protocol before any production activation.
+- Android/NDK build, APK, live archive verification, installation/recovery and device compatibility remain untested.
+
+### Independence and handoff
+
+- No code was transferred to void-launcher; no application-branch commit was created.
+- Independence percentage remains unchanged because the patches are unintegrated and the production trust/persistence/feed path is not active.
+- Agent 2 has published a provider contract/test patch, but not a verified real backend or an accepted GLFW adapter. Agent 3's current report explicitly does not accept the proposed adapter ABI and has not completed clean-base application/NDK validation.
+- Next action: coordinator reviews the two-patch Java Runtime series and separately authorizes any protected updater/trust/persistence integration.
