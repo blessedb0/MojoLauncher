@@ -44,9 +44,8 @@ diff --git a/src/android_init.c b/src/android_init.c
 +        return NULL; /* Let GLFW load Android's system Vulkan loader. */
      return mojoexec_acq_vulkan_handle();
  }
-@@ -134,4 +137,6 @@
+@@ -134,3 +137,6 @@
  void* _glfwLoadEglAndroid(void) {
--
 -    return mojoexec_acq_egl_handle();
 +    void *handle = void_runtime_acquire_gles_client_handle();
 +    if (handle)
