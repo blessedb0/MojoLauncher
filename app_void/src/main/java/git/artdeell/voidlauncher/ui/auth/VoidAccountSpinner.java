@@ -113,7 +113,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
         });
     }
 
-    private void refresh(Accounts accounts) {
+    private void refresh(VoidAccountRepository.Snapshot accounts) {
         mAdapter.setNotifyOnChange(false);
         mAdapter.clear();
         mAdapter.add(null);
@@ -245,7 +245,7 @@ public class VoidAccountSpinner extends AppCompatSpinner implements LoginListene
             }
             return;
         }
-        Accounts.setCurrent(account);
+        mAccountsRepository.setCurrent(account);
         refreshAccount(account);
         dismissPopup();
     }
