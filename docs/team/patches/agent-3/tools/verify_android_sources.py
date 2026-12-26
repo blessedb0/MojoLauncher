@@ -167,7 +167,7 @@ def verify_queue_semantics(source: Path) -> list[str]:
     if dequeue.find("pthread_mutex_unlock") < 0 or dequeue.find("callback(&event)") < dequeue.rfind("pthread_mutex_unlock"):
         raise ValueError("_input_queue_dequeue: callback must execute outside the queue mutex")
     destroy = _function_body(queue_c, "_input_queue_destroy")
-    if "discard_callback(&event)" not in destroy or destroy.find("pthread_mutex_unlock") > destroy.find("discard_callback(&event)"):
+    if "discard_callback(&event)" not in destroy or destroy.rfind("pthread_mutex_unlock") > destroy.find("discard_callback(&event)"):
         raise ValueError("_input_queue_destroy: pending payload cleanup must run outside the queue mutex")
     if "events[512]" in queue_h or "_Atomic" in queue_h or "atomic_fetch_add" in queue_c:
         raise ValueError("input queue still contains the fixed/atomic buffer implementation")
