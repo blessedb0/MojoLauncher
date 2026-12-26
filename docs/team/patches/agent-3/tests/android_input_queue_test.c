@@ -121,6 +121,28 @@ static void test_fifo_and_growth(void)
     _input_queue_destroy(&queue, NULL);
 }
 
+static void test_capacity_limit_rejects_overflow(void)
+{
+    queue_top_t queue;
+    assert(_input_queue_init(&queue));
+    atomic_store(&callback_count, 0);
+
+    input_event_t event = {0};
+    for (size_t i = 0; i < INPUT_QUEUE_MAX_CAPACITY; ++i)
+    {
+        event.k.code = (int32_t) i;
+        assert(_input_queue_push(&queue, &event));
+    }
+
+    assert(queue.capacity == INPUT_QUEUE_MAX_CAPACITY);
+    assert(queue.count == INPUT_QUEUE_MAX_CAPACITY);
+    assert(!_input_queue_push(&queue, &event));
+
+    _input_queue_dequeue(&queue, collect_count);
+    assert(atomic_load(&callback_count) == (int) INPUT_QUEUE_MAX_CAPACITY);
+    _input_queue_destroy(&queue, NULL);
+}
+
 static void test_concurrent_producers_preserve_each_fifo(void)
 {
     queue_top_t queue;
@@ -213,11 +235,12 @@ static void test_preposted_wakeup_and_timed_wait(void)
 int main(void)
 {
     test_fifo_and_growth();
+    test_capacity_limit_rejects_overflow();
     test_concurrent_producers_preserve_each_fifo();
     test_push_wakes_waiter();
     test_wakeup_without_event_is_not_lost();
     test_preposted_wakeup_and_timed_wait();
     test_destroy_discards_pending_payloads();
-    puts("android_input_queue_test: 6 tests passed");
+    puts("android_input_queue_test: 7 tests passed");
     return 0;
 }
