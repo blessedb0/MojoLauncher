@@ -188,8 +188,8 @@ def verify_series(patch_dir: Path) -> list[str]:
             raise ValueError(f"{path}: differs unexpectedly from audit snapshot")
     rework_markers = {
         "src/android_window.c": ("android_discard_event", "_input_queue_push(&input_queue, ev)", "sizeof(*codepoints)"),
-        "src/android_input_queue.c": ("reserve_event_storage", "pthread_mutex_lock", "wake_pending", "discard_callback(&event)"),
-        "src/android_input_queue.h": ("size_t capacity", "bool wake_pending", "dequeue_callback_t discard_callback"),
+        "src/android_input_queue.c": ("reserve_event_storage", "INPUT_QUEUE_MAX_CAPACITY", "pthread_mutex_lock", "wake_pending", "discard_callback(&event)"),
+        "src/android_input_queue.h": ("size_t capacity", "bool wake_pending", "dequeue_callback_t discard_callback", "INPUT_QUEUE_MAX_CAPACITY"),
         "src/android_window_hook.c": ("SPDX-License-Identifier: Apache-2.0", "android_natives.h", "system/window.h"),
     }
     for path, markers in rework_markers.items():
