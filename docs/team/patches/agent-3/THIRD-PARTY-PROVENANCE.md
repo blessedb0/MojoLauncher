@@ -36,4 +36,4 @@
 
 ## Scope of review
 
-This review identifies the licenses visible in the exact fork snapshot and records the third-party origins referenced by the Android hook. It does not constitute legal advice or a device compatibility certification. The remaining Java bridge provenance and exact moving AOSP header revision are explicitly unresolved integration checks, not silently assumed to be VOID-owned.
+This review identifies the licenses visible in the exact fork snapshot and records the third-party origins referenced by the Android hook. It does not constitute legal advice or a device compatibility certification. The remaining Java bridge redistribution-rights confirmation and exact historical AOSP header revision are explicitly unresolved integration checks, not silently assumed to be VOID-owned.
