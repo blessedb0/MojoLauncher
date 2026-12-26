@@ -1,6 +1,6 @@
 # Agent 3 — GLFW per-file / per-hunk accounting
 
-This document accounts for every file section in the clean-base series. Hunk counts are taken from the published unified patches. The six core patches reproduce the audited 37-file MojoLauncher fork delta; patch 0007 is a VOID-specific overlay applied after that fork-equivalent state.
+This document accounts for every file section in the clean-base series. Hunk counts are taken from the published unified patches. The six core patches cover the audited 37-file MojoLauncher fork delta. Thirty-four file sections remain identical to the audit snapshot (after removing Git index metadata); three sections were deliberately changed to correct Android queue/window defects. Patch 0007 is a VOID-specific overlay applied after the fork-derived state.
 
 ## Core patches 0001–0006
 
@@ -23,10 +23,10 @@ This document accounts for every file section in the clean-base series. Hunk cou
 | 0001 | src/platform.c | Modified | 2 | Adds Android platform connection/dispatch registration. |
 | 0001 | src/platform.h | Modified | 3 | Adds Android platform callback declarations and platform structure wiring. |
 | 0002 | src/android_egl_context_hook.h | New | 1 | Declares Android EGL surface-management, swap-attention and loader hooks. |
-| 0002 | src/android_window.c | New | 1 | Implements Android window lifecycle, ANativeWindow ownership, surface callbacks, input dispatch, touch/mouse, keyboard/IME, clipboard/cursor and Android Vulkan surface support. Forced-GLES state reads are replaced by VOID process configuration in patch 0007. |
+| 0002 | src/android_window.c | New | 1 | Implements Android window lifecycle, ANativeWindow ownership, surface callbacks, input dispatch, touch/mouse, keyboard/IME, clipboard/cursor and Android Vulkan surface support. Later correctness hardening adds Unicode payload cleanup on enqueue failure and teardown, and fixes UTF-16 allocation sizing; forced-GLES state reads are replaced by VOID process configuration in patch 0007. |
 | 0002 | src/android_window_hook.c | New | 1 | Implements the native-window query/prerotation hook; its private native-window layout assumptions remain device/API/OEM-sensitive. |
-| 0003 | src/android_input_queue.c | New | 1 | Implements the dual-buffer Android event queue, atomic queue switching, condition-variable wakeups and timed waits. |
-| 0003 | src/android_input_queue.h | New | 1 | Declares event/queue structures and queue operations. The inherited Pojav-labelled include guard is retained rather than treated as an independence change. |
+| 0003 | src/android_input_queue.c | New | 1 | Replaces the inherited dual-buffer/atomic queue with a mutex-protected dynamically growing FIFO; producer notification and wait predicates share the mutex, a persistent wake flag preserves eventless notifications, callbacks run outside the lock, and pending payloads are drained through a destructor callback. |
+| 0003 | src/android_input_queue.h | New | 1 | Declares the dynamic FIFO state, wake-pending flag and queue operations without a JNI header dependency. The inherited Pojav-labelled include guard is removed as part of the owned queue rewrite, not counted as independent functionality. |
 | 0004 | jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/FallbackCursorDrawable.java | New | 1 | Provides a fallback Android cursor drawable. |
 | 0004 | jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFW.java | New | 1 | Implements the Java-side static/native bridge for surface lifecycle, raw keys, cursor, clipboard and gamepad callbacks/buffers. |
 | 0004 | jni_bindings/src/main/java/git/artdeell/dnbootstrap/glfw/GLFWClipboard.java | New | 1 | Defines the clipboard provider interface. |
@@ -44,7 +44,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 | 0006 | src/egl_context.c | Modified | 10 | Adds Android EGL module/client loading, context attribute handling and surface lifecycle integration. Patch 0007 redirects affinity, selects the VOID GLES client, moves LTW fixes into source and adds optional successful-swap profiling; the isolated MojoExec EGL fallback remains. |
 | 0006 | src/vulkan.c | Modified | 2 | Adds Android Vulkan loader selection and Android surface extension handling. Patch 0007 adds fail-closed behavior when an explicitly selected custom driver cannot be acquired. |
 
-**Accounting:** 37 file sections; 52 hunks in patches 0001–0006. The empty consumer-rules file is a new-file section with no textual hunk.
+**Accounting:** 37 file sections; 52 hunks in patches 0001–0006. Thirty-four sections remain byte-for-byte equivalent to the audit snapshot after removing Git index metadata; the three intentional reworks are android_window.c, android_input_queue.c and android_input_queue.h. The empty consumer-rules file is a new-file section with no textual hunk.
 
 ## VOID state overlay — patch 0007
 
@@ -62,7 +62,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 
 - Android platform registration and the Java JNI module remain present.
 - ANativeWindow creation/ownership, surface create/update/destroy callbacks, pause/resume handling and EGL surface recreation remain in the Android backend.
-- Android input queue ordering/wakeup/timed-wait behavior and touch/mouse translation remain.
+- Android input queue FIFO ordering, dynamic growth, producer wakeups, eventless wakeups, timed waits and pending-payload cleanup are now covered by six host regression tests; touch/mouse translation remains in android_window.c.
 - Keyboard/scancode/raw-key, Unicode/IME/preedit, clipboard and cursor bridge paths remain.
 - Physical gamepad initialization, direct-buffer contract, connection notifications and mapping remain.
 - Android Vulkan surface creation/presentation and EGL loader/context/surface hooks remain.
@@ -82,4 +82,24 @@ This document accounts for every file section in the clean-base series. Hunk cou
 
 ## Provenance and validation interpretation
 
-The six core diff sections were compared against the preserved audit snapshot and match exactly after removing Git index metadata. That audit records the upstream 63e379-to-fork 7a6c source delta. This establishes extraction fidelity and per-file accounting; it does not establish that Git successfully applies the series. Patch 0007 was separately replayed against the exact fork raw source with a context checker, but Git application/build/device validation remains outstanding.
+The six core diff sections were compared against the preserved audit snapshot. Thirty-four of 37 sections remain exact after removing Git index metadata; the other three are documented queue/window correctness reworks. The audit records the upstream 63e379-to-fork 7a6c source delta. Patch 0007 was separately replayed against the exact fork raw source with a context checker. These checks establish accounting and source intent, not successful Git application; clean-base Git application, Android build and device validation remain outstanding.
+
+ 
+## Queue correctness hardening and host test evidence
+
+The inherited queue used two fixed 512-event buffers and atomics for producer/consumer switching. The consumer checked the empty predicate outside the condition-variable mutex, and producers broadcast without taking that mutex. A producer could therefore signal between the consumer's empty check and its wait, leaving the consumer asleep while an event was queued. The fixed array also had no capacity guard.
+
+The revised queue uses one dynamically growing ring protected by wait_mutex. Enqueue updates count and signals while holding that mutex. Both wait functions loop on count == 0 && !wake_pending under the same mutex. The eventless wake path sets wake_pending and broadcasts while locked, so a notification sent before the waiter begins waiting remains observable. Dequeue snapshots the current batch and invokes callbacks outside the lock. Queue destruction accepts a discard callback and drains pending events before releasing storage; the Android callback frees queued Unicode payloads. Enqueue failure also frees transferred Unicode payloads.
+
+The Java bulk-Unicode bridge now allocates using sizeof(*codepoints), checks allocation failure before GetStringRegion, and the enqueue wrapper frees the transferred buffer if the queue cannot grow.
+
+Host regression suite: six tests cover FIFO ordering and growth to 4096 events, four concurrent producers with per-producer FIFO, producer wakeup, eventless wakeup, preposted wakeup and timed wait, and pending payload cleanup during destruction.
+
+Actual results:
+- GCC 14.2, strict warnings: 6 tests passed.
+- Clang 17, strict warnings: 6 tests passed.
+- GCC AddressSanitizer + UndefinedBehaviorSanitizer with leak detection: 6 tests passed.
+- GCC ThreadSanitizer: 6 tests passed, no race report.
+- Unsanitized GCC stress loop: 100 consecutive runs passed.
+
+The tests compile the queue code and host harness only. They do not validate Android JNI scheduling, surface lifecycle, input devices or device behavior.
