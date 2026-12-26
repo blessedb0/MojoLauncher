@@ -27,6 +27,7 @@ CORE_PATCHES = (
 )
 STATE_PATCH = "0007-void-renderer-state-bridge.patch"
 AUDIT_PATCH = "0001-mojo-android-delta-audit.patch"
+REWORKED_CORE_PATHS = {"src/android_window.c", "src/android_input_queue.c", "src/android_input_queue.h"}
 STATE_PATHS = {
     "src/android_monitor.c",
     "src/android_window.c",
@@ -110,8 +111,13 @@ def parse_patch(text: str, label: str = "<patch>", require_base: bool = True) ->
             elif line.startswith("\\ No newline at end of file"):
                 pass
             elif line == "":
-                # A truly empty separator is not a unified-diff context line.
-                pass
+                # Permit a separator only after the hunk's declared body is complete.
+                if (hunk_seen_old, hunk_seen_new) == (hunk_expected_old, hunk_expected_new):
+                    in_hunk = False
+                else:
+                    raise ValueError(f"{label}:{line_number}: empty line inside an incomplete hunk")
+            elif line == "GIT binary patch" or line.startswith("Binary files "):
+                raise ValueError(f"{label}:{line_number}: binary patches are not supported")
 
     finish_hunk()
     if not paths:
@@ -120,6 +126,32 @@ def parse_patch(text: str, label: str = "<patch>", require_base: bool = True) ->
         duplicates = sorted({path for path in paths if paths.count(path) > 1})
         raise ValueError(f"{label}: duplicate file sections: {', '.join(duplicates)}")
     return PatchInfo(paths, hunk_count)
+
+
+def _diff_sections(text: str, label: str) -> dict[str, str]:
+    sections: dict[str, str] = {}
+    current_path: str | None = None
+    current_lines: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("diff --git "):
+            if current_path is not None:
+                sections[current_path] = "\n".join(current_lines).rstrip()
+            match = re.fullmatch(r"diff --git a/(.+) b/(.+)", line)
+            if match is None or match.group(1) != match.group(2):
+                raise ValueError(f"${label}: malformed or renamed diff header")
+            current_path = match.group(1)
+            current_lines = [line]
+        elif current_path is not None:
+            current_lines.append(line)
+    if current_path is not None:
+        sections[current_path] = "\n".join(current_lines).rstrip()
+    if len(sections) == 0:
+        raise ValueError(f"${label}: no diff sections found")
+    return sections
+
+
+def _normalized_section(section: str) -> str:
+    return "\n".join(line for line in section.splitlines() if not line.startswith("index ")).rstrip()
 
 
 def verify_series(patch_dir: Path) -> list[str]:
@@ -144,6 +176,25 @@ def verify_series(patch_dir: Path) -> list[str]:
         extra = sorted(set(core_paths) - set(audit.paths))
         raise ValueError(f"core/audit accounting mismatch; missing={missing}; extra={extra}")
     notes.append(f"core series exactly covers all {len(audit.paths)} audited file paths")
+
+    core_sections: dict[str, str] = {}
+    for name in CORE_PATCHES:
+        core_sections.update(_diff_sections((patch_dir / name).read_text(encoding="utf-8"), name))
+    audit_sections = _diff_sections((patch_dir / AUDIT_PATCH).read_text(encoding="utf-8"), AUDIT_PATCH)
+    for path in sorted(set(core_paths) - REWORKED_CORE_PATHS):
+        if _normalized_section(core_sections[path]) != _normalized_section(audit_sections[path]):
+            raise ValueError(f"${path}: differs unexpectedly from audit snapshot")
+    rework_markers = {
+        "src/android_window.c": ("android_discard_event", "_input_queue_push(&input_queue, ev)", "sizeof(*codepoints)"),
+        "src/android_input_queue.c": ("reserve_event_storage", "pthread_mutex_lock", "wake_pending", "discard_callback(&event)"),
+        "src/android_input_queue.h": ("size_t capacity", "bool wake_pending", "dequeue_callback_t discard_callback"),
+    }
+    for path, markers in rework_markers.items():
+        section = core_sections.get(path, "")
+        missing = [marker for marker in markers if marker not in section]
+        if missing:
+            raise ValueError(f"${path}: expected correctness rework is missing markers {missing}")
+    notes.append("34/37 core file sections match the audit snapshot; 3 documented queue/window sections contain targeted correctness fixes")
 
     state = parse_patch((patch_dir / STATE_PATCH).read_text(encoding="utf-8"), STATE_PATCH)
     if set(state.paths) != STATE_PATHS:
