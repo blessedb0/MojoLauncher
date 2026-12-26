@@ -343,3 +343,20 @@ This change preserves the intended no-dynamic-libdrm runtime contract. The corre
 ## libdrm license notice preserved in candidate AAR — 2026-12-26
 
 Because libdrm is built statically and therefore contributes no shared object to the AAR, its notice still needs to accompany the Mesa distribution. The ABI build now extracts the original MIT notice header from the pinned libdrm source's `xf86drm.c` into the per-ABI license tree. The AAR packager requires that notice and includes it as `libdrm/LICENSE.txt` alongside Mesa's complete license tree. The build lock records libdrm's MIT license. This is a packaging/provenance correction; the revised source build and final AAR inspection remain pending.
+
+
+## VOID-owned official Mesa build and AAR audit — 2026-12-26
+
+The candidate-only workflow has now completed a fresh build from the pinned official Mesa 26.3.2 Android mirror source. All four ABI jobs succeeded, followed by successful AAR assembly and structural inspection.
+
+Evidence:
+- Workflow run: [51905413311](https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311)
+- Source commit: `959338a325b2ef29977b68cd67fd34df39a97093`, tag object `836d3e166a4ca671463fb12fd4d1370e68032863`.
+- AAR artifact ID: `17895765824`; artifact ZIP SHA-256: `f8dfcd0d4c8ab3c1b61a1fb6c141146f788706d560c207e43c3f76712aab0011`.
+- AAR SHA-256: `1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c`; size: 20,839,652 bytes.
+- All four ABIs are present. The AAR contains nine shared libraries: `libEGL_mesa.so` and `libgallium_dri.so` on every ABI, plus `libvulkan_freedreno.so` on arm64-v8a.
+- The AAR inspector returned zero errors, zero missing required ABIs, and zero missing required libraries.
+- Independent `readelf -lW` review found every LOAD segment aligned at `0x4000` (16 KiB). ELF machine types and SONAMEs match the packaged ABI/library paths; no RPATH/RUNPATH was found.
+- DT_NEEDED entries are limited to Android platform libraries and the AAR's internal `libgallium_dri.so` dependency. Mesa and libdrm license notices are present in the license archive.
+
+The source-build and packaging pipeline is now demonstrated end-to-end. The production decision is unchanged: runtime validation has not been performed, and no APK/Gradle/renderer integration was made. The next gate is to validate the AAR through the launcher's existing Zink and custom Turnip loader path on an actual supported Android device, then verify Minecraft startup and rendering before considering any production switch.

@@ -1,9 +1,9 @@
 # VOID Mesa — source audit and AAR pipeline
 
-Status: **a reproducible Mesa 26.3.2 source-build candidate has been found; production integration is not approved yet**.
+Status: **official Mesa 26.3.2 built by VOID for all four Android ABIs; candidate AAR and static audit passed; Android runtime validation and production approval remain pending**.
 
 Repository: `blessedb0/VoidLauncher`  
-Work branch: `void-team-coordination`  
+Work branch: `void-launcher`  
 Production branch: `void-launcher` (unchanged)
 
 ## Runtime contract
@@ -160,3 +160,19 @@ The workflow is triggered by changes to the candidate build files on `void-launc
 
 
 The upstream packaging wrapper's provenance contract was checked against the shared AAR packager. It now writes the required top-level `meson_options` field as an ABI-keyed map (and retains the explicit `meson_options_by_abi` map), avoiding loss of architecture-specific configuration. The build step now explicitly checks `libglapi.so` before producing the ABI tarball.
+
+
+## Fresh VOID-owned official build — 2026-12-26
+
+The dedicated official-upstream workflow completed successfully in all four ABI jobs and the AAR packaging/inspection job:
+
+- Workflow: [#51905413311](https://github.com/blessedb0/VoidLauncher/actions/runs/51905413311)
+- Source: official Android Mesa mirror, tag `upstream-mesa-26.3.2`, commit `959338a325b2ef29977b68cd67fd34df39a97093`.
+- Toolchain: NDK `29.0.14206865`, Android API 29, Meson 1.10.2, Ninja 1.13.0, Python 3.12, host glslang 15.1.0 for arm64 Turnip.
+- AAR: `void-mesa-upstream-26.3.2.aar`, 20,839,652 bytes; SHA-256 `1b784d0c5a0c6dd258062116b0bd413a7015efa3e912c5cf50ef3854a296479c`.
+- AAR is available as Actions artifact `void-mesa-upstream-26.3.2-candidate` (artifact ID `17895765824`); its ZIP SHA-256 is `f8dfcd0d4c8ab3c1b61a1fb6c141146f788706d560c207e43c3f76712aab0011`.
+- Library matrix: EGL + Gallium DRI on all four ABIs; Turnip Vulkan driver only on arm64-v8a.
+- The workflow inspector reported no errors or missing required libraries. Independent ELF review confirmed the ABI machine and SONAME for all nine shared libraries, no RPATH/RUNPATH, only Android platform or packaged-internal DT_NEEDED entries, and 16 KiB LOAD alignment for every ELF segment.
+- The AAR preserves Mesa's license hierarchy and the libdrm MIT notice.
+
+This is not a production replacement yet. The AAR has not been loaded by the Android app or tested on a device. In particular, the current direct Freedreno renderer expects Gallium KGSL and must not be selected for this Zink + Turnip package. Keep the existing production AAR acquisition and renderer selection unchanged until Zink/Turnip initialization and Minecraft startup are validated on supported hardware.
