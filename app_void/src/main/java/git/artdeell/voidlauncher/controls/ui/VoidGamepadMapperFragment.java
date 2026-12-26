@@ -51,7 +51,7 @@ public class VoidGamepadMapperFragment extends Fragment implements
     private RemapperManager mInputManager;
     private GamepadMapperAdapter mMapperAdapter;
     private Gamepad mGamepad;
-    public GamepadMapperFragment() {
+    public VoidGamepadMapperFragment() {
         super(R.layout.fragment_controller_remapper);
     }
 
