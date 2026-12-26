@@ -4,7 +4,6 @@ import android.content.Context;
 import android.view.ContextThemeWrapper;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ExpandableListView;
 import android.widget.ListView;
