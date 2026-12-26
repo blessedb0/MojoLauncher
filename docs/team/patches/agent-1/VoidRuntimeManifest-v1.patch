@@ -630,3 +630,58 @@ index 0000000..8b97e2a
 +        assertInvalid(valid.substring(0, valid.length() - 1));
 +        assertInvalid(valid + " true");
 +        assertInvalid(valid.replace("\"schemaVersion\":1", "//comment\n\"schemaVersion\":1"));
++        assertInvalid(valid.replace("\"schemaVersion\":1", "\"schemaVersion\":01"));
++        assertInvalid(valid.replace("\"architecture\":\"arm64\"", "\"architecture\":\"\\uD800\""));
++        assertInvalid(valid.replace("\"javaMajor\":21", "\"javaMajor\":NaN"));
++    }
++
++    @Test
++    public void rejectsExtraArtifactFieldsAndIncorrectArtifactTypes() {
++        String valid = validManifest("arm64", 21, 1);
++        assertInvalid(valid.replace("\"sha256\":\"" + HASH_A + "\"", "\"sha256\":\"" + HASH_A + "\",\"url\":\"https://example.invalid/a\""));
++        assertInvalid(valid.replace("\"sha256\":\"" + HASH_A + "\"", "\"sha256\":null"));
++    }
++
++    @Test
++    public void rejectsTooManyNestedJsonValues() {
++        StringBuilder nested = new StringBuilder();
++        for (int i = 0; i < 14; i++) nested.append('[');
++        nested.append('0');
++        for (int i = 0; i < 14; i++) nested.append(']');
++        assertInvalid(nested.toString());
++    }
++
++    private static String validManifest(String architecture, int javaMajor, long sequence) {
++        return "{\"schemaVersion\":1,\"javaMajor\":" + javaMajor
++                + ",\"releaseSequence\":" + sequence
++                + ",\"architecture\":\"" + architecture + "\",\"artifacts\":["
++                + "{\"fileName\":\"universal.tar.xz\",\"sizeBytes\":8192,\"sha256\":\""
++                + HASH_A + "\"},"
++                + "{\"fileName\":\"bin-" + architecture + ".tar.xz\",\"sizeBytes\":4096,\"sha256\":\""
++                + HASH_B + "\"}]}";
++    }
++
++    private static void assertInvalid(String input) {
++        try {
++            VoidRuntimeManifest.parse(input);
++            fail("Expected invalid manifest to be rejected");
++        } catch (IllegalArgumentException expected) {
++            // Expected.
++        }
++    }
++
++    private static void assertInvalid(byte[] input) {
++        try {
++            VoidRuntimeManifest.parse(input);
++            fail("Expected invalid manifest bytes to be rejected");
++        } catch (IllegalArgumentException expected) {
++            // Expected.
++        }
++    }
++
++    private static String repeat(char value, int count) {
++        char[] chars = new char[count];
++        java.util.Arrays.fill(chars, value);
++        return new String(chars);
++    }
++}
