@@ -10,13 +10,14 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.preference.EditTextPreference;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.multirt.MultiRTConfigDialog;
 import git.artdeell.mojo.prefs.CustomSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
-public class LauncherPreferenceJavaFragment extends LauncherPreferenceFragment {
+public class LauncherPreferenceJavaFragment extends VoidPreferenceFragment {
     private MultiRTConfigDialog mDialogScreen;
     private final ActivityResultLauncher<Object> mVmInstallLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("xz"), (data)->{

@@ -7,11 +7,12 @@ import android.os.Bundle;
 import androidx.preference.PreferenceCategory;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.prefs.CustomSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
-public class LauncherPreferenceControlFragment extends LauncherPreferenceFragment {
+public class LauncherPreferenceControlFragment extends VoidPreferenceFragment {
     private boolean mGyroAvailable = false;
     @Override
     public void onCreatePreferences(Bundle b, String str) {

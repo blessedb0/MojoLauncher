@@ -39,7 +39,8 @@ import git.artdeell.mojo.utils.lifecycle.ContextAwareDoneListener;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceHost;
 import git.artdeell.voidlauncher.progress.VoidTaskCountListener;
 import git.artdeell.voidlauncher.progress.VoidProgressManager;
 import git.artdeell.voidlauncher.ui.VoidNavigationController;
@@ -49,7 +50,7 @@ import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
 
-public class LauncherActivity extends BaseActivity {
+public class LauncherActivity extends BaseActivity implements VoidPreferenceHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
@@ -98,7 +99,7 @@ public class LauncherActivity extends BaseActivity {
         if(manager.isStateSaved()) return;
         Fragment fragment = manager.findFragmentById(mFragmentView.getId());
         if(fragment instanceof MainMenuFragment){
-            Tools.swapFragment(this, LauncherPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
+            Tools.swapFragment(this, VoidPreferenceFragment.class, SETTING_FRAGMENT_TAG, null);
         } else{
             // The setting button doubles as a home button now
             Tools.backToMainMenu(this);
@@ -284,10 +285,12 @@ public class LauncherActivity extends BaseActivity {
         return null;
     }
 
+    @Override
     public void askForPermission(int minApi, final String permission) {
         if(Build.VERSION.SDK_INT < minApi) return;
         mRequestPermissionLauncher.launch(permission);
     }
+    @Override
     public boolean checkForPermission(int minApi, final String permission) {
         return Build.VERSION.SDK_INT < minApi ||
                 ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_DENIED;
@@ -346,7 +349,7 @@ public class LauncherActivity extends BaseActivity {
         if (mVoidNavigationController == null) return;
         int selectedItem = fragment instanceof MainMenuFragment ? R.id.void_nav_home
                 : fragment instanceof git.artdeell.mojo.fragments.SearchModFragment ? R.id.void_nav_store
-                : fragment instanceof LauncherPreferenceFragment ? R.id.void_nav_settings
+                : fragment instanceof VoidPreferenceFragment ? R.id.void_nav_settings
                 : View.NO_ID;
         mVoidNavigationController.select(selectedItem);
     }

@@ -13,6 +13,7 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import git.artdeell.mojo.BuildConfig;
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.game.renderer.RendererCache;
@@ -29,7 +30,7 @@ import git.artdeell.mojo.vulkan.ui.DriverConfigDialog;
 /**
  * Fragment for any settings video related
  */
-public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment {
+public class LauncherPreferenceVideoFragment extends VoidPreferenceFragment {
     private Boolean hasAngle = null;
 
     private DriverConfigDialog mDialogScreen;

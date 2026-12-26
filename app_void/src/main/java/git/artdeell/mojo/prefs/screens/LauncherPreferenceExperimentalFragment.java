@@ -7,8 +7,9 @@ import androidx.preference.SwitchPreferenceCompat;
 import git.artdeell.mojo.utils.GpuUtils;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
-public class LauncherPreferenceExperimentalFragment extends LauncherPreferenceFragment {
+public class LauncherPreferenceExperimentalFragment extends VoidPreferenceFragment {
 
     @Override
     public void onCreatePreferences(Bundle b, String str) {

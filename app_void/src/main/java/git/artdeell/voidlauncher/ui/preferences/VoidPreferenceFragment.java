@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences;
 
 import android.Manifest;
 import android.app.Activity;
@@ -12,13 +12,12 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.voidlauncher.ui.VoidPreferenceListDecorator;
 
 /** Shared VOID presentation and behavior for all preference screens. */
-public class LauncherPreferenceFragment extends PreferenceFragmentCompat implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class VoidPreferenceFragment extends PreferenceFragmentCompat implements SharedPreferences.OnSharedPreferenceChangeListener {
     protected Runnable mVisibilityUpdater = () -> {};
 
     @Override
@@ -38,16 +37,19 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         setupNotificationRequestPreference();
     }
 
-    private void updateVisibility(){
-        requirePreference("notification_permission_request").setVisible(!getLauncherActivity().checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS));
+    private void updateVisibility() {
+        Activity activity = getActivity();
+        boolean permissionGranted = activity instanceof VoidPreferenceHost
+                && ((VoidPreferenceHost) activity).checkForPermission(33, Manifest.permission.POST_NOTIFICATIONS);
+        requirePreference("notification_permission_request").setVisible(!permissionGranted);
     }
 
     private void setupNotificationRequestPreference() {
         Preference request = requirePreference("notification_permission_request");
         Activity activity = getActivity();
-        if(activity instanceof LauncherActivity) {
+        if(activity instanceof VoidPreferenceHost) {
             request.setOnPreferenceClickListener(preference -> {
-                ((LauncherActivity) activity).askForPermission(33, Manifest.permission.POST_NOTIFICATIONS);
+                ((VoidPreferenceHost) activity).askForPermission(33, Manifest.permission.POST_NOTIFICATIONS);
                 return true;
             });
         } else {
@@ -86,7 +88,4 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         throw new IllegalStateException("Preference " + key + " is not an instance of " + preferenceClass.getSimpleName());
     }
 
-    protected LauncherActivity getLauncherActivity() {
-        return ((LauncherActivity) getActivity());
-    }
 }

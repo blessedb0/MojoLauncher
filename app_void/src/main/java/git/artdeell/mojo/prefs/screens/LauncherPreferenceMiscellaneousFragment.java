@@ -14,6 +14,7 @@ import androidx.preference.Preference;
 import com.kdt.mcgui.ProgressLayout;
 
 import git.artdeell.mojo.R;
+import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.voidlauncher.VoidApplication;
@@ -25,7 +26,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.IOException;
 
-public class LauncherPreferenceMiscellaneousFragment extends LauncherPreferenceFragment {
+public class LauncherPreferenceMiscellaneousFragment extends VoidPreferenceFragment {
 
     private final ActivityResultLauncher<Uri> mMigrateLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocumentTree(), (uri) -> {

@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs;
+package git.artdeell.voidlauncher.ui.preferences;
 
 import android.content.Context;
 import android.util.AttributeSet;
@@ -9,13 +9,13 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 
-public class BackButtonPreference extends Preference {
-    public BackButtonPreference(Context context, AttributeSet attrs) {
+public final class VoidBackButtonPreference extends Preference {
+    public VoidBackButtonPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
         init();
     }
 
-    @SuppressWarnings("unused") public BackButtonPreference(Context context) {
+    @SuppressWarnings("unused") public VoidBackButtonPreference(Context context) {
         this(context, null);
     }
 
