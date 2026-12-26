@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/void-native-provider-tests.yml"
       - "app_void/src/main/jni/voidruntime/**"
+      - "app_void/src/main/jni/CMakeLists.txt"
+      - "app_void/src/main/jni/patches/glfw-void-provider-loader.patch"
+      - "app_void/src/main/jni/patches/glfw-void-gles-client-loader.patch"
       - "app_void/src/test/native/void_runtime_provider_test.c"
       - "app_void/src/test/native/voidruntime_adapter/**"
   workflow_dispatch:
@@ -23,3 +26,5 @@ jobs:
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
       - name: Compile and run VOID provider/adapter tests
         run: sh app_void/src/test/native/voidruntime_adapter/run-host-tests.sh
+      - name: Validate GLFW provider patch against pinned source
+        run: sh app_void/src/test/native/voidruntime_adapter/check-glfw-provider-patch.sh
