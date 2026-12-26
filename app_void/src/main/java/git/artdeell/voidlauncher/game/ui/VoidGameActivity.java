@@ -47,7 +47,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.kdt.LoggerView;
 
-import git.artdeell.mojo.BaseActivity;
+import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.voidlauncher.game.renderer.VoidGameRenderer;
 import git.artdeell.mojo.utils.GpuUtils;
@@ -87,7 +87,7 @@ import java.util.Objects;
 
 import git.artdeell.mojo.R;
 
-public class VoidGameActivity extends BaseActivity implements ControlButtonMenuListener, EditorExitable, ServiceConnection {
+public class VoidGameActivity extends VoidBaseActivity implements ControlButtonMenuListener, EditorExitable, ServiceConnection {
     public static final String INTENT_LAUNCH_VERSION = "intent_version";
     public static final String INTENT_LAUNCH_CLASSPATH = "intent_classpath";
 

@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.ui.launcher;
 
-import git.artdeell.mojo.BaseActivity;
+import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 
@@ -60,7 +60,7 @@ import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
 
-public class VoidLauncherActivity extends BaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
+public class VoidLauncherActivity extends VoidBaseActivity implements VoidPreferenceHost, VoidHomeHost, VoidAuthenticationHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;

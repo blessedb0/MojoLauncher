@@ -1,6 +1,6 @@
 package git.artdeell.voidlauncher.controls.ui;
 
-import git.artdeell.mojo.BaseActivity;
+import git.artdeell.voidlauncher.ui.base.VoidBaseActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 
@@ -34,7 +34,7 @@ import git.artdeell.mojo.utils.CropperUtils;
 import java.io.IOException;
 
 
-public class VoidCustomControlsActivity extends BaseActivity implements EditorExitable, CropperUtils.CropperReceiver {
+public class VoidCustomControlsActivity extends VoidBaseActivity implements EditorExitable, CropperUtils.CropperReceiver {
     private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
 	private DrawerLayout mDrawerLayout;
 	private ListView mDrawerNavigationView;
