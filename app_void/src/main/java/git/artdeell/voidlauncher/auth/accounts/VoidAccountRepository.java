@@ -6,12 +6,16 @@ import android.util.Log;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import git.artdeell.voidlauncher.auth.AuthType;
 
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -137,9 +141,26 @@ public final class VoidAccountRepository {
     }
 
     private Account readAccount(File source) {
-        try (FileReader reader = new FileReader(source)) {
-            Account account = gson.fromJson(reader, Account.class);
+        try (BufferedReader reader = new BufferedReader(new FileReader(source))) {
+            StringBuilder jsonText = new StringBuilder();
+            char[] buffer = new char[4096];
+            int count;
+            while ((count = reader.read(buffer)) != -1) {
+                jsonText.append(buffer, 0, count);
+            }
+
+            JsonElement parsed = new JsonParser().parse(jsonText.toString());
+            if (parsed == null || !parsed.isJsonObject()) return null;
+            JsonObject object = parsed.getAsJsonObject();
+            Account account = gson.fromJson(object, Account.class);
             if (account == null) return null;
+
+            // Older account files may only contain isMicrosoft. Gson preserves
+            // field initializers for omitted properties, so infer authType
+            // explicitly only when the serialized key is absent or null.
+            if (!object.has("authType") || object.get("authType").isJsonNull()) {
+                account.authType = account.isMicrosoft ? AuthType.MICROSOFT : AuthType.LOCAL;
+            }
             attach(account, source);
             normalize(account);
             return account;
