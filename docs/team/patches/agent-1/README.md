@@ -104,7 +104,7 @@ The continuation workspace used OpenJDK/Javac `21.0.12.1` and targeted Java 8 co
 
 - The release-sequence policy and its nine JUnit-style test methods were compiled and executed against the actual policy source: **9 passed, 0 failed**.
 - The fourteen signature-authentication tests were compiled and executed with ephemeral RSA/EC keys. In this local run, `VoidRuntimeManifest` was represented by a small parser-contract test double because the original parser source exists only inside the separate patch and could not be materialized into this workspace. **These 14 passes validate envelope parsing, key resolution, exact-byte signature checks, RSA restrictions, runtime expectation checks, and rejection flow; they do not revalidate the real JSON parser or the full parser/authenticator integration.**
-- Combined harness result: **23 passed, 0 failed**. Harness was a temporary minimal JUnit-4-compatible runner; it was not the project's Gradle/JUnit execution.
+- Combined harness result: **24 passed, 0 failed**. Harness was a temporary minimal JUnit-4-compatible runner; it was not the project's Gradle/JUnit execution.
 - The new patch was applied with `git apply --check` and `git apply` in a clean empty worktree; `git diff --check` passed. This validates the new-file patch syntax, not application of the complete two-patch series against the actual source tree.
 - `app_void/build.gradle` confirms JUnit `4.13.2`; no Gradle executable was available in the workspace.
 - No Android SDK/NDK was configured. No Gradle task, Android build, APK, CI, live feed request, real archive hash verification, updater integration, durable Android state adapter, or device test was run.
