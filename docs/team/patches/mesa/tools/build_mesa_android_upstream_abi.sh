@@ -94,7 +94,7 @@ if not cfg.read(p):
     raise SystemExit(f"Cannot read Mesa libdrm wrap: {p}")
 section=cfg["wrap-file"]
 filename=section.get("source_filename", "")
-match=re.fullmatch(r"libdrm-(\\d+\\.\\d+\\.\\d+)\\.tar\\.(?:xz|gz|bz2)", filename)
+match=re.fullmatch(r"libdrm-(\d+\.\d+\.\d+)\.tar\.(?:xz|gz|bz2)", filename)
 if not match:
     raise SystemExit(f"Unexpected libdrm source filename in {p}: {filename!r}")
 print(section.get("directory", ""))
@@ -194,6 +194,8 @@ info = {
     "meson_version": "1.10.2",
     "ninja_version": "1.13.0",
     "python_version": sys.version.split()[0],
+    "libdrm_version": "2.4.133",
+    "libdrm_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5",
     "meson_options": options,
     "vulkan_loader_contract": "MojoExec direct library override; no ICD JSON required for this custom path"
 }
