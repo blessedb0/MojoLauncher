@@ -190,7 +190,7 @@
         app:layout_constraintStart_toEndOf="@id/void_sidebar"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <com.kdt.mcgui.AccountSpinner
+        <git.artdeell.voidlauncher.ui.auth.VoidAccountSpinner
             android:id="@+id/account_spinner"
             android:layout_width="0dp"
             android:layout_height="38dp"

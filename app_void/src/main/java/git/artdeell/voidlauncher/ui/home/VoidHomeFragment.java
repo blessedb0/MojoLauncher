@@ -15,7 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.kdt.mcgui.mcVersionSpinner;
+import git.artdeell.voidlauncher.instances.ui.VoidInstanceSpinner;
 
 import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.R;
@@ -31,7 +31,7 @@ import java.io.File;
 public class VoidHomeFragment extends Fragment {
     public static final String TAG = "VoidHomeFragment";
 
-    private mcVersionSpinner mVersionSpinner;
+    private VoidInstanceSpinner mVersionSpinner;
 
     public VoidHomeFragment(){
         super(R.layout.fragment_launcher);

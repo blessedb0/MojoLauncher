@@ -1,4 +1,4 @@
-package com.kdt.mcgui;
+package git.artdeell.voidlauncher.instances.ui;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
@@ -42,17 +42,17 @@ import fr.spse.extended_view.ExtendedTextView;
  * A class implementing custom spinner like behavior, notably:
  * dropdown popup view with a custom direction.
  */
-public class mcVersionSpinner extends ExtendedTextView {
+public class VoidInstanceSpinner extends ExtendedTextView {
     private static final int VERSION_SPINNER_PROFILE_CREATE = 0;
-    public mcVersionSpinner(@NonNull Context context) {
+    public VoidInstanceSpinner(@NonNull Context context) {
         super(context);
         init();
     }
-    public mcVersionSpinner(@NonNull Context context, @Nullable AttributeSet attrs) {
+    public VoidInstanceSpinner(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         init();
     }
-    public mcVersionSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+    public VoidInstanceSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         init();
     }
@@ -132,7 +132,7 @@ public class mcVersionSpinner extends ExtendedTextView {
                     mPopupWindow.dismiss();
                     return;
                 }
-                mPopupWindow.showAsDropDown(mcVersionSpinner.this, 0, offset);
+                mPopupWindow.showAsDropDown(VoidInstanceSpinner.this, 0, offset);
                 // Post() is required for the layout inflation phase
                 post(() -> mListView.setSelection(mSelectedIndex));
             }
@@ -215,7 +215,7 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         @Override
         public boolean onValueSet(String key, @NonNull Void value) {
-            post(mcVersionSpinner.this::reloadProfiles);
+            post(VoidInstanceSpinner.this::reloadProfiles);
             ExtraCore.consumeValue(key);
             return false;
         }

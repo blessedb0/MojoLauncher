@@ -37,7 +37,7 @@
                 android:paddingStart="20dp"
                 android:paddingEnd="16dp">
 
-                <com.kdt.mcgui.mcVersionSpinner
+                <git.artdeell.voidlauncher.instances.ui.VoidInstanceSpinner
                     android:id="@+id/mc_version_spinner"
                     android:layout_width="0dp"
                     android:layout_height="64dp"

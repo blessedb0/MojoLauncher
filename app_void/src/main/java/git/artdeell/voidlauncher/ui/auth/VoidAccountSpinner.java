@@ -1,4 +1,4 @@
-package com.kdt.mcgui;
+package git.artdeell.voidlauncher.ui.auth;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -46,7 +46,7 @@ import java.util.Objects;
 import fr.spse.extended_view.ExtendedTextView;
 import git.artdeell.mojo.R;
 
-public class AccountSpinner extends AppCompatSpinner implements LoginListener, AdapterView.OnItemSelectedListener, ValueAnimator.AnimatorUpdateListener {
+public class VoidAccountSpinner extends AppCompatSpinner implements LoginListener, AdapterView.OnItemSelectedListener, ValueAnimator.AnimatorUpdateListener {
     private Adapter mAdapter;
     /* Login progress bar stuff */
     private int mMaxSteps = 5;
@@ -65,7 +65,7 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         public boolean onValueSet(String key, @NonNull String value) {
             mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
             BackgroundLogin backgroundLogin = mAuthType.createAuth();
-            backgroundLogin.createAccount(AccountSpinner.this, value);
+            backgroundLogin.createAccount(VoidAccountSpinner.this, value);
             return false;
         }
     }
@@ -89,32 +89,32 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
         return false;
     };
 
-    public AccountSpinner(@NonNull Context context, int mode) {
+    public VoidAccountSpinner(@NonNull Context context, int mode) {
         super(context, mode);
         init();
     }
 
-    public AccountSpinner(@NonNull Context context) {
+    public VoidAccountSpinner(@NonNull Context context) {
         super(context);
         init();
     }
 
-    public AccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs) {
+    public VoidAccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         init();
     }
 
-    public AccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+    public VoidAccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
         init();
     }
 
-    public AccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int mode) {
+    public VoidAccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int mode) {
         super(context, attrs, defStyleAttr, mode);
         init();
     }
 
-    public AccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int mode, Resources.Theme popupTheme) {
+    public VoidAccountSpinner(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr, int mode, Resources.Theme popupTheme) {
         super(context, attrs, defStyleAttr, mode, popupTheme);
         init();
     }
