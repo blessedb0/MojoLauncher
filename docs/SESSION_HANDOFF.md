@@ -20,7 +20,7 @@
 
 - Repositório: https://github.com/blessedb0/VoidLauncher
 - Branch: `void-launcher`
-- Último HEAD de código validado: `7f79e28c0f9c3a01f301807c2ac5794e9a16d497` (branch `void-launcher`).
+- Último HEAD de código validado: `c15de4d4be9a2cc6c4bd39ae4afa89dbb556e93f` (branch `void-launcher`); o commit posterior `7a2cb58defd444de347792ee8267958d7ef4e5ed` atualizou somente a documentação.
 - Build integrada das alterações nativas recentes: pendente de confirmação.
 - Teste em dispositivo das alterações nativas recentes: pendente.
 - Release: não criar até validação e solicitação/etapa apropriada.
@@ -44,12 +44,12 @@ A auditoria anterior registrou GLFW e MojoExec hospedados pela MojoLauncher, al�
 
 ## Próxima etapa recomendada
 
-1. Conferir o CMake completo e o bloco de aplicação do patch SDL.
-2. Executar uma build Android limpa pelo workflow existente.
-3. Investigar e corrigir erros de compilação sem gerar releases.
-4. Testar no aparelho: inicialização, controles touch, joystick físico, renderizadores disponíveis, retomada de superfície e estabilidade.
-5. Medir frame time/FPS antes e depois das otimizações em condições comparáveis.
-6. Atualizar os documentos de independência e este handoff com evidências reais.
+1. Continuar a migração de subsistemas Java para contratos e implementações VOID, começando por autenticação/contas e gerenciamento de instâncias; mapear todos os callers antes de mover classes.
+2. Completar a auditoria visual das telas secundárias e dos recursos gráficos, mantendo o padrão preto/branco e preservando telas que já funcionam.
+3. Não alterar o F3: o usuário confirmou que está normal.
+4. Não interferir na sessão ativa de Mesa; acompanhar a pipeline independente em paralelo sem editar seus arquivos.
+5. Quando a etapa Mesa permitir, executar build integrada Android/NDK e regressão no aparelho: inicialização, login, instâncias, loja, controles, renderizadores, retomada de superfície e estabilidade.
+6. Não criar release nem afirmar ganho de FPS sem validação real.
 
 ## Modelo para a próxima atualização
 
