@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-public class InstanceIconProvider {
+public final class VoidInstanceIconProvider {
     public static final String FALLBACK_ICON_NAME = "default";
     private static final Map<Integer, Drawable> sIconCache = new HashMap<>();
     private static final Map<String, Drawable> sStaticIconCache = new HashMap<>();
