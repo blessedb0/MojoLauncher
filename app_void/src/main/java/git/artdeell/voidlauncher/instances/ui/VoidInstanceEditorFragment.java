@@ -23,14 +23,12 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.fragments.DeleteConfirmDialogFragment;
-import git.artdeell.mojo.fragments.FileSelectorFragment;
-import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
+import git.artdeell.voidlauncher.files.ui.VoidFileSelectorFragment;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
 import git.artdeell.mojo.instances.InstanceIconProvider;
@@ -58,18 +56,29 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
 
     private List<String> mRenderNames;
 
-    public VoidInstanceEditorFragment(){
+    public VoidInstanceEditorFragment() {
         super(R.layout.fragment_instance_editor);
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getParentFragmentManager().setFragmentResultListener(
+                VoidFileSelectorFragment.RESULT_REQUEST_KEY,
+                this,
+                (requestKey, result) -> {
+                    String selectedPath = result.getString(VoidFileSelectorFragment.RESULT_PATH);
+                    if (selectedPath != null) {
+                        mSelectedControlLayout = selectedPath;
+                        if (mDefaultControl != null) mDefaultControl.setText(selectedPath);
+                    }
+                }
+        );
     }
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        // Paths, which can be changed
-        String value = (String) ExtraCore.consumeValue(ExtraConstants.FILE_SELECTOR);
-        if(value != null){
-            mSelectedControlLayout = value;
-        }
         return super.onCreateView(inflater, container, savedInstanceState);
     }
 
@@ -84,7 +93,6 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         renderList.add(view.getContext().getString(R.string.global_default));
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, renderList));
 
-        // Set up behaviors
         mSaveButton.setOnClickListener(v -> {
             InstanceIconProvider.dropIcon(mInstance);
             save();
@@ -104,31 +112,27 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mControlSelectButton.setOnClickListener(controlSelectListener);
         mDefaultControl.setOnClickListener(controlSelectListener);
 
-        // Setup the expendable list behavior
         View.OnClickListener versionSelectListener = getVersionSelectListener();
         mVersionSelectButton.setOnClickListener(versionSelectListener);
         mDefaultVersion.setOnClickListener(versionSelectListener);
 
-        // Set up the icon change click listener
         mInstanceIcon.setOnClickListener(v -> {
-            // Fill recommended size on click to ge the most up to date data
             mRecommendedIconSize = Math.max(v.getWidth(), v.getHeight());
             CropperUtils.startCropper(mCropperLauncher);
         });
 
-        mSharedDataCheckbox.setOnCheckedChangeListener((v,checked) ->{
+        mSharedDataCheckbox.setOnCheckedChangeListener((v, checked) -> {
             mInstance.sharedData = checked;
-            int text = R.string.instance_shared_data_off;
-            if(checked) text = R.string.instance_shared_data_on;
+            int text = checked ? R.string.instance_shared_data_on : R.string.instance_shared_data_off;
             mSharedDataCheckbox.setText(text);
         });
 
         Instance selectedInstance = Instances.loadSelectedInstance();
         Context context = view.getContext();
-        if(selectedInstance == null) {
+        if (selectedInstance == null) {
             Toast.makeText(context, R.string.no_instance, Toast.LENGTH_LONG).show();
             getParentFragmentManager().popBackStack();
-        }else {
+        } else {
             loadValues(selectedInstance, context);
         }
     }
@@ -136,44 +140,37 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
     private View.OnClickListener getControlSelectListener() {
         return v -> {
             Bundle bundle = new Bundle(3);
-            bundle.putBoolean(FileSelectorFragment.BUNDLE_SELECT_FOLDER, false);
-            bundle.putString(FileSelectorFragment.BUNDLE_ROOT_PATH, Tools.CTRLMAP_PATH);
+            bundle.putBoolean(VoidFileSelectorFragment.BUNDLE_SELECT_FOLDER, false);
+            bundle.putString(VoidFileSelectorFragment.BUNDLE_ROOT_PATH, Tools.CTRLMAP_PATH);
 
             Tools.swapFragment(requireActivity(),
-                    FileSelectorFragment.class, FileSelectorFragment.TAG, bundle);
+                    VoidFileSelectorFragment.class, VoidFileSelectorFragment.TAG, bundle);
         };
     }
 
     private View.OnClickListener getVersionSelectListener() {
-        return v -> VersionSelectorDialog.openForInstance(v.getContext(), (id, snapshot)-> mDefaultVersion.setText(id));
+        return v -> VersionSelectorDialog.openForInstance(v.getContext(), (id, snapshot) -> mDefaultVersion.setText(id));
     }
 
     private static String nullToEmpty(String in) {
-        if(in == null) return "";
-        return in;
+        return in == null ? "" : in;
     }
 
-    private void loadValues(@NonNull Instance instance, @NonNull Context context){
+    private void loadValues(@NonNull Instance instance, @NonNull Context context) {
         mInstance = instance;
-        mInstanceIcon.setImageDrawable(
-                InstanceIconProvider.fetchIcon(getResources(), instance)
-        );
+        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchIcon(getResources(), instance));
 
-        // Runtime spinner
         List<VoidRuntimeDescriptor> runtimes = VoidRuntimeManager.getRuntimes(new java.io.File(Tools.MULTIRT_HOME));
         int jvmIndex = -1;
-        if(instance.selectedRuntime != null) {
+        if (instance.selectedRuntime != null) {
             jvmIndex = runtimes.indexOf(new VoidRuntimeDescriptor(instance.selectedRuntime));
         }
         mDefaultRuntime.setAdapter(new RTSpinnerAdapter(context, runtimes));
-        if(jvmIndex == -1) jvmIndex = runtimes.size() - 1;
+        if (jvmIndex == -1) jvmIndex = runtimes.size() - 1;
         mDefaultRuntime.setSelection(jvmIndex);
 
-        // Renderer spinner
         int rendererIndex = mRenderNames.indexOf(instance.getLaunchRenderer());
-        if(rendererIndex == -1) {
-            rendererIndex = mDefaultRenderer.getAdapter().getCount() - 1;
-        }
+        if (rendererIndex == -1) rendererIndex = mDefaultRenderer.getAdapter().getCount() - 1;
         mDefaultRenderer.setSelection(rendererIndex);
 
         mDefaultVersion.setText(instance.versionId);
@@ -183,7 +180,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mSharedDataCheckbox.setChecked(instance.sharedData);
     }
 
-    private void bindViews(@NonNull View view){
+    private void bindViews(@NonNull View view) {
         mDefaultControl = view.findViewById(R.id.vprof_editor_ctrl_spinner);
         mDefaultRuntime = view.findViewById(R.id.vprof_editor_spinner_runtime);
         mDefaultRenderer = view.findViewById(R.id.vprof_editor_instance_renderer);
@@ -201,29 +198,28 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mSharedDataCheckbox = view.findViewById(R.id.vprof_editor_data_checkbox_container);
     }
 
-    private void save(){
-        //First, check for potential issues in the inputs
+    private void save() {
         mInstance.versionId = mDefaultVersion.getText().toString();
         mInstance.controlLayout = mDefaultControl.getText().toString();
         mInstance.jvmArgs = mDefaultJvmArgument.getText().toString();
 
         String newName = mDefaultName.getText().toString();
-        if(mInstance.controlLayout.isEmpty()) mInstance.controlLayout = null;
-        if(mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
+        if (mInstance.controlLayout.isEmpty()) mInstance.controlLayout = null;
+        if (mInstance.jvmArgs.isEmpty()) mInstance.jvmArgs = null;
 
         VoidRuntimeDescriptor selectedRuntime = (VoidRuntimeDescriptor) mDefaultRuntime.getSelectedItem();
         mInstance.selectedRuntime = (selectedRuntime.name.equals("<Default>") || selectedRuntime.versionString == null)
                 ? null : selectedRuntime.name;
 
-        if(mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
+        if (mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
         else mInstance.renderer = mRenderNames.get(mDefaultRenderer.getSelectedItemPosition());
 
         try {
-            if(!newName.isEmpty() && !newName.equals(mInstance.name))
+            if (!newName.isEmpty() && !newName.equals(mInstance.name))
                 Instances.renameInstanceDirectory(mInstance, newName);
             mInstance.name = newName;
             mInstance.write();
-        }catch (Exception e) {
+        } catch (Exception e) {
             Tools.showErrorRemote(e);
         }
     }
@@ -241,10 +237,10 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
     @Override
     public void onCropped(Bitmap contentBitmap) {
         mInstanceIcon.setImageBitmap(contentBitmap);
-        Log.i("bitmap", "w="+contentBitmap.getWidth() +" h="+contentBitmap.getHeight());
+        Log.i("bitmap", "w=" + contentBitmap.getWidth() + " h=" + contentBitmap.getHeight());
         try {
             mInstance.encodeNewIcon(contentBitmap);
-        }catch (IOException e) {
+        } catch (IOException e) {
             Tools.showErrorRemote(e);
         }
     }
