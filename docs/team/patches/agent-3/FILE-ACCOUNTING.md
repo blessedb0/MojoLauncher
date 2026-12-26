@@ -44,7 +44,7 @@ This document accounts for every file section in the clean-base series. Hunk cou
 | 0006 | src/egl_context.c | Modified | 10 | Adds Android EGL module/client loading, context attribute handling and surface lifecycle integration. Patch 0007 redirects affinity, selects the VOID GLES client, moves LTW fixes into source and adds optional successful-swap profiling; the isolated MojoExec EGL fallback remains. |
 | 0006 | src/vulkan.c | Modified | 2 | Adds Android Vulkan loader selection and Android surface extension handling. Patch 0007 adds fail-closed behavior when an explicitly selected custom driver cannot be acquired. |
 
-**Accounting:** 37 file sections; 51 hunks in patches 0001–0006. The empty consumer-rules file is a new-file section with no textual hunk.
+**Accounting:** 37 file sections; 52 hunks in patches 0001–0006. The empty consumer-rules file is a new-file section with no textual hunk.
 
 ## VOID state overlay — patch 0007
 
