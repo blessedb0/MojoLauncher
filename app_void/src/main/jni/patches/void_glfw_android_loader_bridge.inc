@@ -2,7 +2,6 @@
 extern bool egl_use_bypass;
 extern char* native_egl_path;
 
- 
 /*
  * GLFW owns the borrowed module pointers; the VOID adapter owns provider
  * handles.  Never pass these pointers to _glfwPlatformFreeModule/dlclose.
