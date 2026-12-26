@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs;
+package git.artdeell.voidlauncher.ui.preferences.widgets;
 
 import android.content.Context;
 import android.util.AttributeSet;
@@ -17,13 +17,13 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.downloader.Downloader;
 
-public class ClearPartfileCachePreference extends Preference {
+public class VoidPartfileCachePreference extends Preference {
     private final Future<?> mSizeCalcFuture;
-    public ClearPartfileCachePreference(@NonNull Context context) {
+    public VoidPartfileCachePreference(@NonNull Context context) {
         this(context, null);
     }
 
-    public ClearPartfileCachePreference(@NonNull Context context, @Nullable AttributeSet attrs) {
+    public VoidPartfileCachePreference(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setSummary(R.string.pref_clean_partfiles_subtitle_wait);
         mSizeCalcFuture = VoidApplication.sExecutorService.submit(this::calculateSizeBackground);

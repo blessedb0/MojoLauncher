@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences.screens;
 
 import android.os.Bundle;
 
@@ -9,7 +9,7 @@ import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 
-public class LauncherPreferenceExperimentalFragment extends VoidPreferenceFragment {
+public class VoidExperimentalPreferences extends VoidPreferenceFragment {
 
     @Override
     public void onCreatePreferences(Bundle b, String str) {

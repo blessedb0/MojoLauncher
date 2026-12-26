@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences.screens;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
@@ -18,7 +18,7 @@ import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.game.renderer.extra.GLESProvider;
-import git.artdeell.mojo.prefs.CustomSeekBarPreference;
+import git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.vulkan.DriverInstaller;
@@ -30,7 +30,7 @@ import git.artdeell.mojo.vulkan.ui.DriverConfigDialog;
 /**
  * Fragment for any settings video related
  */
-public class LauncherPreferenceVideoFragment extends VoidPreferenceFragment {
+public class VoidVideoPreferences extends VoidPreferenceFragment {
     private Boolean hasAngle = null;
 
     private DriverConfigDialog mDialogScreen;

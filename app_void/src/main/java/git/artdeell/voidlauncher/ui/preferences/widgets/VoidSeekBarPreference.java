@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs;
+package git.artdeell.voidlauncher.ui.preferences.widgets;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -15,7 +15,7 @@ import androidx.preference.SeekBarPreference;
 
 import git.artdeell.mojo.R;
 
-public class CustomSeekBarPreference extends SeekBarPreference {
+public class VoidSeekBarPreference extends SeekBarPreference {
 
     /** The suffix displayed */
     private String mSuffix = "";
@@ -28,7 +28,7 @@ public class CustomSeekBarPreference extends SeekBarPreference {
 
 
     @SuppressLint("PrivateResource")
-    public CustomSeekBarPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
+    public VoidSeekBarPreference(Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
         try (TypedArray a = context.obtainStyledAttributes(
                 attrs, R.styleable.SeekBarPreference, defStyleAttr, defStyleRes)) {
@@ -37,15 +37,15 @@ public class CustomSeekBarPreference extends SeekBarPreference {
         }
     }
 
-    public CustomSeekBarPreference(Context context, AttributeSet attrs, int defStyleAttr) {
+    public VoidSeekBarPreference(Context context, AttributeSet attrs, int defStyleAttr) {
         this(context, attrs, defStyleAttr, 0);
     }
 
-    public CustomSeekBarPreference(Context context, AttributeSet attrs) {
+    public VoidSeekBarPreference(Context context, AttributeSet attrs) {
         this(context, attrs, R.attr.seekBarPreferenceStyle);
     }
 
-    @SuppressWarnings("unused") public CustomSeekBarPreference(Context context) {
+    @SuppressWarnings("unused") public VoidSeekBarPreference(Context context) {
         this(context, null);
     }
 

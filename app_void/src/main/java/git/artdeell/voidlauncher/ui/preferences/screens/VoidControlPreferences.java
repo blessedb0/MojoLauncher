@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences.screens;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -9,10 +9,10 @@ import androidx.preference.PreferenceCategory;
 import git.artdeell.mojo.R;
 import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.prefs.CustomSeekBarPreference;
+import git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
-public class LauncherPreferenceControlFragment extends VoidPreferenceFragment {
+public class VoidControlPreferences extends VoidPreferenceFragment {
     private boolean mGyroAvailable = false;
     @Override
     public void onCreatePreferences(Bundle b, String str) {

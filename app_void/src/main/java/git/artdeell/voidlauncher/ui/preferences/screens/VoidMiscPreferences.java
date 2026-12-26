@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences.screens;
 
 import android.Manifest;
 import android.app.Activity;
@@ -26,7 +26,7 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.io.IOException;
 
-public class LauncherPreferenceMiscellaneousFragment extends VoidPreferenceFragment {
+public class VoidMiscPreferences extends VoidPreferenceFragment {
 
     private final ActivityResultLauncher<Uri> mMigrateLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenDocumentTree(), (uri) -> {

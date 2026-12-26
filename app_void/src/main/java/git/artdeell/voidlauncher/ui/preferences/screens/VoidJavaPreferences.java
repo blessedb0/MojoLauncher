@@ -1,4 +1,4 @@
-package git.artdeell.mojo.prefs.screens;
+package git.artdeell.voidlauncher.ui.preferences.screens;
 
 import static git.artdeell.mojo.Architecture.is32BitsDevice;
 import static git.artdeell.mojo.Tools.getTotalDeviceMemory;
@@ -14,10 +14,10 @@ import git.artdeell.voidlauncher.ui.preferences.VoidPreferenceFragment;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.multirt.MultiRTConfigDialog;
-import git.artdeell.mojo.prefs.CustomSeekBarPreference;
+import git.artdeell.voidlauncher.ui.preferences.widgets.VoidSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 
-public class LauncherPreferenceJavaFragment extends VoidPreferenceFragment {
+public class VoidJavaPreferences extends VoidPreferenceFragment {
     private MultiRTConfigDialog mDialogScreen;
     private final ActivityResultLauncher<Object> mVmInstallLauncher =
             registerForActivityResult(new OpenDocumentWithExtension("xz"), (data)->{
