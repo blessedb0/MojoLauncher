@@ -91,3 +91,35 @@ Validation run locally with Python 3.13.5, GCC/cc and GNU readelf:
 ### Current boundary
 
 The original `MojoLauncher/mesa-unified2` repository/ref remains inaccessible through the connected GitHub API (404). The public `Log4Java/mesa-unified2` fork is a packager-only fork with placeholder artifacts and no original build branch. No actual original `mesa-aar` bytes or exact binary build recipe have been recovered. Do not change the production workflow or replace the AAR until a real, reproducible candidate is built and validated.
+
+
+## Source-build research and validation update — 2026-12-26
+
+Published `ANDROID-BUILD-RESEARCH.md` with the official Mesa Meson/Android-NDK build model and the exact compatibility gap against the inherited VOID renderer contract.
+
+Key finding: the official Mesa Android guide's Turnip KGSL example explicitly disables EGL and builds no Gallium drivers. It is therefore not a valid complete recipe for VOID's current built-in renderer, which requires `libEGL_mesa.so` and a Gallium/Zink-capable path. Upstream also distinguishes the Freedreno Vulkan KGSL backend from Gallium Freedreno KGSL support. The inherited `MESA_LOADER_DRIVER_OVERRIDE=kgsl` path may depend on downstream modifications that are no longer available for inspection.
+
+No Meson option set has been marked compatible, and no source revision has been pinned. This avoids creating an unverified replacement that could break existing renderers.
+
+### Published patch files and commits
+
+- Inspector hardening: `tools/inspect_mesa_aar.py`, commit `bedbfc0aa42ec03155cb921f79a98d9460ac608a`.
+- Host regression suite: `tools/test_inspect_mesa_aar.py`, commit `140d36ad53c25bfca230a1fa598e51465f303757`.
+- Updated usage/validation notes: `README.md`, commit `dd057b7ce1e9c347d992806dc2c3f2c2a5c5cae6`.
+- Android build research: `ANDROID-BUILD-RESEARCH.md`, commit `4ee9c86daf63f35b289cc77480f9b739e13974af`.
+- Upstream recovery and placeholder-artifact evidence: `RECOVERY-2026-12-26.md`, commit `c2baa371722acb473a3238b2a76b1f2e2d88fc53`.
+
+### Host validation actually run
+
+Environment: Python 3.13.5, GCC/cc, GNU readelf.
+
+- `python3 -m py_compile inspect_mesa_aar.py test_inspect_mesa_aar.py`: passed.
+- `python3 -m unittest -v test_inspect_mesa_aar`: 7 tests passed.
+- Both downloaded public-fork AARs were run through the hardened inspector with required `arm64-v8a/libEGL_mesa.so`; both failed as expected. One contains two 24-byte non-ELF text placeholders; the other contains no shared objects.
+- The public fork's workflow logs were read directly and confirm that one workflow writes the literal placeholder text `Placeholder binary data` into `libsoftpipe.so`, while the other silently tolerates missing release archives and packages empty ABI directories.
+
+All changed files remain isolated to `docs/team/patches/mesa/` on `void-team-coordination`. No protected application source, Gradle, CMake, workflow, submodule pin, or `void-launcher` file was modified.
+
+### Remaining hard blocker
+
+The exact old source/build repository and `mojo/26.3` branch remain unavailable. The only public similarly named fork is a packager-only repository with synthetic artifacts. The exact old Mesa source revision, patches, package inputs, NDK and Meson options cannot be reconstructed from the packager scripts alone. A VOID source build still requires a pinned official Mesa revision and a proven combined EGL + Zink/Gallium + Turnip configuration, followed by ABI, packaging and Android runtime validation.
