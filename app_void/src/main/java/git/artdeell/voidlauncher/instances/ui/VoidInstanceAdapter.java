@@ -10,6 +10,10 @@ import android.widget.BaseAdapter;
 import androidx.core.graphics.ColorUtils;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.instances.DisplayInstance;
+import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.Instances;
+import git.artdeell.mojo.instances.InstanceIconProvider;
 
 import git.artdeell.mojo.Tools;
 
@@ -21,11 +25,11 @@ import fr.spse.extended_view.ExtendedTextView;
 public class VoidInstanceAdapter extends BaseAdapter {
     private Instances mInstances;
     private int mSelectionIndex;
-    private final VoidVoidInstanceAdapterExtra[] mExtraEntires;
+    private final VoidInstanceAdapterExtra[] mExtraEntires;
 
 
-    public VoidInstanceAdapter(VoidVoidInstanceAdapterExtra[] extraEntries) {
-        if(extraEntries == null) extraEntries = new VoidVoidInstanceAdapterExtra[0];
+    public VoidInstanceAdapter(VoidInstanceAdapterExtra[] extraEntries) {
+        if(extraEntries == null) extraEntries = new VoidInstanceAdapterExtra[0];
         mExtraEntires = extraEntries;
     }
     /**
@@ -100,7 +104,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
         }
     }
 
-    public void setViewExtra(View v, VoidVoidInstanceAdapterExtra extra) {
+    public void setViewExtra(View v, VoidInstanceAdapterExtra extra) {
         ExtendedTextView extendedTextView = (ExtendedTextView) v;
         extendedTextView.setCompoundDrawablesRelative(extra.icon, null, extendedTextView.getCompoundsDrawables()[2], null);
         extendedTextView.setText(extra.name);
@@ -111,8 +115,8 @@ public class VoidInstanceAdapter extends BaseAdapter {
         Object object = getItem(index);
         if(object instanceof DisplayInstance) {
             setViewInstance(v, (DisplayInstance) object, index, displaySelection);
-        }else if(object instanceof VoidVoidInstanceAdapterExtra) {
-            setViewExtra(v, (VoidVoidInstanceAdapterExtra) object);
+        }else if(object instanceof VoidInstanceAdapterExtra) {
+            setViewExtra(v, (VoidInstanceAdapterExtra) object);
         }
     }
 

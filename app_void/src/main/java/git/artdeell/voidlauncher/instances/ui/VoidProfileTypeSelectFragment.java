@@ -11,6 +11,13 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.fragments.OptiFineInstallFragment;
+import git.artdeell.mojo.fragments.FabricInstallFragment;
+import git.artdeell.mojo.fragments.ForgeInstallFragment;
+import git.artdeell.mojo.fragments.QuiltInstallFragment;
+import git.artdeell.mojo.fragments.BTAInstallFragment;
+import git.artdeell.mojo.fragments.NeoforgeInstallFragment;
+import git.artdeell.mojo.fragments.LegacyFabricInstallFragment;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.voidlauncher.instances.ui.VoidInstanceEditorFragment;
