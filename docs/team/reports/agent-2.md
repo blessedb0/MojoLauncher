@@ -62,7 +62,7 @@ git apply docs/team/patches/agent-2/0002c-void-runtime-loader-lifecycle-tests.pa
 git diff --check
 ```
 
-Result: `SPLIT_PATCH_SERIES_APPLY_OK`.
+Result: `FINAL_SPLIT_PATCH_SERIES_APPLY_OK`.
 
 Provider contract tests:
 
@@ -97,9 +97,9 @@ CMake fixture:
 
 ```sh
 cmake -S app_void/src/test/native/voidruntime_backend \
-  -B /tmp/agent2-split-series-verify/build-cmake2 -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build /tmp/agent2-split-series-verify/build-cmake2 --parallel
-ctest --test-dir /tmp/agent2-split-series-verify/build-cmake2 --output-on-failure
+  -B /tmp/agent2-final-series/build-cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build /tmp/agent2-final-series/build-cmake --parallel
+ctest --test-dir /tmp/agent2-final-series/build-cmake --output-on-failure
 ```
 
 Result: configure/build succeeded; CTest 2/2 passed.
