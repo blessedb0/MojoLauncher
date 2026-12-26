@@ -1,0 +1,30 @@
+diff --git a/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c b/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
+--- a/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
++++ b/app_void/src/main/jni/voidruntime/void_glfw_loader_adapter.c
+@@ -337,15 +337,6 @@ void_glfw_loader_result_t void_glfw_loader_adapter_shutdown(
+     adapter->backend = NULL;
+     adapter->initialized = 0;
+     adapter->shutdown = 1;
+-
+-    struct void_glfw_loader_lease *lease = adapter->leases;
+-    while (lease != NULL) {
+-        struct void_glfw_loader_lease *next = lease->next;
+-        free(lease);
+-        lease = next;
+-    }
+-    adapter->leases = NULL;
+     (void) pthread_mutex_unlock(&adapter->mutex);
+     return VOID_GLFW_LOADER_OK;
+ }
+@@ -361,6 +352,12 @@ void_glfw_loader_result_t void_glfw_loader_adapter_destroy(
+         return VOID_GLFW_LOADER_ERROR_INVALID_STATE;
+     }
++    struct void_glfw_loader_lease *lease = adapter->leases;
++    while (lease != NULL) {
++        struct void_glfw_loader_lease *next = lease->next;
++        free(lease);
++        lease = next;
++    }
+     (void) pthread_mutex_unlock(&adapter->mutex);
+     (void) pthread_mutex_destroy(&adapter->mutex);
+     free(adapter);
