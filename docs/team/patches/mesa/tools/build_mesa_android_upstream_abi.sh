@@ -60,8 +60,8 @@ if sys.version_info[:2] != (3, 12):
     raise SystemExit(f"Python 3.12 required; found {sys.version.split()[0]}")
 PY
 
-GLSLANG_VERSION="not-required"
-GLSLANG_SOURCE_COMMIT="not-required"
+GLSLANG_VERSION="${GLSLANG_VERSION:-not-required}"
+GLSLANG_SOURCE_COMMIT="${GLSLANG_SOURCE_COMMIT:-not-required}"
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then
   command -v glslangValidator >/dev/null || { echo "Pinned host glslangValidator is required for Turnip" >&2; exit 2; }
   if ! glslangValidator --version | grep -Fq "$GLSLANG_VERSION_REQUIRED"; then
