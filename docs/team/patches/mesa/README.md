@@ -26,7 +26,8 @@ The inspection script defaults to requiring only `libEGL_mesa.so`. Additional li
 - ELF machine/ABI consistency;
 - ELF SONAME, NEEDED, RPATH/RUNPATH;
 - SHA-256 and size for each shared library;
-- optional required ABI/library assertions;
+- optional required ABI/library assertions, including per-library presence in every explicitly required ABI;
+- duplicate/unsafe ZIP member detection, ELF magic validation, exact machine matching, AAR metadata and license-file inventory;
 - machine-readable JSON output.
 
 Example:
