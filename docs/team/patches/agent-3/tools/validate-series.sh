@@ -20,6 +20,11 @@ WORKTREE="$WORK_ROOT/glfw"
 cleanup() { rm -rf "$WORK_ROOT"; }
 trap cleanup EXIT
 
+for script in "$SCRIPT_DIR/validate-series.sh" "$SCRIPT_DIR/build-android-fixture.sh" "$SCRIPT_DIR/test_android_input_queue.sh"; do
+  bash -n "$script"
+done
+python3 -m py_compile "$SCRIPT_DIR/verify_patch_series.py" "$SCRIPT_DIR/verify_android_sources.py"
+
 python3 "$SCRIPT_DIR/verify_patch_series.py" --patch-dir "$PATCH_DIR" --self-test
 
 if [[ -n "${GLFW_SOURCE_DIR:-}" ]]; then
@@ -55,6 +60,7 @@ for patch in "${PATCHES[@]}"; do
 done
 
 python3 "$SCRIPT_DIR/verify_android_sources.py" "$WORKTREE"
+GLFW_SOURCE_DIR="$WORKTREE" bash "$SCRIPT_DIR/test_android_input_queue.sh"
 git -C "$WORKTREE" diff --check
 echo "Applied source summary:"
 git -C "$WORKTREE" diff --stat
