@@ -1,0 +1,66 @@
+diff --git a/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c b/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5ad79e3cf1015b620fffca23b4e0e6f23937db2
+--- /dev/null
++++ b/app_void/src/test/native/voidruntime_backend/tests/test_provider_backend.c
+@@ -0,0 +1,60 @@
++#define _GNU_SOURCE
++#include "void_runtime_provider.h"
++#include "void_runtime_loader_backend.h"
++#include <assert.h>
++#include <dlfcn.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++typedef struct { int init,shutdown; } fail_state_t;
++static int fail_init(void *u,char *e,size_t n){fail_state_t *s=u;s->init++;if(e&&n)snprintf(e,n,"expected init failure");return 0;}
++static void fail_shutdown(void *u){((fail_state_t *)u)->shutdown++;}
++static void no_release(void *u,void_runtime_resource_t r,void *h){(void)u;(void)r;(void)h;}
++static void *probe_loaded(const char *path){return dlopen(path,RTLD_NOW|RTLD_NOLOAD);}
++static void assert_unloaded(const char *path){void *p=probe_loaded(path);assert(p==NULL);}
++static void assert_loaded(const char *path){void *p=probe_loaded(path);assert(p!=NULL);dlclose(p);}
++static int symbol_value(void *h){void *sym=dlsym(h,"void_runtime_test_symbol");int (*fn)(void)=NULL;assert(sym);memcpy(&fn,&sym,sizeof(fn));assert(fn);return fn();}
++int main(int argc,char **argv){
++ assert(argc==2);const char *egl_path=argv[1];char error[256]={0};
++ /* Real EGL app-namespace load, symbol resolution, retained lifetime and one release. */
++ void_runtime_loader_backend_t *backend=NULL;void_runtime_provider_backend_t desc;void_runtime_provider_t *provider=NULL;void_runtime_handle_t *handle=NULL;
++ assert(void_runtime_loader_backend_create(&backend,&desc)==VOID_RUNTIME_OK);
++ assert(desc.capabilities==(VOID_RUNTIME_CAP_EGL_APP_NAMESPACE|VOID_RUNTIME_CAP_VULKAN_SYSTEM_LOADER));
++ assert(void_runtime_provider_create(&desc,&provider)==VOID_RUNTIME_OK);
++ assert(void_runtime_provider_prepare_egl(provider,egl_path,VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_INVALID_STATE);
++ assert(void_runtime_provider_initialize(provider)==VOID_RUNTIME_OK);
++ assert(void_runtime_provider_prepare_egl(provider,"../libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"/tmp/./libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"relative/libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"/tmp//libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"/tmp/libEGL.so;bad",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"libEGL.so",VOID_RUNTIME_EGL_ISOLATED_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_ISOLATION_REQUIRED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,"/tmp/void-runtime-definitely-missing/libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_BACKEND_FAILED);assert(handle==NULL);
++ assert(void_runtime_provider_prepare_egl(provider,egl_path,VOID_RUNTIME_EGL_APP_NAMESPACE,&handle,error,sizeof(error))==VOID_RUNTIME_OK);
++ assert(handle&&symbol_value(void_runtime_handle_get_native(handle))==0x45474c);assert_loaded(egl_path);
++ assert(void_runtime_provider_shutdown(provider)==VOID_RUNTIME_ERROR_HANDLES_STILL_ACTIVE);
++ assert(void_runtime_handle_release(handle)==VOID_RUNTIME_OK);assert_unloaded(egl_path);
++ /* The explicit EGL soname policy is supported and each acquired ref is retained. */
++ void_runtime_handle_t *soname_one=NULL,*soname_two=NULL;
++ assert(void_runtime_provider_prepare_egl(provider,"libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&soname_one,error,sizeof(error))==VOID_RUNTIME_OK);
++ assert(void_runtime_provider_prepare_egl(provider,"libEGL.so",VOID_RUNTIME_EGL_APP_NAMESPACE,&soname_two,error,sizeof(error))==VOID_RUNTIME_OK);
++ assert(symbol_value(void_runtime_handle_get_native(soname_one))==0x45474c);
++ assert(void_runtime_handle_release(soname_one)==VOID_RUNTIME_OK);assert_loaded("libEGL.so");
++ assert(void_runtime_handle_release(soname_two)==VOID_RUNTIME_OK);assert_unloaded("libEGL.so");
++ assert(void_runtime_provider_shutdown(provider)==VOID_RUNTIME_OK);assert(void_runtime_provider_destroy(provider)==VOID_RUNTIME_OK);void_runtime_loader_backend_destroy(backend);
++ /* Explicit system Vulkan uses only libvulkan.so, never a custom-driver path. */
++ assert(void_runtime_loader_backend_create(&backend,&desc)==VOID_RUNTIME_OK);assert(void_runtime_provider_create(&desc,&provider)==VOID_RUNTIME_OK);assert(void_runtime_provider_initialize(provider)==VOID_RUNTIME_OK);
++ assert(void_runtime_provider_prepare_vulkan(provider,VOID_RUNTIME_VULKAN_SYSTEM,NULL,NULL,NULL,&handle,error,sizeof(error))==VOID_RUNTIME_OK);
++ assert(symbol_value(void_runtime_handle_get_native(handle))==0x564b);assert_loaded("libvulkan.so");assert(void_runtime_handle_release(handle)==VOID_RUNTIME_OK);assert_unloaded("libvulkan.so");
++ assert(void_runtime_provider_prepare_vulkan(provider,VOID_RUNTIME_VULKAN_SYSTEM,NULL,NULL,"qgl.xml",&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_INVALID_ARGUMENT);
++ assert(void_runtime_provider_prepare_vulkan(provider,VOID_RUNTIME_VULKAN_SYSTEM,NULL,"/vendor/lib",NULL,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_INVALID_ARGUMENT);
++ assert(void_runtime_provider_prepare_vulkan(provider,VOID_RUNTIME_VULKAN_CUSTOM_DRIVER_ISOLATED,"libcustom.so",NULL,NULL,&handle,error,sizeof(error))==VOID_RUNTIME_ERROR_ISOLATION_REQUIRED);assert(handle==NULL);
++ assert(void_runtime_provider_shutdown(provider)==VOID_RUNTIME_OK);assert(void_runtime_provider_destroy(provider)==VOID_RUNTIME_OK);void_runtime_loader_backend_destroy(backend);
++ /* Failed initialization invokes exactly one cleanup and cannot be initialized twice. */
++ fail_state_t fs={0};void_runtime_provider_backend_t bad={0};bad.abi_version=1;bad.struct_size=sizeof(bad);bad.userdata=&fs;bad.initialize=fail_init;bad.shutdown=fail_shutdown;bad.release_handle=no_release;
++ assert(void_runtime_provider_create(&bad,&provider)==VOID_RUNTIME_OK);assert(void_runtime_provider_initialize(provider)==VOID_RUNTIME_ERROR_INITIALIZATION_FAILED);assert(fs.init==1&&fs.shutdown==1);
++ assert(void_runtime_provider_initialize(provider)==VOID_RUNTIME_ERROR_INVALID_STATE);assert(void_runtime_provider_shutdown(provider)==VOID_RUNTIME_OK);assert(void_runtime_provider_destroy(provider)==VOID_RUNTIME_OK);
++ bad.capabilities=UINT64_C(1)<<63;assert(void_runtime_provider_create(&bad,&provider)==VOID_RUNTIME_ERROR_INVALID_ARGUMENT);
++ puts("test_provider_backend: real-loader, path-policy, fail-closed and lifecycle tests passed");return 0;
++}
