@@ -1,5 +1,5 @@
 {
-  "status": "candidate-pipeline-authored-build-not-run",
+  "status": "candidate-build-and-package-workflow-authored-not-run",
   "production_approved": false,
   "source_repository": "https://android.googlesource.com/platform/external/mesa3d",
   "source_tag": "upstream-mesa-26.3.2",
@@ -29,7 +29,8 @@
   "expected_core_libraries": {
     "all": [
       "libEGL_mesa.so",
-      "libgallium_dri.so"
+      "libgallium_dri.so",
+      "libglapi.so"
     ],
     "arm64-v8a": [
       "libvulkan_freedreno.so"
@@ -60,20 +61,107 @@
   ],
   "meson_options_by_abi": {
     "armeabi-v7a": [
-      "-Dvulkan-drivers=[]"
+      "-Dplatforms=android",
+      "-Dplatform-sdk-version=29",
+      "-Dandroid-stub=true",
+      "-Dandroid-libbacktrace=disabled",
+      "-Dandroid-strict=false",
+      "-Dgallium-drivers=zink",
+      "-Dvulkan-drivers=[]",
+      "-Dfreedreno-kmds=kgsl",
+      "-Degl=enabled",
+      "-Degl-lib-suffix=_mesa",
+      "-Dgles1=enabled",
+      "-Dgles2=enabled",
+      "-Dopengl=true",
+      "-Dglx=disabled",
+      "-Dgbm=disabled",
+      "-Dllvm=disabled",
+      "-Dexpat=disabled",
+      "-Dxmlconfig=disabled",
+      "-Dzstd=disabled",
+      "-Dlmsensors=disabled",
+      "-Dbuild-tests=false",
+      "-Dvideo-codecs=[]"
     ],
     "arm64-v8a": [
-      "-Dvulkan-drivers=freedreno"
+      "-Dplatforms=android",
+      "-Dplatform-sdk-version=29",
+      "-Dandroid-stub=true",
+      "-Dandroid-libbacktrace=disabled",
+      "-Dandroid-strict=false",
+      "-Dgallium-drivers=zink",
+      "-Dvulkan-drivers=freedreno",
+      "-Dfreedreno-kmds=kgsl",
+      "-Degl=enabled",
+      "-Degl-lib-suffix=_mesa",
+      "-Dgles1=enabled",
+      "-Dgles2=enabled",
+      "-Dopengl=true",
+      "-Dglx=disabled",
+      "-Dgbm=disabled",
+      "-Dllvm=disabled",
+      "-Dexpat=disabled",
+      "-Dxmlconfig=disabled",
+      "-Dzstd=disabled",
+      "-Dlmsensors=disabled",
+      "-Dbuild-tests=false",
+      "-Dvideo-codecs=[]"
     ],
     "x86": [
-      "-Dvulkan-drivers=[]"
+      "-Dplatforms=android",
+      "-Dplatform-sdk-version=29",
+      "-Dandroid-stub=true",
+      "-Dandroid-libbacktrace=disabled",
+      "-Dandroid-strict=false",
+      "-Dgallium-drivers=zink",
+      "-Dvulkan-drivers=[]",
+      "-Dfreedreno-kmds=kgsl",
+      "-Degl=enabled",
+      "-Degl-lib-suffix=_mesa",
+      "-Dgles1=enabled",
+      "-Dgles2=enabled",
+      "-Dopengl=true",
+      "-Dglx=disabled",
+      "-Dgbm=disabled",
+      "-Dllvm=disabled",
+      "-Dexpat=disabled",
+      "-Dxmlconfig=disabled",
+      "-Dzstd=disabled",
+      "-Dlmsensors=disabled",
+      "-Dbuild-tests=false",
+      "-Dvideo-codecs=[]"
     ],
     "x86_64": [
-      "-Dvulkan-drivers=[]"
+      "-Dplatforms=android",
+      "-Dplatform-sdk-version=29",
+      "-Dandroid-stub=true",
+      "-Dandroid-libbacktrace=disabled",
+      "-Dandroid-strict=false",
+      "-Dgallium-drivers=zink",
+      "-Dvulkan-drivers=[]",
+      "-Dfreedreno-kmds=kgsl",
+      "-Degl=enabled",
+      "-Degl-lib-suffix=_mesa",
+      "-Dgles1=enabled",
+      "-Dgles2=enabled",
+      "-Dopengl=true",
+      "-Dglx=disabled",
+      "-Dgbm=disabled",
+      "-Dllvm=disabled",
+      "-Dexpat=disabled",
+      "-Dxmlconfig=disabled",
+      "-Dzstd=disabled",
+      "-Dlmsensors=disabled",
+      "-Dbuild-tests=false",
+      "-Dvideo-codecs=[]"
     ]
   },
   "device_runtime_validated": false,
   "fresh_build_executed": false,
   "bash_syntax_validated": true,
-  "validation_note": "bash -n passed in the working container. No NDK build, Meson configure, APK build, or Android device test has been performed."
+  "validation_note": "Candidate build and packaging workflow has been authored. No GitHub Actions run has yet executed the fresh upstream Mesa build; no AAR/APK/device validation is claimed.",
+  "package_script": "tools/package_mesa_android_upstream_aar.sh",
+  "workflow": ".github/workflows/mesa-upstream-candidate.yml",
+  "aar_packaging_executed": false
 }

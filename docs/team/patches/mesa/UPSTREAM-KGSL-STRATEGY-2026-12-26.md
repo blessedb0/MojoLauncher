@@ -127,3 +127,12 @@ A candidate-only script now exists at `tools/build_mesa_android_upstream_abi.sh`
 The script checks for `libEGL_mesa.so`, `libgallium_dri.so`, and (arm64 only) `libvulkan_freedreno.so`, preserves Mesa license files, and writes a build-info manifest into each ABI tarball.
 
 Validation: `bash -n` passed in the working container. The script has **not** been run against the Android NDK; Meson configure/build, AAR packaging, APK build, and device runtime validation remain pending. Its output library matrix is a minimum expected contract, not a completed transitive dependency audit.
+
+
+## Automated candidate build and AAR assembly
+
+Added a dedicated GitHub Actions workflow, `.github/workflows/mesa-upstream-candidate.yml`. It builds all four Android ABIs from the pinned official Mesa tag, stores one tarball per ABI, then assembles and structurally inspects a candidate AAR. The workflow is isolated from the production Android APK workflow and does not publish a release or change Gradle dependencies.
+
+The upstream packager validates every ABI build manifest against `UPSTREAM-BUILD-LOCK.json`, checks safe archive members, preserves the full upstream license tree in a nested license bundle, packages the common EGL/Gallium/GLAPI libraries and the arm64 Turnip library, and records per-ABI archive hashes and build provenance.
+
+The expected package now includes `libglapi.so` in every ABI, following the official Mesa Android packaging layout. This is a build-time packaging expectation; final ELF NEEDED relationships still need to be confirmed from the generated candidate.

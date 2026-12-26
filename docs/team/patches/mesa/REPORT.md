@@ -293,3 +293,14 @@ The script:
 - preserves Mesa license files and emits build provenance.
 
 Validation performed: `bash -n` passed. Not performed: real NDK checkout/build, Meson configure, ABI output inspection, AAR packaging, APK build, or device runtime tests. The script is a candidate build definition only; no production build wiring changed.
+
+
+## Upstream AAR packaging and CI workflow authored — 2026-12-26
+
+Added:
+- `tools/package_mesa_android_upstream_aar.sh`, which validates each ABI tarball against the official-source lock, checks archive path/type safety, validates all build-manifest pins/options, preserves the full upstream license tree, packages EGL/Gallium/GLAPI plus arm64 Turnip, and runs the existing ELF/AAR inspector.
+- `.github/workflows/mesa-upstream-candidate.yml`, an isolated four-ABI GitHub Actions build followed by AAR assembly and inspection. It is triggered by candidate-pipeline changes or manually, and only uploads workflow artifacts.
+
+The build lock now records the exact ordered Meson option list per ABI, including the Vulkan driver selection, and the expected common library set includes `libglapi.so` in line with the official Android Mesa packaging layout.
+
+No workflow run has been observed yet. No fresh Mesa build, AAR, APK or device test is claimed. Production workflow, Gradle dependency wiring and renderer selection remain unchanged.

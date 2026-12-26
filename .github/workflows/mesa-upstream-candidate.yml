@@ -1,0 +1,104 @@
+name: VOID Mesa — official upstream candidate
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - void-launcher
+    paths:
+      - ".github/workflows/mesa-upstream-candidate.yml"
+      - "docs/team/patches/mesa/tools/android_cross.py"
+      - "docs/team/patches/mesa/tools/build_mesa_android_upstream_abi.sh"
+      - "docs/team/patches/mesa/tools/package_mesa_android_upstream_aar.sh"
+      - "docs/team/patches/mesa/tools/package_mesa_aar.py"
+      - "docs/team/patches/mesa/tools/inspect_mesa_aar.py"
+      - "docs/team/patches/mesa/tools/requirements-mesa-build.txt"
+      - "docs/team/patches/mesa/UPSTREAM-BUILD-LOCK.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: void-mesa-upstream-candidate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-abi:
+    name: Build Mesa for ${{ matrix.abi }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86, x86_64]
+    env:
+      ANDROID_ABI: ${{ matrix.abi }}
+      ANDROID_API: "29"
+      ANDROID_NDK_VERSION: "29.0.14206865"
+      MESA_SOURCE_DIR: ${{ github.workspace }}/mesa-source
+      OUTPUT_DIR: ${{ github.workspace }}/mesa-artifacts
+    steps:
+      - name: Checkout VOID
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26
+      - name: Checkout pinned official Mesa
+        run: |
+          git clone --filter=blob:none --branch upstream-mesa-26.3.2 \
+            https://android.googlesource.com/platform/external/mesa3d mesa-source
+          test "$(git -C mesa-source rev-parse HEAD)" = "959338a325b2ef29977b68cd67fd34df39a97093"
+          test "$(git -C mesa-source rev-parse refs/tags/upstream-mesa-26.3.2)" = "836d3e166a4ca671463fb12fd4d1370e68032863"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential flex bison pkg-config python3-dev
+          sdkmanager "ndk;29.0.14206865"
+          python -m pip install --requirement docs/team/patches/mesa/tools/requirements-mesa-build.txt
+      - name: Build Mesa candidate ABI
+        run: |
+          bash docs/team/patches/mesa/tools/build_mesa_android_upstream_abi.sh
+      - name: Upload ABI tarball
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mesa-upstream-${{ matrix.abi }}
+          path: mesa-artifacts/mesa-upstream-26.3.2-android-${{ matrix.abi }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  package-aar:
+    name: Assemble and inspect official Mesa AAR
+    runs-on: ubuntu-22.04
+    needs: build-abi
+    steps:
+      - name: Checkout VOID
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26
+      - name: Download ABI artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mesa-upstream-*
+          path: mesa-artifacts
+          merge-multiple: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ELF inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils
+      - name: Package and inspect AAR
+        run: |
+          bash docs/team/patches/mesa/tools/package_mesa_android_upstream_aar.sh \
+            mesa-artifacts out/void-mesa-upstream-26.3.2.aar
+      - name: Upload candidate AAR and audit
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: void-mesa-upstream-26.3.2-candidate
+          path: |
+            out/void-mesa-upstream-26.3.2.aar
+            out/void-mesa-upstream-26.3.2.aar.audit.json
+          if-no-files-found: error
+          retention-days: 30

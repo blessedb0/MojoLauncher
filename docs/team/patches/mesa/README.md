@@ -150,3 +150,10 @@ The launcher loader contract has now been traced to its pinned MojoExec submodul
 `tools/build_mesa_android_upstream_abi.sh` is the new candidate-only builder for official Mesa 26.3.2 Zink + Turnip/KGSL. It verifies the Google Android Mesa remote, annotated tag object and commit, clean source checkout, pinned NDK and build-tool versions, then creates one tarball per ABI with licenses and build provenance. It intentionally does not enable Gallium Freedreno on KGSL.
 
 The script passed `bash -n` only. No real NDK build has been run, and its expected core library matrix still needs ELF dependency inspection and Android runtime validation. See `UPSTREAM-BUILD-LOCK.json`.
+
+
+## Automated official Mesa candidate pipeline
+
+A dedicated workflow at `.github/workflows/mesa-upstream-candidate.yml` builds each ABI from the pinned official source and assembles a candidate AAR without touching the production APK workflow. The new `tools/package_mesa_android_upstream_aar.sh` verifies source/toolchain/options in every ABI manifest, rejects unsafe tar members, preserves the complete Mesa license hierarchy, packages the EGL/Gallium/GLAPI libraries plus arm64 Turnip, and produces an ELF audit.
+
+The workflow is triggered by changes to the candidate build files on `void-launcher` or manually with workflow_dispatch. It uploads candidate artifacts only; it does not publish a GitHub Release or replace the production Mesa download.
