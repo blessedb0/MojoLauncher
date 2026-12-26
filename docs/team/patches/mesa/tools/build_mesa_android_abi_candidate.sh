@@ -24,6 +24,12 @@ case "$ANDROID_ABI" in
 esac
 
 actual_commit="$(git -C "$MESA_SOURCE_DIR" rev-parse HEAD)"
+if ! git -C "$MESA_SOURCE_DIR" diff --quiet HEAD --; then
+  echo "Mesa source checkout has tracked modifications; use a clean pinned checkout" >&2; exit 2
+fi
+if ! git -C "$MESA_SOURCE_DIR" merge-base --is-ancestor "$KGSL_PATCH_COMMIT" HEAD; then
+  echo "Pinned KGSL patch commit is not an ancestor of the source checkout" >&2; exit 2
+fi
 if [[ "$actual_commit" != "$SOURCE_COMMIT" ]]; then
   echo "Mesa source pin mismatch: expected $SOURCE_COMMIT, got $actual_commit" >&2
   exit 2
@@ -47,8 +53,12 @@ import sys
 if sys.version_info[:2] != (3, 12):
     raise SystemExit(f"Python 3.12 required; found {sys.version.split()[0]}")
 PY
-if [[ ! -d "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" ]]; then
+if [[ ! -d "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" || ! -f "$NDK_HOME/source.properties" ]]; then
   echo "Android NDK $NDK_VERSION not found at $NDK_HOME" >&2; exit 2
+fi
+ndk_revision="$(awk -F= '/Pkg.Revision/ {gsub(/[[:space:]]/, "", $2); print $2}' "$NDK_HOME/source.properties")"
+if [[ "$ndk_revision" != "$NDK_VERSION" ]]; then
+  echo "NDK revision mismatch: expected $NDK_VERSION, got $ndk_revision" >&2; exit 2
 fi
 
 if [[ "$ANDROID_ABI" == "arm64-v8a" ]]; then

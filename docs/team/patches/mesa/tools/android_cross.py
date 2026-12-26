@@ -2,6 +2,7 @@
 """Generate the pinned Android NDK Meson cross file used by the VOID Mesa candidate."""
 from __future__ import annotations
 import argparse
+import os
 from pathlib import Path
 
 TARGETS = {
@@ -22,7 +23,7 @@ def render_cross_file(abi: str, ndk: Path, api: int = 29) -> str:
     triple, family, cpu = TARGETS[abi]
     toolchain = ndk.resolve() / "toolchains/llvm/prebuilt/linux-x86_64"
     required = ("clang", "clang++", "llvm-ar", "llvm-strip", "llvm-nm")
-    missing = [name for name in required if not (toolchain / "bin" / name).is_file()]
+    missing = [name for name in required if not (toolchain / "bin" / name).is_file() or not os.access(toolchain / "bin" / name, os.X_OK)]
     if missing:
         raise FileNotFoundError(f"NDK toolchain missing: {', '.join(missing)} under {toolchain}")
     args = ["-fPIC"]

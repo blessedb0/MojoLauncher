@@ -23,7 +23,7 @@ from pathlib import PurePosixPath
 with tarfile.open(sys.argv[1], "r:gz") as tf:
     for member in tf.getmembers():
         path = PurePosixPath(member.name)
-        if path.is_absolute() or ".." in path.parts or member.issym() or member.islnk() or member.isdev():
+        if path.is_absolute() or ".." in path.parts or "\\" in member.name or member.issym() or member.islnk() or member.isdev():
             raise SystemExit(f"unsafe tar member: {member.name}")
 PY
   mkdir -p "$EXTRACT/$abi" "$STAGE/$abi"
@@ -48,8 +48,13 @@ infos={}
 for abi in ("armeabi-v7a","arm64-v8a","x86","x86_64"):
     info=json.loads((root/abi/"share/void-mesa/build-info.json").read_text(encoding="utf-8"))
     checks={
+        "source_repository":lock["repository"],
         "source_revision":lock["source_revision"],
+        "kgsl_patch_commit":lock["kgsl_android_patch_commit"],
         "mesa_version":lock["mesa_version"],
+        "meson_version":lock["meson_version"],
+        "ninja_version":lock["ninja_version"],
+        "python_version":lock["python_version"],
         "ndk_version":lock["ndk_version"],
         "android_api":lock["android_api"],
         "libdrm_version":lock["libdrm"]["version"],

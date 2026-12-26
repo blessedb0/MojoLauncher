@@ -9,7 +9,7 @@ class AndroidCrossTests(unittest.TestCase):
         self.bin=self.ndk/"toolchains/llvm/prebuilt/linux-x86_64/bin"
         self.bin.mkdir(parents=True)
         for tool in ("clang","clang++","llvm-ar","llvm-strip","llvm-nm"):
-            (self.bin/tool).write_text("fixture")
+            (self.bin/tool).write_text("fixture"); (self.bin/tool).chmod(0o755)
     def tearDown(self):
         self.tmp.cleanup()
     def test_all_abi_target_triples_and_16k_alignment(self):
