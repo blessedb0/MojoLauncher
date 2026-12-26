@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,10 +27,143 @@
+@@ -27,10 +27,155 @@
  
  #include "internal.h"
  
@@ -30,6 +30,8 @@ diff --git a/src/android_init.c b/src/android_init.c
 +static void_glfw_loader_lease_t* g_void_vulkan_lease;
 +static void* g_void_egl_module;
 +static void* g_void_vulkan_module;
++static int g_void_egl_legacy;
++static int g_void_vulkan_legacy;
 +
 +static int initializeVoidGraphicsLoader(void)
 +{
@@ -48,20 +50,10 @@ diff --git a/src/android_init.c b/src/android_init.c
 +
 +    memset(&config, 0, sizeof(config));
 +    config.struct_size = sizeof(config);
-+    config.egl_mode =
-+        (isolated_egl && strcmp(isolated_egl, "1") == 0)
-+            ? VOID_GLFW_EGL_ISOLATED_NAMESPACE
-+            : VOID_GLFW_EGL_APP_NAMESPACE;
++    /* Isolated EGL and custom Vulkan remain explicit MojoExec-owned paths. */
++    config.egl_mode = VOID_GLFW_EGL_APP_NAMESPACE;
 +    config.vulkan_mode = VOID_GLFW_VULKAN_SYSTEM_LOADER;
 +    config.egl_library_path = egl_path;
-+
-+    vulkan = void_runtime_get_vulkan_config();
-+    if (vulkan.driver_library && vulkan.driver_library[0] != '\0') {
-+        config.vulkan_mode = VOID_GLFW_VULKAN_CUSTOM_ISOLATED_DRIVER;
-+        config.vulkan_driver_library = vulkan.driver_library;
-+        config.vulkan_driver_search_path = vulkan.driver_search_path;
-+        config.qgl_config_path = vulkan.qgl_config_path;
-+    }
 +
 +    result = void_glfw_loader_adapter_configure(g_void_loader_adapter, &config);
 +    if (result != VOID_GLFW_LOADER_OK)
@@ -102,6 +94,16 @@ diff --git a/src/android_init.c b/src/android_init.c
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader lease state is invalid");
 +        return;
 +    }
++    if (g_void_egl_legacy) {
++        _glfwPlatformFreeModule(module);
++        g_void_egl_module = NULL;
++        g_void_egl_legacy = 0;
++        return;
++    }
++    if (!g_void_egl_lease) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL provider lease is missing");
++        return;
++    }
 +    result = void_glfw_loader_release(g_void_loader_adapter, g_void_egl_lease,
 +                                      error, sizeof(error));
 +    if (result != VOID_GLFW_LOADER_OK) {
@@ -119,6 +121,16 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    if (!module || module != g_void_vulkan_module || !g_void_vulkan_lease ||
 +        !g_void_loader_adapter) {
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader lease state is invalid");
++        return;
++    }
++    if (g_void_vulkan_legacy) {
++        _glfwPlatformFreeModule(module);
++        g_void_vulkan_module = NULL;
++        g_void_vulkan_legacy = 0;
++        return;
++    }
++    if (!g_void_vulkan_lease) {
++        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan provider lease is missing");
 +        return;
 +    }
 +    result = void_glfw_loader_release(g_void_loader_adapter, g_void_vulkan_lease,
@@ -154,7 +166,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  //////////////////////////////////////////////////////////////////////////
  //////                       GLFW platform API                      //////
  //////////////////////////////////////////////////////////////////////////
-@@ -125,27 +229,60 @@ extern GLFWbool android_init_window(void);
+@@ -125,27 +229,86 @@ extern GLFWbool android_init_window(void);
  extern void android_destroy_window(void);
  extern void android_notify_init();
  
@@ -167,6 +179,18 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    if (!g_void_loader_adapter || g_void_vulkan_lease || g_void_vulkan_module) {
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID Vulkan loader is not ready or already acquired");
 +        return NULL;
++    }
++    /* Custom isolated drivers remain on the established MojoExec path. */
++    if (void_runtime_has_custom_vulkan_driver()) {
++        module = mojoexec_acq_vulkan_handle();
++        if (!module) {
++            _glfwInputError(GLFW_API_UNAVAILABLE,
++                            "VOID: configured custom Vulkan driver could not be loaded");
++            return NULL;
++        }
++        g_void_vulkan_module = module;
++        g_void_vulkan_legacy = 1;
++        return module;
 +    }
 +    result = void_glfw_loader_acquire_vulkan(g_void_loader_adapter, &module,
 +                                              &g_void_vulkan_lease,
@@ -188,6 +212,20 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    if (!g_void_loader_adapter || g_void_egl_lease || g_void_egl_module) {
 +        _glfwInputError(GLFW_PLATFORM_ERROR, "VOID EGL loader is not ready or already acquired");
 +        return NULL;
++    }
++    /* Explicit isolated EGL remains MojoExec-owned; failed isolation never
++       falls back to the app namespace provider or a generic soname. */
++    const char* isolated_egl = getenv("VOID_EGL_ISOLATED_NAMESPACE");
++    if (isolated_egl && strcmp(isolated_egl, "1") == 0) {
++        module = mojoexec_acq_egl_handle();
++        if (!module) {
++            _glfwInputError(GLFW_API_UNAVAILABLE,
++                            "VOID: requested isolated EGL loader could not be acquired");
++            return NULL;
++        }
++        g_void_egl_module = module;
++        g_void_egl_legacy = 1;
++        return module;
 +    }
 +    result = void_glfw_loader_acquire_egl(g_void_loader_adapter, &module,
 +                                           &g_void_egl_lease,
