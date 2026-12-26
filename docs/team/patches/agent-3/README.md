@@ -9,7 +9,7 @@ Status: **draft extraction for review; not yet application-validated or integrat
 - Audited fork snapshot: `MojoLauncher/glfw` at `7a6c6ceb51f20cd0db84dec2914ac1a0237051f6`
 - Source audit snapshot: [0001-mojo-android-delta-audit.patch](0001-mojo-android-delta-audit.patch)
 
-The six files below are a responsibility-based extraction of the 37 file diffs in the audit snapshot. Their hunks are preserved verbatim; this pass reorganizes and labels the delta, it does not claim that every inherited line is already suitable as final VOID-owned implementation. The audit snapshot remains the provenance reference and must not be applied in addition to these six patches.
+The six core patches began as a responsibility-based extraction of the 37 file diffs in the audit snapshot. During the continuation, four new-file sections were deliberately revised for queue/window correctness and AOSP attribution; the other 33 remain verbatim to the audit delta. The audit snapshot remains the raw provenance reference and must not be applied in addition to these six patches.
 
 ## Apply order
 
