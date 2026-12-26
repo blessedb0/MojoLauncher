@@ -1596,7 +1596,7 @@ diff --git a/src/android_window_hook.c b/src/android_window_hook.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_window_hook.c
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,266 @@
 +//
 +// Created by maks on 11.04.2026.
 +//
@@ -1604,6 +1604,15 @@ new file mode 100644
 +//
 +// Created by maks on 08.11.2023.
 +//
++
++/*
++ * Android native-window declarations below are adapted from AOSP headers:
++ * frameworks/native/include/ui/egl/android_natives.h (commit 41abd67)
++ * frameworks/native/libs/nativewindow/include/system/window.h (AOSP main)
++ * Copyright (C) 2009, 2011 The Android Open Source Project.
++ * SPDX-License-Identifier: Apache-2.0
++ * License: https://www.apache.org/licenses/LICENSE-2.0
++ */
 +
 +#include <stdlib.h>
 +#include <stdint.h>
