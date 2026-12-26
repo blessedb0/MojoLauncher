@@ -182,7 +182,7 @@ new file mode 100644
 +    {
 +        const int result = pthread_cond_timedwait(&top->wait_cond,
 +                                                  &top->wait_mutex, timeout);
-+        if (result == ETIMEDOUT || result != 0)
++        if (result != 0)
 +            break;
 +    }
 +    top->wake_pending = false;
