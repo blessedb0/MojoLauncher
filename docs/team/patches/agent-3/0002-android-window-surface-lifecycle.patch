@@ -34,7 +34,7 @@ diff --git a/src/android_window.c b/src/android_window.c
 new file mode 100644
 --- /dev/null
 +++ b/src/android_window.c
-@@ -0,0 +1,1546 @@
+@@ -0,0 +1,1549 @@
 +//========================================================================
 +// GLFW 3.4 - www.glfw.org
 +//------------------------------------------------------------------------
@@ -300,7 +300,9 @@ new file mode 100644
 +}
 +
 +static inline void android_send_event(input_event_t *ev) {
-+    _input_queue_push(&input_queue, ev);
++    if (!_input_queue_push(&input_queue, ev) &&
++        ev->type == GLFW_ANDROID_EVENT_TYPE_UNICODE_CHARS)
++        free(ev->u.codepoints);
 +}
 +
 +static void push_flag_events() {
@@ -1534,7 +1536,8 @@ new file mode 100644
 +Java_git_artdeell_dnbootstrap_glfw_GLFW_sendBulkUnicodeEvent(JNIEnv *env, jclass clazz,
 +                                                             jstring input, jint mods) {
 +    jsize length = (*env)->GetStringLength(env, input);
-+    jchar* codepoints = malloc(length * sizeof(codepoints));
++    jchar* codepoints = malloc((size_t) length * sizeof(*codepoints));
++    if (length > 0 && codepoints == NULL) return;
 +    (*env)->GetStringRegion(env, input, 0, length, codepoints);
 +
 +    input_event_t event = {
