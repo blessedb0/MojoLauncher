@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,12 +27,156 @@
+@@ -27,12 +27,157 @@
  
  #include "internal.h"
  
@@ -58,7 +58,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 +    config.egl_mode = VOID_GLFW_EGL_APP_NAMESPACE;
 +    config.vulkan_mode = VOID_GLFW_VULKAN_SYSTEM_LOADER;
 +    config.egl_library_path = native_egl_path;
-
++
 +    result = void_glfw_loader_adapter_configure(g_void_loader_adapter, &config);
 +    if (result != VOID_GLFW_LOADER_OK)
 +        goto failed;
