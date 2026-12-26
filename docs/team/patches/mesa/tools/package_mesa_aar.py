@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a deterministic Mesa AAR from audited Android ELF libraries."""
 from __future__ import annotations
-import argparse, hashlib, json, re, sys, zipfile
+import argparse, hashlib, io, json, re, sys, zipfile
 from pathlib import Path, PurePosixPath
 from inspect_mesa_aar import ABI_MACHINES, inspect_elf, sha256
 
@@ -15,6 +15,12 @@ def zip_write(zf, name, data):
     info.external_attr = 0o100644 << 16
     info.flag_bits |= 0x800
     zf.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+
+def empty_classes_jar():
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as jar:
+        zip_write(jar, "META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\n\n")
+    return output.getvalue()
 
 def parse_library_matrix(abis, common_libraries, per_abi_specs):
     if not abis:
@@ -100,6 +106,7 @@ def build(args):
     output.parent.mkdir(parents=True, exist_ok=True)
     entries = [
         ("AndroidManifest.xml", manifest),
+        ("classes.jar", empty_classes_jar()),
         ("META-INF/com/android/build/gradle/aar-metadata.properties", AAR_METADATA),
         ("R.txt", b""),
         ("META-INF/void-mesa-build.json", (json.dumps(audit, sort_keys=True, indent=2) + "\n").encode()),

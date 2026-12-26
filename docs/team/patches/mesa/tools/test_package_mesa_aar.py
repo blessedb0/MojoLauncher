@@ -1,4 +1,4 @@
-import argparse, json, subprocess, tempfile, unittest, zipfile
+import argparse, io, json, struct, subprocess, tempfile, unittest, zipfile
 from pathlib import Path
 from shutil import which
 import package_mesa_aar as packager
@@ -14,10 +14,19 @@ class MesaAarPackagerTests(unittest.TestCase):
         for name in ("libEGL_mesa.so","libvulkan_freedreno.so"):
             out=cls.root/name
             subprocess.run([cls.cc,"-shared","-fPIC",f"-Wl,-soname,{name}",str(src),"-o",str(out)],check=True)
+        arm64 = {}
+        for name in ("libEGL_mesa.so","libvulkan_freedreno.so"):
+            data=bytearray((cls.root/name).read_bytes())
+            if data[:4] != b"\x7fELF" or data[5] != 1:
+                raise RuntimeError("test fixture must be little-endian ELF")
+            data[18:20]=struct.pack("<H",183)  # EM_AARCH64; structural fixture only
+            arm64[name]=bytes(data)
         for abi in ("x86_64","arm64-v8a"):
             dest=cls.root/"input"/abi; dest.mkdir(parents=True)
             for name in ("libEGL_mesa.so","libvulkan_freedreno.so"):
-                (dest/name).write_bytes((cls.root/name).read_bytes())
+                payload=(cls.root/name).read_bytes() if abi=="x86_64" else arm64[name]
+                (dest/name).write_bytes(payload)
+        cls.arm64_fixtures=arm64
         cls.license=cls.root/"LICENSE-Mesa"; cls.license.write_text("Mesa license fixture\n")
         cls.provenance=cls.root/"provenance.json"
         cls.provenance.write_text(json.dumps({"mesa_version":"test-fixture",
@@ -34,11 +43,14 @@ class MesaAarPackagerTests(unittest.TestCase):
     def test_build_is_byte_reproducible(self):
         a=self.root/"one.aar"; b=self.root/"two.aar"
         packager.build(self.args(a)); packager.build(self.args(b)); self.assertEqual(a.read_bytes(),b.read_bytes())
-    def test_aar_contents_and_inspector_round_trip(self):
+    def test_aar_contents_classes_jar_and_inspector_round_trip(self):
         output=self.root/"valid.aar"; packager.build(self.args(output))
         with zipfile.ZipFile(output) as z:
             names=set(z.namelist()); self.assertIn("jni/x86_64/libEGL_mesa.so",names)
             self.assertIn("META-INF/void-mesa-build.json",names); self.assertIn("META-INF/LICENSES/LICENSE-Mesa",names)
+            self.assertIn("classes.jar",names)
+            with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as jar:
+                self.assertEqual(jar.read("META-INF/MANIFEST.MF"),b"Manifest-Version: 1.0\n\n")
             audit=json.loads(z.read("META-INF/void-mesa-build.json"))
             self.assertEqual(audit["source_revision"],"0123456789abcdef0123456789abcdef01234567")
         inspected=inspector.inspect_archive(argparse.Namespace(aar=output,readelf=self.readelf,
@@ -66,11 +78,17 @@ class MesaAarPackagerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"was not declared with --abi"):
             packager.build(self.args(self.root/"unselected.aar",library_for=["arm64-v8a:libvulkan_freedreno.so"]))
     def test_missing_abi_library_fails(self):
-        with self.assertRaisesRegex(ValueError,"unsupported Android ABI"):
+        with self.assertRaisesRegex(ValueError,"missing regular library"):
             packager.build(self.args(self.root/"missing.aar",abis=["x86_64","armeabi-v7a"]))
     def test_wrong_abi_machine_fails(self):
-        with self.assertRaisesRegex(ValueError,"ELF machine mismatch"):
-            packager.build(self.args(self.root/"wrong.aar",abis=["arm64-v8a"]))
+        target=self.root/"input"/"arm64-v8a"/"libEGL_mesa.so"
+        good=target.read_bytes()
+        target.write_bytes((self.root/"libEGL_mesa.so").read_bytes())
+        try:
+            with self.assertRaisesRegex(ValueError,"ELF machine mismatch"):
+                packager.build(self.args(self.root/"wrong.aar",abis=["arm64-v8a"]))
+        finally:
+            target.write_bytes(good)
     def test_library_required_for_each_abi(self):
         with self.assertRaisesRegex(ValueError,"no required libraries declared"):
             packager.build(self.args(self.root/"empty-matrix.aar",libraries=[]))
@@ -88,6 +106,6 @@ class MesaAarPackagerTests(unittest.TestCase):
         d=self.root/"input"/"arm64-v8a"; target=d/"libEGL_mesa.so"; target.unlink(); target.symlink_to(self.root/"libEGL_mesa.so")
         with self.assertRaisesRegex(ValueError,"missing regular library"):
             packager.build(self.args(self.root/"symlink.aar",abis=["arm64-v8a"]))
-        target.unlink(); target.write_bytes((self.root/"libEGL_mesa.so").read_bytes())
+        target.unlink(); target.write_bytes(self.arm64_fixtures["libEGL_mesa.so"])
 
 if __name__=="__main__": unittest.main(verbosity=2)
