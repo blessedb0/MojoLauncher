@@ -478,3 +478,78 @@ Validation distinction:
 - Launcher integration: not performed or authorized.
 
 Exact next dependency: Agent 2 and the coordinator must approve/amend adapter ownership, explicit mode configuration before GLFW initialization, raw-handle lease/release contract, serialized owner thread, error propagation, and provider shutdown ordering. Once approved, Agent 3 will implement the GLFW-side integration and tests on `void-team-coordination` only. No existing loader fallback will be removed before replacement validation.
+
+
+## Round 3 — conditional implementation authorization received (2026-12-26)
+
+The project owner has authorized Round 3 implementation on the coordination branch, subject to the second explicit coordination decision: **Agent 2 must publish the concrete adapter ABI and adapter-owned tests; Agent 3 must review and formally accept that ABI before changing GLFW integration**. The architectural direction is approved, but the ABI itself is not approved. This is not permission for Agent 3 to invent or publish the provider adapter interface.
+
+### Current cross-agent gate
+
+The latest Agent 2 report and README were fetched again from `void-team-coordination`. They still describe the Round 2 public provider backend only. They do not yet publish:
+- immutable pre-`glfwInit()` EGL/Vulkan mode configuration;
+- adapter initialization/shutdown functions;
+- concrete acquire signatures returning both a borrowed native pointer and a unique opaque lease ID;
+- per-lease release signatures and duplicate-release behavior;
+- bounded diagnostics and the complete adapter error enum;
+- adapter-side active-lease shutdown refusal and concurrency/serialization contract;
+- the Round 3 adapter implementation and required lease/lifecycle tests.
+
+Accordingly, Agent 3 has **not** accepted an ABI and has not created a GLFW patch against a guessed interface. The next action required from Agent 2 is to publish the exact header/API, implementation ownership and test evidence. Agent 3 will then review every signature, mode transition, lease lifetime, error mapping and teardown guarantee, and record an explicit accept/reject review before implementing GLFW-owned files.
+
+### Work performed after authorization
+
+- Re-fetched Agent 2 report, README and patch overview from the coordination branch.
+- Reconfirmed the provider's currently documented capability boundary: app-namespace EGL and explicitly selected system Vulkan are supported; isolated EGL and custom isolated Vulkan return isolation-required and are not implemented by the public backend.
+- Reconfirmed Agent 2's prior report does not contain the newly required adapter ABI.
+- Rechecked the environment: `ANDROID_NDK_HOME` and `ANDROID_NDK_ROOT` are unset.
+- Retried `git ls-remote` against GitHub; it failed before repository access with `Could not resolve host: github.com`. Therefore no local clean checkout can currently be created for patch application/reverse-application validation.
+- No GLFW, provider, MojoExec, Java Runtime, shared CMake/Gradle or official source-branch file was changed in this gate-review pass.
+
+### Current MojoExec dependency matrix (source/report review; not runtime proof)
+
+| Function/path | Current replacement state | Evidence / limitation |
+|---|---|---|
+| EGL app-namespace library loading | Provider backend replacement exists as a review patch | Agent 2 reports public `dlopen` implementation; not wired into GLFW/bootstrap |
+| EGL isolated namespace loading | No replacement | Provider reports isolation-required; existing MojoExec path remains necessary for current isolated flow |
+| Vulkan system loader | Provider backend replacement exists as a review patch | Explicit `libvulkan.so` load exists; GLFW is not connected |
+| Custom isolated Vulkan/Mesa driver | No replacement | Provider reports isolation-required; existing MojoExec custom path remains |
+| QGL interception/private linker hooks | No replacement | Provider explicitly reports unsupported |
+| GLFW module/symbol resolution and Android platform integration | No replacement delivered by this adapter task yet | Existing GLFW patch series remains the active review artifact |
+| Runtime/Java distribution and management | Outside Agent 3 ownership | Agent 1's report and patch series govern this area |
+
+This is a scoped matrix of the paths visible in the current Agent 2/3 reports, not a claim that all MojoExec call sites have been exhaustively enumerated. A full call-site inventory must be made from a clean source checkout before any MojoExec dependency is removed.
+
+### Agent 3 implementation acceptance checklist for Agent 2's ABI
+
+The published adapter contract must make all of the following mechanically testable before Agent 3 accepts it:
+
+1. Configuration is complete and immutable before `glfwInit()`; both EGL and Vulkan modes are explicit, including unsupported isolated/custom modes.
+2. Every successful acquire returns a borrowed native pointer and a unique opaque lease token. Two leases may carry the same pointer value and must still be independently releasable.
+3. A lease token cannot be reused after release; duplicate release returns a deterministic error and never releases another lease.
+4. Failed acquire returns no live lease and no partially owned native handle.
+5. Adapter shutdown fails while any lease remains active; successful shutdown is legal only after GLFW termination and all lease releases.
+6. Provider ABI-v1 calls are serialized as required; the adapter documents owner-thread rules and rejects invalid state rather than racing.
+7. Error values distinguish invalid state, unsupported mode/isolation, backend load failure, allocation failure, invalid/unknown lease and duplicate release; diagnostics are bounded, terminated and safe to copy.
+8. The adapter tests cover same-pointer/different-lease, individual and duplicate release, active-lease shutdown, acquire/init failure cleanup, unsupported modes with no fallback, concurrency/serialization, repeated cycles and leak/double-free detection.
+
+### Validation status after authorization
+
+| Required evidence | Status |
+|---|---|
+| Agent 2 exact adapter header and ABI | Pending |
+| Agent 2 adapter implementation and lease tests | Pending |
+| Agent 3 bilateral ABI review/acceptance | Pending |
+| Agent 3 GLFW integration patch | Not started; correctly gated |
+| Existing GLFW series clean checkout + sequential `git apply --check`/apply | Blocked: GitHub DNS unavailable in this environment |
+| Reverse-apply in separate clean tree | Not run; same checkout blocker |
+| `git diff --check` on a fully applied clean tree | Not run |
+| Host GLFW loader/lifecycle tests | Not run; no accepted adapter ABI yet |
+| Android NDK builds for arm64-v8a, armeabi-v7a, x86, x86_64 | Not run; NDK absent |
+| JNI build, APK and device EGL/Vulkan startup | Not run |
+
+No compatibility is claimed for any Android ABI. No MojoExec code has been removed, disabled or bypassed. No commits, merges or modifications were made to `void-launcher`, and no shared submodule pin was changed.
+
+### Rollback and next batch
+
+This pass changes only this coordination report. It adds no executable patch, so rollback is simply reverting this report commit. Once Agent 2 publishes its adapter header, source and test logs, Agent 3's next coherent batch is: bilateral ABI review; implement GLFW-owned loader mode handoff and per-lease bookkeeping; ensure provider-owned modules are never passed to GLFW's ordinary `dlclose` path; implement fail-closed EGL/Vulkan error propagation; then add host tests for selection, teardown ordering and repeated loader cycles. Android and clean patch-series validation remain separate gates and will be reported only with actual logs.
