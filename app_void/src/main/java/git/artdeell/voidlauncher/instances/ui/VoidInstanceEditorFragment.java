@@ -23,7 +23,7 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.fragments.DeleteConfirmDialogFragment;
+import git.artdeell.voidlauncher.instances.ui.VoidDeleteConfirmDialogFragment;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
@@ -31,7 +31,7 @@ import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.voidlauncher.files.ui.VoidFileSelectorFragment;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeDescriptor;
 import git.artdeell.voidlauncher.runtime.VoidRuntimeManager;
-import git.artdeell.mojo.instances.InstanceIconProvider;
+
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.utils.CropperUtils;
 
@@ -94,7 +94,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, renderList));
 
         mSaveButton.setOnClickListener(v -> {
-            InstanceIconProvider.dropIcon(mInstance);
+            VoidInstanceIconProvider.dropIcon(mInstance);
             save();
             Tools.backToMainMenu(requireActivity());
         });
@@ -104,7 +104,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
         });
 
         mDeleteButton.setOnClickListener(v -> {
-            DeleteConfirmDialogFragment dialogFragment = new DeleteConfirmDialogFragment();
+            VoidDeleteConfirmDialogFragment dialogFragment = new VoidDeleteConfirmDialogFragment();
             dialogFragment.show(getChildFragmentManager(), "delete_dialog_confirm");
         });
 
@@ -158,7 +158,7 @@ public class VoidInstanceEditorFragment extends Fragment implements CropperUtils
 
     private void loadValues(@NonNull Instance instance, @NonNull Context context) {
         mInstance = instance;
-        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchIcon(getResources(), instance));
+        mInstanceIcon.setImageDrawable(VoidInstanceIconProvider.fetchIcon(getResources(), instance));
 
         List<VoidRuntimeDescriptor> runtimes = VoidRuntimeManager.getRuntimes(new java.io.File(Tools.MULTIRT_HOME));
         int jvmIndex = -1;

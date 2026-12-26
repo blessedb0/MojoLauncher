@@ -13,7 +13,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.instances.InstanceIconProvider;
+
 
 import git.artdeell.mojo.Tools;
 
@@ -76,7 +76,7 @@ public class VoidInstanceAdapter extends BaseAdapter {
 
         //MinecraftProfile minecraftProfile = mProfiles.get(nm);
         //if(minecraftProfile == null) minecraftProfile = dummy;
-        Drawable cachedIcon = InstanceIconProvider.fetchIcon(v.getResources(), i);
+        Drawable cachedIcon = VoidInstanceIconProvider.fetchIcon(v.getResources(), i);
         extendedTextView.setCompoundDrawablesRelative(cachedIcon, null, extendedTextView.getCompoundsDrawables()[2], null);
 
         // Historically, the profile name "New" was hardcoded as the default profile name
