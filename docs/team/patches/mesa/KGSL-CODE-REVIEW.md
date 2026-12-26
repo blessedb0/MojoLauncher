@@ -85,3 +85,41 @@ Check the supported KGSL kernel matrix and choose a compatibility-safe represent
 6. Repeat on each supported ABI/device class and capture logs plus stability measurements.
 
 **Decision:** retain this source fork as the best current build reference, but do not copy its KGSL patch into production or switch the VOID Mesa source pin until the cache/coherency issues are resolved and the backend is validated on devices. No production source or workflow was changed.
+
+
+## Additional lifecycle trace — 2026-12-26
+
+A follow-up trace through the common Freedreno BO layer and Gallium transfer path sharpens the DMA-BUF finding.
+
+### What is already synchronized
+
+`fd_bo_cpu_prep()` does more than the KGSL backend comment suggests:
+1. flushes deferred submits for the BO;
+2. waits all locally tracked GPU fences;
+3. for shared BOs using implicit synchronization, calls the backend `cpu_prep` hook.
+
+Therefore the KGSL hook being a no-op does **not** mean the driver skips all GPU-fence waiting. The missing part is the DMA-BUF CPU cache-access protocol, which is distinct from fence completion.
+
+### Why a one-sided `DMA_BUF_IOCTL_SYNC` is wrong
+
+- `kgsl_bo_map()` maps imported DMA-BUF file descriptors with `MAP_SHARED`.
+- `kgsl_bo_cpu_prep()` is invoked before CPU access on the shared/implicit-sync path, but currently does nothing.
+- The generic Gallium `fd_resource_transfer_unmap()` does not call a backend CPU-fini hook; it only handles staging/upload bookkeeping and releases the transfer.
+- `fd_bo_map()` caches and returns a persistent mapping, and other internal Freedreno call sites access mapped BOs outside the Gallium transfer API.
+
+A correct implementation needs a scoped CPU-access lifecycle that covers START and END, with correct READ/WRITE direction and error handling. This likely requires extending the BO backend contract with a matching finish hook and instrumenting the actual map/unmap or scoped-access call sites. It must also account for persistent direct mappings; adding START in `kgsl_bo_cpu_prep()` alone would leave the DMA-BUF access bracket open and is rejected.
+
+### Allocation flags
+
+The common Freedreno flag definition states that the default cache mode is write-combine and `FD_BO_CACHED_COHERENT` requests cached/coherent memory. The candidate `kgsl_bo_new()` currently only translates `FD_BO_GPUREADONLY` and leaves the coherent flag unused for native KGSL allocations.
+
+For `FD_BO_SHARED` or `FD_BO_SCANOUT`, the candidate allocates from `/dev/dma_heap/system` (or legacy ION) and imports the resulting DMA-BUF into KGSL with `flags = 0`; the exporter controls the DMA-BUF allocation/cache properties. Do not assume that KGSL import flags can retroactively change the exporter cache mode.
+
+Turnip's KGSL allocator provides a useful reference for the KGSL cache-mode UAPI: it requests WRITEBACK for host-cached allocations and adds IOCOHERENT for host-coherent allocations. This is evidence for the available controls, not a drop-in mapping for Gallium's distinct `FD_BO_CACHED_COHERENT` contract.
+
+### Required follow-up
+
+1. Trace every CPU mapping/access path for shared/imported BOs, not only `pipe_transfer`.
+2. Define a begin/end access contract with READ/WRITE direction, nesting/threading rules, and failure propagation.
+3. Implement native KGSL cache-mode translation for coherent BOs and define the exporter policy for DMA-HEAP/ION BOs.
+4. Validate visibility in both directions on target KGSL kernels and multiple Adreno generations.

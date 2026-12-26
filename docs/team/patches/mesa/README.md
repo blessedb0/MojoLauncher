@@ -122,3 +122,12 @@ The more concrete cache blockers are:
 - Gallium KGSL allocations do not translate `FD_BO_CACHED_COHERENT` into KGSL writeback/coherency flags, unlike the explicit cache-mode handling in Turnip's KGSL allocation path.
 
 KGSL exposes both L2 cache synchronization and GPU-object sync UAPI calls, but these are not automatically substitutes for DMA-BUF CPU access bracketing. The revised review records the exact distinction and the required tests. No production code changed.
+
+
+## Further KGSL lifecycle audit
+
+The common Freedreno BO layer flushes deferred submits and waits tracked GPU fences before invoking the backend CPU-prep hook for shared BOs. The candidate KGSL hook is still a no-op, so the remaining issue is specifically DMA-BUF CPU cache-access coherency, not an absence of all GPU-fence waiting.
+
+The imported DMA-BUF path uses `MAP_SHARED`, while the Gallium transfer unmap path has no backend CPU-fini callback and `fd_bo_map()` retains persistent mappings. A complete fix needs a begin/end CPU-access contract that covers persistent and transfer mappings; a one-sided sync ioctl in `cpu_prep` is unsafe.
+
+The native KGSL allocator also ignores `FD_BO_CACHED_COHERENT`. Shared/scanout BOs are allocated through DMA-HEAP or ION and imported with no KGSL cache flags, so their exporter cache policy must be treated separately. The detailed trace and required work are in `KGSL-CODE-REVIEW.md`.

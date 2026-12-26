@@ -237,3 +237,16 @@ Validation:
 - The packaging script completed against the actual external CI Mesa shared libraries placed into test tarballs with locally generated build-info manifests. The resulting reference AAR is structurally valid, has the exact 4-ABI matrix, and includes full provenance. Size 24,930,307 bytes; SHA-256 `2418ebfac3d95a8660c70549d5ac61afeaa6f1c5636134cbf14e0477442837a9`.
 
 Important distinction: the candidate Android source build script itself was not executed; no NDK source build, VOID CI build, APK build or device test has occurred. The packaging integration test does not substitute for those checks. No production workflow or Gradle file was changed.
+
+
+## Additional KGSL lifecycle audit — 2026-12-26
+
+Static trace of `fd_bo_cpu_prep()`, `kgsl_bo_map()` and Gallium `fd_resource_transfer_unmap()` confirms:
+- the common layer already flushes deferred submits and waits its tracked GPU fences;
+- the KGSL backend's `cpu_prep` is a no-op, leaving the distinct DMA-BUF CPU cache-access protocol unimplemented;
+- imported DMA-BUFs are mapped with `MAP_SHARED`;
+- Gallium transfer unmap has no backend finish hook, and `fd_bo_map()` can expose persistent mappings;
+- the KGSL native allocator ignores `FD_BO_CACHED_COHERENT`;
+- DMA-HEAP/ION allocations are imported with no KGSL cache flags, so exporter policy needs separate treatment.
+
+This reinforces the decision not to integrate the candidate patch until a complete CPU-access lifecycle and cache policy are designed and tested. No renderer, workflow, Gradle or app source was changed.

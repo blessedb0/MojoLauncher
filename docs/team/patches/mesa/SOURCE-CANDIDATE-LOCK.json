@@ -45,11 +45,17 @@
   "device_runtime_validated": false,
   "review_status": "manual_review_required",
   "review_findings": [
-    "Imported DMA-BUF CPU mappings need a complete DMA_BUF_IOCTL_SYNC START/END lifecycle; fd_bo_funcs currently exposes no matching CPU-fini callback, so a one-sided prep ioctl is not acceptable",
     "KGSL Gallium allocation does not translate FD_BO_CACHED_COHERENT to KGSL writeback/coherency flags",
     "KGSL UAPI cache-maintenance ioctls exist but their scope differs from DMA-BUF CPU access bracketing; map BO types before implementation",
     "ALWAYSON countable 0 is the intended 19.2 MHz RBBM timer and matches Turnip; Gallium does not handle the upper-32-bit garbage documented by Turnip for older KGSL, so kernel-matrix compatibility remains to be checked",
     "kgsl_pipe_set_param is unimplemented (profiling path)",
+    "KGSL_CONTEXT_NO_FAULT_TOLERANCE requires device-kernel validation",
+    "fd_bo_cpu_prep already flushes deferred submits and waits tracked GPU fences; the KGSL no-op leaves the separate DMA-BUF CPU cache START/END protocol unimplemented",
+    "kgsl_bo_map maps imported DMA-BUFs with MAP_SHARED; fd_resource_transfer_unmap has no backend CPU-fini hook and fd_bo_map exposes persistent mappings, so a complete scoped CPU-access lifecycle is required",
+    "kgsl_bo_new ignores FD_BO_CACHED_COHERENT for native allocations; shared/scanout allocations use dma-heap or ION then import with flags=0, leaving exporter cache policy as a separate concern",
+    "Turnip KGSL memory flags are a reference for available cache modes but not a direct Gallium semantic mapping",
+    "ALWAYSON countable 0 is the intended 19.2 MHz RBBM timer and matches Turnip; Gallium does not handle the upper-32-bit garbage documented by Turnip for older KGSL, so kernel-matrix compatibility remains to be checked",
+    "kgsl_pipe_set_param is unimplemented (system profiling path)",
     "KGSL_CONTEXT_NO_FAULT_TOLERANCE requires device-kernel validation"
   ],
   "build_options_common": [
@@ -173,5 +179,5 @@
       "-Dvideo-codecs=[]"
     ]
   },
-  "review_update": "2026-12-26 follow-up: timestamp source is corroborated as ALWAYSON/countable 0 at 19.2 MHz; residual concern narrowed to upper-bit compatibility. Imported DMA-BUF CPU cache coherency and FD_BO_CACHED_COHERENT mapping are the primary static blockers."
+  "review_update": "2026-12-26 follow-up on void-launcher: traced common fd_bo_cpu_prep, KGSL imported BO mapping and Gallium transfer unmap. GPU fences are waited, but DMA-BUF CPU cache access START/END is absent; no finish hook exists and fd_bo_map exposes persistent mappings. Native KGSL allocation also ignores FD_BO_CACHED_COHERENT. Production approval remains false."
 }
