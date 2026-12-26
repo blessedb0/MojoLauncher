@@ -10,7 +10,7 @@
 diff --git a/src/android_init.c b/src/android_init.c
 --- a/src/android_init.c
 +++ b/src/android_init.c
-@@ -27,9 +27,13 @@
+@@ -27,10 +27,144 @@
  
  #include "internal.h"
  
@@ -155,7 +155,7 @@ diff --git a/src/android_init.c b/src/android_init.c
  //////////////////////////////////////////////////////////////////////////
  //////                       GLFW platform API                      //////
  //////////////////////////////////////////////////////////////////////////
-@@ -125,14 +229,51 @@ extern GLFWbool android_init_window(void);
+@@ -125,27 +229,60 @@ extern GLFWbool android_init_window(void);
  extern void android_destroy_window(void);
  extern void android_notify_init();
  
@@ -223,7 +223,7 @@ diff --git a/src/android_init.c b/src/android_init.c
 diff --git a/src/egl_context.c b/src/egl_context.c
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
-@@ -418,15 +418,12 @@ GLFWbool _glfwInitEGL(void)
+@@ -418,13 +418,16 @@ GLFWbool _glfwInitEGL(void)
      if (_glfw.egl.handle)
          return GLFW_TRUE;
  
@@ -247,7 +247,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 +            break;
 +    }
 +#endif
-@@ -592,12 +589,17 @@ void _glfwTerminateEGL(void)
+@@ -592,7 +589,12 @@ void _glfwTerminateEGL(void)
      // Free modules only after all wayland termination functions are called
      if (_glfw.platform.platformID != GLFW_PLATFORM_WAYLAND)
      {
@@ -263,7 +263,7 @@ diff --git a/src/egl_context.c b/src/egl_context.c
 diff --git a/src/vulkan.c b/src/vulkan.c
 --- a/src/vulkan.c
 +++ b/src/vulkan.c
-@@ -103,12 +103,10 @@ GLFWbool _glfwInitVulkan(int mode)
+@@ -103,11 +103,5 @@ GLFWbool _glfwInitVulkan(int mode)
  #elif defined(__ANDROID__)
 -        // Use the custom loader when explicitly selected; never weaken that request.
          _glfw.vk.handle = _glfwLoadVulkanDriverAndroid();
@@ -278,7 +278,7 @@ diff --git a/src/vulkan.c b/src/vulkan.c
 +        /* The adapter implements both explicit system and custom-isolated modes. */
 +        if (_glfw.vk.handle == NULL)
 +            return GLFW_FALSE;
-@@ -192,7 +190,11 @@ void _glfwTerminateVulkan(void)
+@@ -192,4 +190,9 @@ void _glfwTerminateVulkan(void)
  {
 +#if defined(__ANDROID__)
 +    if (_glfw.vk.handle)
