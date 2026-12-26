@@ -30,6 +30,7 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.voidlauncher.ui.home.VoidHomeFragment;
+import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 import git.artdeell.mojo.fragments.MicrosoftLoginFragment;
 import git.artdeell.mojo.fragments.SelectAuthFragment;
 import git.artdeell.mojo.instances.Instance;
@@ -50,7 +51,7 @@ import git.artdeell.mojo.tasks.AsyncVersionList;
 import git.artdeell.mojo.tasks.mojson.MoJsonDownloader;
 import git.artdeell.mojo.utils.NotificationUtils;
 
-public class LauncherActivity extends BaseActivity implements VoidPreferenceHost {
+public class LauncherActivity extends BaseActivity implements VoidPreferenceHost, VoidHomeHost {
     public static final String SETTING_FRAGMENT_TAG = "SETTINGS_FRAGMENT";
 
     private FragmentContainerView mFragmentView;
@@ -135,6 +136,16 @@ public class LauncherActivity extends BaseActivity implements VoidPreferenceHost
         );
         return false;
     };
+
+    @Override
+    public void requestGameLaunch() {
+        mLaunchGameListener.onValueSet(ExtraConstants.LAUNCH_GAME, true);
+    }
+
+    @Override
+    public void refreshAccountSpinner() {
+        ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
+    }
 
     private final VoidTaskCountListener mDoubleLaunchPreventionListener = taskCount -> {
         // Hide the notification that starts the game if there are tasks executing.

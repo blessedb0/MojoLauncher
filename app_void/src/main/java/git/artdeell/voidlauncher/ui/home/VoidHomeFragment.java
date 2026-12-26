@@ -21,11 +21,10 @@ import git.artdeell.mojo.CustomControlsActivity;
 import git.artdeell.mojo.R;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.utils.FileUtils;
+import git.artdeell.voidlauncher.ui.home.VoidHomeHost;
 
 import java.io.File;
 
@@ -53,7 +52,7 @@ public class VoidHomeFragment extends Fragment {
         mInstallJarButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 
-        mPlayButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));
+        mPlayButton.setOnClickListener(v -> ((VoidHomeHost) requireActivity()).requestGameLaunch());
 
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 
@@ -84,7 +83,9 @@ public class VoidHomeFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        ExtraCore.setValue(ExtraConstants.REFRESH_ACCOUNT_SPINNER, true);
+        if (getActivity() instanceof VoidHomeHost) {
+            ((VoidHomeHost) getActivity()).refreshAccountSpinner();
+        }
     }
 
 }
